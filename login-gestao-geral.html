@@ -86,17 +86,6 @@
 
     button.btn:hover { background: var(--primary-hover); }
 
-    .links {
-      margin-top: 16px;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 0.84rem;
-    }
-
-    .links a { color: #93c5fd; text-decoration: none; font-weight: 600; }
-
     .status {
       padding: 11px 12px;
       border-radius: 10px;
@@ -115,14 +104,14 @@
   <main class="card">
     <span class="badge">Acesso Exclusivo • Gestão Geral</span>
     <h1>Painel de Gestão Geral</h1>
-    <p class="sub">Regiões, especializadas, bases, sub-bases, efetivo, viaturas e relatórios</p>
+    <p class="sub">Acesso restrito ao Comando Geral</p>
 
     <div class="status" id="statusBox"></div>
 
     <form id="formGestaoGeral">
       <div class="field">
-        <label for="matriculaGestaoGeral">Matrícula do Gestor Geral</label>
-        <input type="text" id="matriculaGestaoGeral" placeholder="Ex.: 427426" required autocomplete="username" />
+        <label for="matriculaGestaoGeral">Matrícula</label>
+        <input type="text" id="matriculaGestaoGeral" placeholder="Ex.: 518394" required autocomplete="username" />
       </div>
 
       <div class="field">
@@ -130,14 +119,8 @@
         <input type="password" id="senhaGestaoGeral" placeholder="Digite sua senha" required autocomplete="current-password" />
       </div>
 
-      <button type="submit" class="btn">Acessar Gestão Geral</button>
+      <button type="submit" class="btn">Entrar</button>
     </form>
-
-    <div class="links">
-      <a href="./login-gestor.html">Comando Central</a>
-      <a href="./login-agente.html">Acesso Agente</a>
-      <a href="./index.html">Central / Mapa</a>
-    </div>
   </main>
 
   <script>
@@ -172,7 +155,7 @@
       }
 
       try {
-        mostrarStatus("warn", "Verificando credenciais de Gestão Geral...");
+        mostrarStatus("warn", "Verificando credenciais...");
 
         const { data: agente, error } = await db
           .from("agentes")
@@ -198,7 +181,7 @@
         }
 
         if (!autenticado) {
-          mostrarStatus("err", "Acesso negado para Gestão Geral: matrícula não autorizada ou senha incorreta.");
+          mostrarStatus("err", "Acesso negado: matrícula não autorizada ou senha incorreta.");
           return;
         }
 
@@ -214,10 +197,10 @@
         };
 
         localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
-        mostrarStatus("ok", "Acesso à Gestão Geral liberado. Redirecionando...");
+        mostrarStatus("ok", "Acesso liberado. Redirecionando...");
         setTimeout(() => {
           window.location.href = "./gestao-geral.html";
-        }, 500);
+        }, 450);
       } catch (err) {
         mostrarStatus("err", `Erro ao validar acesso: ${err.message}`);
       }
