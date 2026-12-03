@@ -587,14 +587,10 @@
       let p2Val = selP2.value;
 
       if (inicializarPadrao) {
-        const todosTextos = new Set(membros.map(m => formatarAgenteCurto(m)));
         const motoristaPadrao = membros.find(m => (m.funcao_na_equipe || "").toLowerCase().includes("motorista"));
         motVal = motoristaPadrao ? formatarAgenteCurto(motoristaPadrao) : "";
 
-        const candidatoCmd = membros.find(m => {
-          const t = formatarAgenteCurto(m);
-          return t !== motVal && todosTextos.has(t);
-        });
+        const candidatoCmd = membros.find(m => formatarAgenteCurto(m) !== motVal);
         cmdVal = candidatoCmd ? formatarAgenteCurto(candidatoCmd) : formatarAgenteCurto(membros[0]);
         p1Val = "";
         p2Val = "";
@@ -726,6 +722,63 @@
     document.getElementById("selViatura").addEventListener("change", () => sincronizarEscalaEDetalhe(false));
     document.getElementById("selEquipe").addEventListener("change", () => sincronizarEscalaEDetalhe(true));
 
+    function extrairChavesIdentificacao(textoEscalado) {
+      const limpo = (textoEscalado || "").trim();
+      if (!limpo) return [];
+      const chaves = new Set([limpo.toLowerCase()]);
+
+      const matchMat = limpo.match(/\(Mat\.\s*([^)]+)\)/i);
+      if (matchMat && matchMat[1]) {
+        chaves.add(`mat:${matchMat[1].trim().toLowerCase()}`);
+      }
+
+      const semSufixo = limpo
+        .replace(/\[CHEFE DE EQUIPE\]/gi, "")
+        .replace(/\s+—\s+.*$/, "")
+        .trim()
+        .toLowerCase();
+      if (semSufixo) chaves.add(semSufixo);
+
+      return Array.from(chaves);
+    }
+
+    async function verificarConflitoPlantaoAberto(viaturaId, agentesEscalados) {
+      const { data: abertos, error } = await db
+        .from("plantoes")
+        .select("id, viatura_id, comandante_identificador, guarnicao, viaturas(prefixo)")
+        .eq("status", "ABERTO");
+
+      if (error) throw error;
+      const listaAbertos = abertos || [];
+
+      const vtrEmAberto = listaAbertos.find(p => p.viatura_id === viaturaId);
+      if (vtrEmAberto) {
+        const pref = vtrEmAberto.viaturas?.prefixo || "selecionada";
+        return `A viatura <strong>${pref}</strong> já possui um plantão em aberto no momento. Encerre o plantão atual antes de abrir outro.`;
+      }
+
+      for (const p of listaAbertos) {
+        const textoAtivo = `${p.comandante_identificador || ""} ${p.guarnicao || ""}`.toLowerCase();
+        for (const ag of agentesEscalados) {
+          const chavesAg = extrairChavesIdentificacao(ag);
+          const bateu = chavesAg.some(chave => {
+            if (chave.startsWith("mat:")) {
+              const mat = chave.replace(/^mat:\s*/, "");
+              return textoAtivo.includes(mat);
+            }
+            return textoAtivo.includes(chave);
+          });
+
+          if (bateu) {
+            const pref = p.viaturas?.prefixo || "outra viatura";
+            return `O agente <strong>${ag}</strong> já está escalado em um plantão aberto (VTR <strong>${pref}</strong>).`;
+          }
+        }
+      }
+
+      return null;
+    }
+
     function salvarEstadoLocal() {
       if (estadoLocal) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoLocal));
@@ -811,15 +864,23 @@
         return;
       }
 
-      const partesEscala = [`Cmd VTR: ${comandanteVtr}`];
-      if (motoristaVtr) partesEscala.push(`Motorista: ${motoristaVtr}`);
-      if (patrulheiro1) partesEscala.push(`Patrulheiro 1: ${patrulheiro1}`);
-      if (patrulheiro2) partesEscala.push(`Patrulheiro 2: ${patrulheiro2}`);
-
-      const guarnicaoTexto = `${equipe.nome} — ${partesEscala.join(" | ")}`;
-
       try {
+        mostrarStatus("warn", "Verificando se a viatura ou agentes já estão em plantão aberto...");
+
+        const conflito = await verificarConflitoPlantaoAberto(viatura.id, escalados);
+        if (conflito) {
+          mostrarStatus("err", conflito);
+          return;
+        }
+
         mostrarStatus("warn", "Abrindo plantão no Supabase...");
+
+        const partesEscala = [`Cmd VTR: ${comandanteVtr}`];
+        if (motoristaVtr) partesEscala.push(`Motorista: ${motoristaVtr}`);
+        if (patrulheiro1) partesEscala.push(`Patrulheiro 1: ${patrulheiro1}`);
+        if (patrulheiro2) partesEscala.push(`Patrulheiro 2: ${patrulheiro2}`);
+
+        const guarnicaoTexto = `${equipe.nome} — ${partesEscala.join(" | ")}`;
 
         const { data: plantao, error } = await db
           .from("plantoes")
