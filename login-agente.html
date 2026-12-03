@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login Agente — Plantão e Ronda</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #070d19;
@@ -13,6 +14,9 @@
       --muted: #94a3b8;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --danger: #dc2626;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -29,7 +33,7 @@
 
     .login-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -51,6 +55,12 @@
       margin-bottom: 12px;
     }
 
+    .badge-primeiro-acesso {
+      color: #86efac;
+      background: rgba(22, 163, 74, 0.18);
+      border-color: rgba(134, 239, 172, 0.4);
+    }
+
     h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
     p.desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; line-height: 1.4; }
 
@@ -67,6 +77,21 @@
       margin-bottom: 14px;
     }
 
+    .hidden { display: none !important; }
+
+    .info-agente {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .info-agente div { margin-bottom: 4px; }
+    .info-agente div:last-child { margin-bottom: 0; }
+
     button.btn-primary {
       width: 100%;
       padding: 12px;
@@ -80,6 +105,46 @@
     }
 
     button.btn-primary:hover { background: var(--primary-hover); }
+
+    button.btn-success {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--success);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.btn-success:hover { background: var(--success-hover); }
+
+    .btn-voltar {
+      margin-top: 10px;
+      width: 100%;
+      padding: 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-voltar:hover { color: var(--text); border-color: #60a5fa; }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .msg.show { display: block; }
+    .msg.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+    .msg.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
 
     .rodape-links {
       margin-top: 16px;
@@ -102,14 +167,39 @@
 </head>
 <body>
   <main class="login-card">
-    <span class="badge">Acesso Exclusivo • Agente / Operador</span>
-    <h1>Plantão e Ronda Operacional</h1>
-    <p class="desc">Informe sua matrícula cadastrada no Comando Central para acessar ou criar sua senha</p>
+    <span class="badge" id="badgeModo">Acesso Exclusivo • Agente / Operador</span>
+    <h1 id="tituloCard">Plantão e Ronda Operacional</h1>
+    <p class="desc" id="textoInstrucao">Informe sua matrícula cadastrada para entrar ou registar sua senha no primeiro acesso</p>
+
+    <div class="msg" id="msgBox"></div>
 
     <form id="formLoginAgente">
-      <label for="matricula">Matrícula do Agente</label>
-      <input type="text" id="matricula" name="matricula" placeholder="Ex.: 427426" required />
-      <button type="submit" class="btn-primary">Continuar com Matrícula</button>
+      <!-- ETAPA 1: MATRÍCULA -->
+      <div id="etapaMatricula">
+        <label for="matricula">Matrícula do Agente</label>
+        <input type="text" id="matricula" name="matricula" placeholder="Ex.: 427426" required />
+        <button type="submit" class="btn-primary" id="btnContinuar">Continuar com Matrícula</button>
+      </div>
+
+      <!-- ETAPA 2A: PRIMEIRO ACESSO (CADASTRO / REGISTO DE SENHA) -->
+      <div id="etapaPrimeiroAcesso" class="hidden">
+        <div class="info-agente" id="resumoPrimeiroAcesso"></div>
+        <label for="novaSenha">Criar Senha (mín. 4 caracteres)</label>
+        <input type="password" id="novaSenha" placeholder="Digite a nova senha" />
+        <label for="confirmarSenha">Confirmar Senha</label>
+        <input type="password" id="confirmarSenha" placeholder="Repita a senha" />
+        <button type="submit" class="btn-success" id="btnRegistrarSenha">Registar Senha e Entrar</button>
+        <button type="button" class="btn-voltar" id="btnVoltar1">Trocar Matrícula</button>
+      </div>
+
+      <!-- ETAPA 2B: LOGIN COM SENHA EXISTENTE -->
+      <div id="etapaSenhaExistente" class="hidden">
+        <div class="info-agente" id="resumoSenhaExistente"></div>
+        <label for="senha">Senha de Acesso</label>
+        <input type="password" id="senha" placeholder="Digite sua senha" />
+        <button type="submit" class="btn-primary" id="btnEntrar">Entrar no Plantão</button>
+        <button type="button" class="btn-voltar" id="btnVoltar2">Trocar Matrícula</button>
+      </div>
     </form>
 
     <div class="rodape-links">
@@ -118,17 +208,187 @@
   </main>
 
   <script>
-    document.getElementById("formLoginAgente").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const matricula = document.getElementById("matricula").value.trim();
-      if (!matricula) return;
-      const sessaoAtual = JSON.parse(localStorage.getItem("ronda_gcm_sessao_v1") || "{}");
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let agenteCarregado = null;
+    let regiaoNomeCarregada = "";
+    let modoAtual = "MATRICULA"; // "MATRICULA" | "PRIMEIRO_ACESSO" | "LOGIN"
+
+    function mostrarMsg(tipo, texto) {
+      const box = document.getElementById("msgBox");
+      box.className = `msg show ${tipo}`;
+      box.textContent = texto;
+    }
+
+    function limparMsg() {
+      const box = document.getElementById("msgBox");
+      box.className = "msg";
+      box.textContent = "";
+    }
+
+    function resetarParaMatricula() {
+      agenteCarregado = null;
+      regiaoNomeCarregada = "";
+      modoAtual = "MATRICULA";
+      document.getElementById("etapaMatricula").classList.remove("hidden");
+      document.getElementById("etapaPrimeiroAcesso").classList.add("hidden");
+      document.getElementById("etapaSenhaExistente").classList.add("hidden");
+      document.getElementById("badgeModo").textContent = "Acesso Exclusivo • Agente / Operador";
+      document.getElementById("badgeModo").classList.remove("badge-primeiro-acesso");
+      document.getElementById("tituloCard").textContent = "Plantão e Ronda Operacional";
+      document.getElementById("textoInstrucao").textContent = "Informe sua matrícula cadastrada para entrar ou registar sua senha no primeiro acesso";
+      document.getElementById("novaSenha").value = "";
+      document.getElementById("confirmarSenha").value = "";
+      document.getElementById("senha").value = "";
+      limparMsg();
+      document.getElementById("matricula").focus();
+    }
+
+    document.getElementById("btnVoltar1").addEventListener("click", resetarParaMatricula);
+    document.getElementById("btnVoltar2").addEventListener("click", resetarParaMatricula);
+
+    async function buscarRegiaoNome(regiaoId) {
+      if (!regiaoId) return "";
+      const { data } = await db
+        .from("regioes_operacionais")
+        .select("nome")
+        .eq("id", regiaoId)
+        .maybeSingle();
+      return data?.nome || "";
+    }
+
+    function concluirLogin(agente, regiaoNome) {
+      const nivel = (agente.nivel_acesso || "OPERADOR").toUpperCase();
+      const perfilSessao = ["GESTOR", "GESTOR_GERAL"].includes(nivel) ? nivel : "OPERADOR";
+
       localStorage.setItem("ronda_gcm_sessao_v1", JSON.stringify({
-        ...sessaoAtual,
-        perfil: "AGENTE",
-        matricula
+        agenteId: agente.id,
+        nome: agente.nome_completo || agente.nome_guerra || `Matrícula ${agente.matricula}`,
+        matricula: agente.matricula,
+        perfil: perfilSessao,
+        nivelAcesso: nivel,
+        regiaoId: agente.regiao_id || null,
+        regiaoNome: regiaoNome || ""
       }));
+
       window.location.href = "./plantao.html";
+    }
+
+    document.getElementById("formLoginAgente").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      limparMsg();
+
+      if (modoAtual === "MATRICULA") {
+        const matricula = document.getElementById("matricula").value.trim();
+        if (!matricula) {
+          mostrarMsg("err", "Informe a matrícula.");
+          return;
+        }
+
+        const { data: agente, error } = await db
+          .from("agentes")
+          .select("*")
+          .eq("matricula", matricula)
+          .eq("ativo", true)
+          .maybeSingle();
+
+        if (error) {
+          mostrarMsg("err", `Erro ao consultar matrícula: ${error.message}`);
+          return;
+        }
+
+        if (!agente) {
+          mostrarMsg("err", "Matrícula não encontrada ou agente inativo.");
+          return;
+        }
+
+        agenteCarregado = agente;
+        regiaoNomeCarregada = await buscarRegiaoNome(agente.regiao_id);
+
+        const resumoHtml = `
+          <div><strong>Agente:</strong> ${agente.graduacao ? agente.graduacao + " " : ""}${agente.nome_completo || agente.nome_guerra}</div>
+          <div><strong>Nível:</strong> ${agente.nivel_acesso || "OPERADOR"}</div>
+          <div><strong>Região:</strong> ${regiaoNomeCarregada || "Não definida"}</div>
+        `;
+
+        const senhaSalva = agente.senha || agente.senha_hash || "";
+
+        if (!senhaSalva) {
+          modoAtual = "PRIMEIRO_ACESSO";
+          document.getElementById("etapaMatricula").classList.add("hidden");
+          document.getElementById("etapaSenhaExistente").classList.add("hidden");
+          document.getElementById("etapaPrimeiroAcesso").classList.remove("hidden");
+          document.getElementById("badgeModo").textContent = "Primeiro Acesso • Cadastro de Senha";
+          document.getElementById("badgeModo").classList.add("badge-primeiro-acesso");
+          document.getElementById("tituloCard").textContent = "Registar Senha";
+          document.getElementById("textoInstrucao").textContent = "Esta matrícula ainda não possui senha. Crie e confirme a sua senha para continuar.";
+          document.getElementById("resumoPrimeiroAcesso").innerHTML = resumoHtml;
+          document.getElementById("novaSenha").focus();
+        } else {
+          modoAtual = "LOGIN";
+          document.getElementById("etapaMatricula").classList.add("hidden");
+          document.getElementById("etapaPrimeiroAcesso").classList.add("hidden");
+          document.getElementById("etapaSenhaExistente").classList.remove("hidden");
+          document.getElementById("badgeModo").textContent = "Acesso Exclusivo • Agente / Operador";
+          document.getElementById("badgeModo").classList.remove("badge-primeiro-acesso");
+          document.getElementById("tituloCard").textContent = "Entrar no Plantão";
+          document.getElementById("textoInstrucao").textContent = "Digite a sua senha para aceder ao sistema.";
+          document.getElementById("resumoSenhaExistente").innerHTML = resumoHtml;
+          document.getElementById("senha").focus();
+        }
+        return;
+      }
+
+      if (modoAtual === "PRIMEIRO_ACESSO") {
+        const novaSenha = document.getElementById("novaSenha").value;
+        const confirmarSenha = document.getElementById("confirmarSenha").value;
+
+        if (!novaSenha || novaSenha.length < 4) {
+          mostrarMsg("err", "A senha deve ter pelo menos 4 caracteres.");
+          return;
+        }
+        if (novaSenha !== confirmarSenha) {
+          mostrarMsg("err", "A confirmação de senha não coincide.");
+          return;
+        }
+
+        const colunaSenha = Object.prototype.hasOwnProperty.call(agenteCarregado, "senha_hash")
+          ? "senha_hash"
+          : "senha";
+
+        const { error: updErr } = await db
+          .from("agentes")
+          .update({ [colunaSenha]: novaSenha })
+          .eq("id", agenteCarregado.id);
+
+        if (updErr) {
+          mostrarMsg("err", `Não foi possível registar a senha: ${updErr.message}`);
+          return;
+        }
+
+        agenteCarregado[colunaSenha] = novaSenha;
+        mostrarMsg("ok", "Senha registada com sucesso! A iniciar sessão...");
+        setTimeout(() => concluirLogin(agenteCarregado, regiaoNomeCarregada), 400);
+        return;
+      }
+
+      if (modoAtual === "LOGIN") {
+        const senhaDigitada = document.getElementById("senha").value;
+        const senhaSalva = agenteCarregado.senha || agenteCarregado.senha_hash || "";
+
+        if (!senhaDigitada) {
+          mostrarMsg("err", "Informe a senha.");
+          return;
+        }
+        if (senhaDigitada !== senhaSalva) {
+          mostrarMsg("err", "Senha incorreta.");
+          return;
+        }
+
+        concluirLogin(agenteCarregado, regiaoNomeCarregada);
+      }
     });
   </script>
 </body>
