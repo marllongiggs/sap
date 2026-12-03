@@ -583,6 +583,10 @@
     const camadaFixa = L.layerGroup().addTo(mapaComando);
     const camadaViaturas = L.layerGroup().addTo(mapaComando);
 
+    function urlStreetView(lat, lng) {
+      return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+    }
+
     function extrairLatLng(loc) {
       if (!loc) return null;
       if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
@@ -611,7 +615,7 @@
           radius: Number(o.raio_metros) || 50,
           color: cor,
           fillColor: cor,
-          fillOpacity: 0.14,
+          fillOpacity: 0.16,
           weight: 2
         }).addTo(camadaFixa);
 
@@ -621,18 +625,27 @@
           weight: 2,
           fillColor: cor,
           fillOpacity: 1
-        }).addTo(camadaFixa).bindTooltip(o.nome, {
-          permanent: true,
-          direction: "top",
-          offset: [0, -7],
-          className: "rotulo-fixo"
-        });
+        })
+          .addTo(camadaFixa)
+          .bindTooltip(`🏛️ ${o.nome}`, {
+            permanent: true,
+            direction: "top",
+            offset: [0, -7],
+            className: "rotulo-fixo"
+          })
+          .bindPopup(`
+            <strong>${o.nome}</strong><br/>
+            Categoria: ${o.categoria || "outro"}<br/>
+            Raio: ${Number(o.raio_metros) || 50}m<br/>
+            <a href="${urlStreetView(c.lat, c.lng)}" target="_blank" rel="noopener">Abrir Street View</a>
+          `);
       }
     }
 
     async function carregarTempoReal() {
       camadaViaturas.clearLayers();
       const ul = document.getElementById("listaViaturasAtivas");
+      const boundsPontos = [];
 
       const { data: plantoesAbertos } = await db
         .from("plantoes")
@@ -641,7 +654,7 @@
         .order("aberto_em", { ascending: false });
 
       if (!plantoesAbertos || !plantoesAbertos.length) {
-        ul.innerHTML = `<li class="item-box"><div><strong>Nenhuma viatura em plantão aberto agora</strong><small>Quando um plantão iniciar, a posição e visitas aparecem aqui</small></div></li>`;
+        ul.innerHTML = `<li class="item-box"><div><strong>Nenhuma viatura em plantão aberto agora</strong><small>Quando um plantão iniciar, o último sinal e as visitas aparecem aqui</small></div></li>`;
         return;
       }
 
@@ -662,19 +675,43 @@
           .order("entrada_em", { ascending: false });
 
         const coords = ultPos ? extrairLatLng(ultPos.localizacao) : null;
+        const horaSinal = ultPos?.registrado_em
+          ? new Date(ultPos.registrado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+          : null;
+
         if (coords) {
+          boundsPontos.push([coords.lat, coords.lng]);
+          const prefixoLabel = p.viaturas?.prefixo || "VTR";
+
+          L.circle([coords.lat, coords.lng], {
+            radius: 25,
+            color: "#60a5fa",
+            fillColor: "#2563eb",
+            fillOpacity: 0.18,
+            weight: 1.5,
+            dashArray: "4 4"
+          }).addTo(camadaViaturas);
+
           L.circleMarker([coords.lat, coords.lng], {
             radius: 10,
             color: "#ffffff",
             weight: 3,
             fillColor: "#2563eb",
             fillOpacity: 1
-          }).addTo(camadaViaturas).bindTooltip(`VTR ${p.viaturas?.prefixo || ""}`, {
-            permanent: true,
-            direction: "bottom",
-            offset: [0, 8],
-            className: "rotulo-fixo"
-          });
+          })
+            .addTo(camadaViaturas)
+            .bindTooltip(`🚔 ${prefixoLabel}${horaSinal ? ` (${horaSinal})` : ""}`, {
+              permanent: true,
+              direction: "bottom",
+              offset: [0, 8],
+              className: "rotulo-fixo"
+            })
+            .bindPopup(`
+              <strong>VTR ${prefixoLabel}</strong> ${p.viaturas?.placa ? `• Placa ${p.viaturas.placa}` : ""}<br/>
+              Guarnição: ${p.guarnicao || "—"}<br/>
+              Último sinal: ${horaSinal ? `${horaSinal} (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)})` : "Sem sinal"}<br/>
+              <a href="${urlStreetView(coords.lat, coords.lng)}" target="_blank" rel="noopener">Abrir Street View do último sinal</a>
+            `);
         }
 
         const nomesVisitas = (visitas || []).map(v => v.orgaos_publicos?.nome).filter(Boolean);
@@ -682,7 +719,7 @@
           <li class="item-box">
             <div>
               <strong>${p.viaturas?.prefixo || "VTR"} ${p.viaturas?.placa ? `(${p.viaturas.placa})` : ""} — ${p.viaturas?.tipo || ""}</strong> • ${p.guarnicao || ""}
-              <small>Último GPS: ${coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : "Sem leitura recente"}</small>
+              <small>Último sinal: ${coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)} às ${horaSinal || "—"}` : "Sem leitura GPS ainda"}</small>
               <small>Unidades visitadas (${nomesVisitas.length}): ${nomesVisitas.length ? nomesVisitas.join(" • ") : "Nenhuma ainda"}</small>
             </div>
           </li>
@@ -690,6 +727,12 @@
       }
 
       ul.innerHTML = linhasHtml.join("");
+
+      if (boundsPontos.length === 1) {
+        mapaComando.setView(boundsPontos[0], 15);
+      } else if (boundsPontos.length > 1) {
+        mapaComando.fitBounds(boundsPontos, { padding: [35, 35], maxZoom: 16 });
+      }
     }
 
     async function carregarRondasFechadas() {
