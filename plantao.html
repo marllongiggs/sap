@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plantão e Ronda — GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warn: #d97706;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.88rem; }
+
+    .nav-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--card);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+    }
+
+    .hidden { display: none; }
+
+    .field { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #e2e8f0;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.98rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: auto;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .row-2, .row-3 { grid-template-columns: 1fr; }
+    }
+
+    button.btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-start { background: var(--primary); }
+    .btn-start:hover { background: var(--primary-hover); }
+
+    .btn-save { background: var(--success); }
+    .btn-save:hover { background: var(--success-hover); }
+
+    .btn-stop { background: var(--danger); margin-top: 10px; }
+    .btn-ghost { background: #334155; }
+
+    .telemetry {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .telemetry strong { color: var(--text); }
+
+    .badge-ativo {
+      display: inline-block;
+      background: rgba(22, 163, 74, 0.22);
+      color: #86efac;
+      border: 1px solid var(--success);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .list li {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+    .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .no-print, header, #cardAbertura, #cardAtivo, #statusBox { display: none !important; }
+      .card { border: none; background: #fff; color: #000; padding: 0; }
+      .telemetry, .list li { background: #f8fafc; color: #000; border-color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Controle de Plantão e Ronda</h1>
+        <p>Levantamento de viatura, perímetros de órgãos, abastecimento e relatório</p>
+      </div>
+      <a class="nav-link no-print" href="./cadastro-orgaos.html">+ Cadastrar Órgão</a>
+    </header>
+
+    <div class="status" id="statusBox"></div>
+
+    <!-- 1. ABERTURA DO PLANTÃO -->
+    <section class="card" id="cardAbertura">
+      <h2>1. Levantamento da Viatura (Abertura)</h2>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="prefixoVtr">Prefixo da viatura</label>
+          <input type="text" id="prefixoVtr" placeholder="Ex.: VTR-04 / MOTO-02" />
+        </div>
+        <div class="field">
+          <label for="tipoVtr">Tipo de veículo</label>
+          <select id="tipoVtr">
+            <option value="automovel">Automóvel</option>
+            <option value="motocicleta">Motocicleta</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="comandante">Comandante / Operador</label>
+          <input type="text" id="comandante" placeholder="Ex.: GCM 3ª Classe M.Costa" />
+        </div>
+        <div class="field">
+          <label for="guarnicao">Composição da guarnição</label>
+          <input type="text" id="guarnicao" placeholder="Ex.: M.Costa + Auxiliar" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="kmInicial">KM inicial</label>
+          <input type="number" step="0.1" id="kmInicial" placeholder="Ex.: 45210.5" />
+        </div>
+        <div class="field">
+          <label for="combInicial">Nível combustível inicial (%)</label>
+          <input type="number" step="1" min="0" max="100" id="combInicial" placeholder="Ex.: 75" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="apiJavaUrl">URL do Backend Java (opcional)</label>
+        <input type="text" id="apiJavaUrl" value="http://localhost:8080" />
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="usarBackendJava" />
+        Enviar GPS e fechar relatório via Backend Java (quando ativo)
+      </label>
+
+      <button type="button" class="btn btn-start" id="btnIniciarPlantao">
+        Iniciar Plantão
+      </button>
+    </section>
+
+    <!-- 2. PLANTÃO EM ANDAMENTO -->
+    <section class="card hidden" id="cardAtivo">
+      <h2>2. Patrulhamento em Andamento <span class="badge-ativo">ATIVO</span></h2>
+
+      <div class="telemetry" id="telemetriaBox">
+        Aguardando leitura de GPS...
+      </div>
+
+      <div class="row-2">
+        <button type="button" class="btn btn-ghost" id="btnPingAgora">Atualizar GPS agora</button>
+        <button type="button" class="btn btn-start" id="btnToggleAuto">Rastreio Auto: LIGADO</button>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+
+      <h2>Registrar Abastecimento</h2>
+      <div class="row-3">
+        <div class="field">
+          <label for="litrosAbast">Litros (L)</label>
+          <input type="number" step="0.01" id="litrosAbast" placeholder="Ex.: 32.50" />
+        </div>
+        <div class="field">
+          <label for="kmAbast">KM no abastecimento</label>
+          <input type="number" step="0.1" id="kmAbast" placeholder="Ex.: 45380.0" />
+        </div>
+        <div class="field">
+          <label for="tipoCombAbast">Combustível</label>
+          <select id="tipoCombAbast">
+            <option value="gasolina">Gasolina</option>
+            <option value="etanol">Etanol</option>
+            <option value="diesel">Diesel</option>
+            <option value="flex">Flex</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-save" id="btnSalvarAbast">Registrar Abastecimento</button>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+
+      <h2>Órgãos Registrados na Ronda</h2>
+      <ul class="list" id="listaVisitas">
+        <li><span>Nenhum órgão registrado ainda.</span><span>—</span></li>
+      </ul>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+
+      <h2>3. Fechamento do Plantão</h2>
+      <div class="row-2">
+        <div class="field">
+          <label for="kmFinal">KM final</label>
+          <input type="number" step="0.1" id="kmFinal" placeholder="Ex.: 45420.0" />
+        </div>
+        <div class="field">
+          <label for="combFinal">Nível combustível final (%)</label>
+          <input type="number" step="1" min="0" max="100" id="combFinal" placeholder="Ex.: 50" />
+        </div>
+      </div>
+      <button type="button" class="btn btn-stop" id="btnFinalizarPlantao">
+        Encerrar Plantão e Gerar Relatório
+      </button>
+    </section>
+
+    <!-- 3. RELATÓRIO FINAL -->
+    <section class="card hidden" id="cardRelatorio">
+      <h2>Relatório Consolidado do Plantão</h2>
+      <div class="telemetry" id="resumoRelatorio"></div>
+      <h3 style="font-size: 0.95rem; margin-bottom: 6px;">Postos / Órgãos Atendidos</h3>
+      <ul class="list" id="relatorioVisitas"></ul>
+
+      <div class="row-2 no-print" style="margin-top: 14px;">
+        <button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir / Salvar PDF</button>
+        <button type="button" class="btn btn-save" id="btnBaixarCsv">Baixar CSV</button>
+      </div>
+
+      <button type="button" class="btn btn-start no-print" style="margin-top: 10px;" id="btnNovoPlantao">
+        Novo Plantão
+      </button>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STORAGE_KEY = "ronda_gcm_sap_plantao_v1";
+    let estadoLocal = null;
+    let ultimoRelatorio = null;
+    let timerGps = null;
+    let autoGpsAtivo = true;
+
+    const statusBox = document.getElementById("statusBox");
+    function mostrarStatus(tipo, msg) {
+      statusBox.className = `status show ${tipo}`;
+      statusBox.innerHTML = msg;
+    }
+
+    function salvarEstadoLocal() {
+      if (estadoLocal) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoLocal));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+
+    function formatarHora(iso) {
+      if (!iso) return "Em aberto";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderVisitas() {
+      const ul = document.getElementById("listaVisitas");
+      const visitas = estadoLocal?.visitas || [];
+      if (!visitas.length) {
+        ul.innerHTML = "<li><span>Nenhum órgão registrado ainda.</span><span>—</span></li>";
+        return;
+      }
+      ul.innerHTML = visitas.map(v => `
+        <li>
+          <div>
+            <strong>${v.orgao_nome}</strong> <small style="color:#94a3b8">(${v.categoria})</small><br/>
+            <small style="color:#94a3b8">Entrada: ${formatarHora(v.entrada_em)} | Saída: ${formatarHora(v.saida_em)}</small>
+          </div>
+          <span>${v.saida_em ? "Concluída" : "No local"}</span>
+        </li>
+      `).join("");
+    }
+
+    function atualizarTela() {
+      const cAbr = document.getElementById("cardAbertura");
+      const cAtv = document.getElementById("cardAtivo");
+      const cRel = document.getElementById("cardRelatorio");
+
+      if (!estadoLocal) {
+        cAbr.classList.remove("hidden");
+        cAtv.classList.add("hidden");
+        cRel.classList.add("hidden");
+        return;
+      }
+
+      cAbr.classList.add("hidden");
+      cAtv.classList.remove("hidden");
+      cRel.classList.add("hidden");
+      renderVisitas();
+    }
+
+    async function obterOuCriarViatura(prefixo, tipo) {
+      const { data: existente } = await db
+        .from("viaturas")
+        .select("id, prefixo, tipo")
+        .eq("prefixo", prefixo)
+        .maybeSingle();
+
+      if (existente) return existente;
+
+      const { data: criada, error } = await db
+        .from("viaturas")
+        .insert([{ prefixo, tipo, combustivel_padrao: "flex" }])
+        .select("id, prefixo, tipo")
+        .single();
+
+      if (error) throw error;
+      return criada;
+    }
+
+    document.getElementById("btnIniciarPlantao").addEventListener("click", async () => {
+      const prefixo = document.getElementById("prefixoVtr").value.trim().toUpperCase();
+      const tipo = document.getElementById("tipoVtr").value;
+      const comandante = document.getElementById("comandante").value.trim();
+      const guarnicao = document.getElementById("guarnicao").value.trim();
+      const kmInicial = parseFloat(document.getElementById("kmInicial").value);
+      const combInicial = parseFloat(document.getElementById("combInicial").value);
+      const apiJavaUrl = document.getElementById("apiJavaUrl").value.trim().replace(/\/+$/, "");
+      const usarBackendJava = document.getElementById("usarBackendJava").checked;
+
+      if (!prefixo || !comandante || Number.isNaN(kmInicial) || Number.isNaN(combInicial)) {
+        mostrarStatus("err", "Preencha prefixo, comandante, KM inicial e nível inicial de combustível.");
+        return;
+      }
+
+      try {
+        mostrarStatus("warn", "Abrindo plantão no Supabase...");
+        const viatura = await obterOuCriarViatura(prefixo, tipo);
+
+        const { data: plantao, error } = await db
+          .from("plantoes")
+          .insert([{
+            viatura_id: viatura.id,
+            comandante_identificador: comandante,
+            guarnicao: guarnicao || comandante,
+            km_inicial: kmInicial,
+            nivel_combustivel_inicial: combInicial,
+            status: "ABERTO"
+          }])
+          .select("*")
+          .single();
+
+        if (error) throw error;
+
+        estadoLocal = {
+          plantaoId: plantao.id,
+          prefixo: viatura.prefixo,
+          tipo: viatura.tipo,
+          comandante,
+          guarnicao: guarnicao || comandante,
+          abertoEm: plantao.aberto_em,
+          kmInicial,
+          combInicial,
+          apiJavaUrl,
+          usarBackendJava,
+          visitas: [],
+          visitaAberta: null,
+          abastecimentos: []
+        };
+
+        salvarEstadoLocal();
+        atualizarTela();
+        iniciarLoopGps();
+        capturarEProcessarGps();
+        mostrarStatus("ok", `Plantão iniciado para a viatura <strong>${viatura.prefixo}</strong>.`);
+      } catch (err) {
+        mostrarStatus("err", `Erro ao iniciar plantão: ${err.message}`);
+      }
+    });
+
+    async function processarGpsViaBackendJava(pos, agoraIso) {
+      const payload = {
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+        accuracyMetros: pos.coords.accuracy ?? null,
+        velocidadeKmh: pos.coords.speed != null ? Number((pos.coords.speed * 3.6).toFixed(2)) : null,
+        registradoEm: agoraIso
+      };
+
+      const resp = await fetch(`${estadoLocal.apiJavaUrl}/api/plantoes/${estadoLocal.plantaoId}/gps`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!resp.ok) {
+        throw new Error(`Backend Java retornou HTTP ${resp.status}`);
+      }
+
+      // Sincroniza visitas abertas/fechadas do banco para atualizar a lista da tela
+      const { data: visitasBanco } = await db
+        .from("visitas_orgaos")
+        .select("id, orgao_id, entrada_em, saida_em, orgaos_publicos(nome, categoria)")
+        .eq("plantao_id", estadoLocal.plantaoId)
+        .order("entrada_em", { ascending: true });
+
+      if (visitasBanco) {
+        estadoLocal.visitas = visitasBanco.map(v => ({
+          id: v.id,
+          orgao_id: v.orgao_id,
+          orgao_nome: v.orgaos_publicos?.nome || "Órgão",
+          categoria: v.orgaos_publicos?.categoria || "outro",
+          entrada_em: v.entrada_em,
+          saida_em: v.saida_em
+        }));
+        estadoLocal.visitaAberta = estadoLocal.visitas.find(v => !v.saida_em) || null;
+        salvarEstadoLocal();
+        renderVisitas();
+      }
+
+      const json = await resp.json();
+      return `<strong>Próximo / Alvo (Java):</strong> ${json.orgaoMaisProximo || "NENHUM"}`;
+    }
+
+    async function processarGpsDiretoSupabase(pos, agoraIso) {
+      const { latitude: lat, longitude: lng, accuracy, speed } = pos.coords;
+
+      await db.from("posicoes_gps").insert([{
+        plantao_id: estadoLocal.plantaoId,
+        registrado_em: agoraIso,
+        localizacao: `POINT(${lng} ${lat})`,
+        velocidade_kmh: speed ? Number((speed * 3.6).toFixed(2)) : null
+      }]);
+
+      const { data: proximos, error } = await db.rpc("buscar_orgaos_proximos", {
+        p_lat: lat,
+        p_lng: lng,
+        p_margem_extra: 15
+      });
+
+      const alvo = (!error && proximos && proximos.length > 0) ? proximos[0] : null;
+      const dentroRaioEntrada = alvo && alvo.distancia_metros <= alvo.raio_metros;
+      const dentroRaioSaida = alvo && alvo.distancia_metros <= (alvo.raio_metros + 15);
+
+      if (estadoLocal.visitaAberta) {
+        const mesmaOrgao = alvo && alvo.id === estadoLocal.visitaAberta.orgao_id;
+        if (!mesmaOrgao || !dentroRaioSaida) {
+          const visitaId = estadoLocal.visitaAberta.id;
+          await db
+            .from("visitas_orgaos")
+            .update({ saida_em: agoraIso, status_deteccao: "FECHADA" })
+            .eq("id", visitaId);
+
+          const itemLista = estadoLocal.visitas.find(v => v.id === visitaId);
+          if (itemLista) itemLista.saida_em = agoraIso;
+          estadoLocal.visitaAberta = null;
+          salvarEstadoLocal();
+          renderVisitas();
+        }
+      }
+
+      if (!estadoLocal.visitaAberta && dentroRaioEntrada) {
+        const { data: criada } = await db
+          .from("visitas_orgaos")
+          .insert([{
+            plantao_id: estadoLocal.plantaoId,
+            orgao_id: alvo.id,
+            entrada_em: agoraIso,
+            status_deteccao: "ABERTA"
+          }])
+          .select("id, entrada_em")
+          .single();
+
+        if (criada) {
+          const novaVisita = {
+            id: criada.id,
+            orgao_id: alvo.id,
+            orgao_nome: alvo.nome,
+            categoria: alvo.categoria,
+            entrada_em: criada.entrada_em,
+            saida_em: null
+          };
+          estadoLocal.visitaAberta = novaVisita;
+          estadoLocal.visitas.push(novaVisita);
+          salvarEstadoLocal();
+          renderVisitas();
+        }
+      }
+
+      if (estadoLocal.visitaAberta) {
+        return `<strong>No perímetro:</strong> ${estadoLocal.visitaAberta.orgao_nome}`;
+      }
+      if (alvo) {
+        return `<strong>Próximo:</strong> ${alvo.nome} (${Math.round(alvo.distancia_metros)}m)`;
+      }
+      return "<strong>Em deslocamento</strong> (nenhum órgão próximo)";
+    }
+
+    async function capturarEProcessarGps() {
+      if (!estadoLocal || !navigator.geolocation) return;
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+          const agoraIso = new Date().toISOString();
+
+          if (accuracy && accuracy > 50) {
+            document.getElementById("telemetriaBox").innerHTML = `
+              <strong>GPS:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy)}m) — <em>Leitura ignorada por baixa precisão</em>
+            `;
+            return;
+          }
+
+          try {
+            const detalhePosto = estadoLocal.usarBackendJava && estadoLocal.apiJavaUrl
+              ? await processarGpsViaBackendJava(pos, agoraIso)
+              : await processarGpsDiretoSupabase(pos, agoraIso);
+
+            document.getElementById("telemetriaBox").innerHTML = `
+              <strong>Viatura:</strong> ${estadoLocal.prefixo} (${estadoLocal.tipo})<br/>
+              <strong>GPS:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy || 0)}m)<br/>
+              ${detalhePosto}
+            `;
+          } catch (err) {
+            document.getElementById("telemetriaBox").innerHTML =
+              `<strong>Falha no processamento GPS:</strong> ${err.message}`;
+          }
+        },
+        (err) => {
+          document.getElementById("telemetriaBox").innerHTML =
+            `<strong>GPS indisponível:</strong> ${err.message}`;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+      );
+    }
+
+    function iniciarLoopGps() {
+      if (timerGps) clearInterval(timerGps);
+      if (!autoGpsAtivo) return;
+      timerGps = setInterval(capturarEProcessarGps, 15000);
+    }
+
+    document.getElementById("btnPingAgora").addEventListener("click", capturarEProcessarGps);
+
+    document.getElementById("btnToggleAuto").addEventListener("click", (e) => {
+      autoGpsAtivo = !autoGpsAtivo;
+      e.target.textContent = `Rastreio Auto: ${autoGpsAtivo ? "LIGADO" : "DESLIGADO"}`;
+      if (autoGpsAtivo) {
+        iniciarLoopGps();
+        capturarEProcessarGps();
+      } else if (timerGps) {
+        clearInterval(timerGps);
+      }
+    });
+
+    document.getElementById("btnSalvarAbast").addEventListener("click", async () => {
+      if (!estadoLocal) return;
+      const litros = parseFloat(document.getElementById("litrosAbast").value);
+      const kmAbast = parseFloat(document.getElementById("kmAbast").value);
+      const tipoComb = document.getElementById("tipoCombAbast").value;
+
+      if (Number.isNaN(litros) || litros <= 0 || Number.isNaN(kmAbast)) {
+        mostrarStatus("err", "Informe litros válidos e o KM do abastecimento.");
+        return;
+      }
+
+      const { data, error } = await db
+        .from("abastecimentos")
+        .insert([{
+          plantao_id: estadoLocal.plantaoId,
+          litros,
+          km_abastecimento: kmAbast,
+          tipo_combustivel: tipoComb
+        }])
+        .select("*")
+        .single();
+
+      if (error) {
+        mostrarStatus("err", `Erro ao salvar abastecimento: ${error.message}`);
+        return;
+      }
+
+      estadoLocal.abastecimentos.push(data);
+      salvarEstadoLocal();
+      document.getElementById("litrosAbast").value = "";
+      document.getElementById("kmAbast").value = "";
+      mostrarStatus("ok", `Abastecimento de <strong>${litros} L</strong> (${tipoComb}) registrado.`);
+    });
+
+    function exibirRelatorioNaTela(rel) {
+      ultimoRelatorio = rel;
+
+      const consumoTexto = rel.consumoMedioKmPorLitro != null
+        ? `${rel.consumoMedioKmPorLitro} km/L`
+        : "N/A (sem abastecimento no turno)";
+
+      document.getElementById("resumoRelatorio").innerHTML = `
+        <strong>Viatura:</strong> ${rel.prefixoViatura} (${rel.tipoViatura})<br/>
+        <strong>Guarnição:</strong> ${rel.guarnicao}<br/>
+        <strong>KM Inicial / Final:</strong> ${rel.kmInicial} km → ${rel.kmFinal} km<br/>
+        <strong>KM Percorridos:</strong> ${rel.kmPercorridos} km<br/>
+        <strong>Combustível (Nível Inicial → Final):</strong> ${rel.nivelCombustivelInicial}% → ${rel.nivelCombustivelFinal}%<br/>
+        <strong>Total Abastecido no Plantão:</strong> ${Number(rel.totalLitrosAbastecidos).toFixed(2)} L<br/>
+        <strong>Consumo Médio:</strong> ${consumoTexto}<br/>
+        <strong>Total de Órgãos Atendidos:</strong> ${rel.totalOrgaosAtendidos}
+      `;
+
+      const relUl = document.getElementById("relatorioVisitas");
+      relUl.innerHTML = (rel.visitas && rel.visitas.length)
+        ? rel.visitas.map(v => `
+            <li>
+              <span><strong>${v.orgaoNome}</strong> (${v.categoria})</span>
+              <span>${formatarHora(v.entradaEm)} às ${formatarHora(v.saidaEm)}</span>
+            </li>
+          `).join("")
+        : "<li><span>Nenhum órgão registrado no plantão.</span><span>—</span></li>";
+
+      document.getElementById("cardAtivo").classList.add("hidden");
+      document.getElementById("cardRelatorio").classList.remove("hidden");
+    }
+
+    document.getElementById("btnFinalizarPlantao").addEventListener("click", async () => {
+      if (!estadoLocal) return;
+      const kmFinal = parseFloat(document.getElementById("kmFinal").value);
+      const combFinal = parseFloat(document.getElementById("combFinal").value);
+
+      if (Number.isNaN(kmFinal) || kmFinal < estadoLocal.kmInicial || Number.isNaN(combFinal)) {
+        mostrarStatus("err", "Informe KM final (maior ou igual ao KM inicial) e nível final de combustível.");
+        return;
+      }
+
+      try {
+        let relatorio = null;
+
+        if (estadoLocal.usarBackendJava && estadoLocal.apiJavaUrl) {
+          const resp = await fetch(`${estadoLocal.apiJavaUrl}/api/plantoes/${estadoLocal.plantaoId}/fechar`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kmFinal, nivelCombustivelFinal: combFinal })
+          });
+          if (!resp.ok) throw new Error(`Backend Java retornou HTTP ${resp.status}`);
+          relatorio = await resp.json();
+        } else {
+          const agoraIso = new Date().toISOString();
+          if (estadoLocal.visitaAberta) {
+            await db
+              .from("visitas_orgaos")
+              .update({ saida_em: agoraIso, status_deteccao: "FECHADA" })
+              .eq("id", estadoLocal.visitaAberta.id);
+            const item = estadoLocal.visitas.find(v => v.id === estadoLocal.visitaAberta.id);
+            if (item) item.saida_em = agoraIso;
+            estadoLocal.visitaAberta = null;
+          }
+
+          const { error } = await db
+            .from("plantoes")
+            .update({
+              fechado_em: agoraIso,
+              km_final: kmFinal,
+              nivel_combustivel_final: combFinal,
+              status: "FINALIZADO"
+            })
+            .eq("id", estadoLocal.plantaoId);
+
+          if (error) throw error;
+
+          const kmPercorridos = Number((kmFinal - estadoLocal.kmInicial).toFixed(1));
+          const totalLitros = estadoLocal.abastecimentos.reduce((acc, a) => acc + Number(a.litros), 0);
+          const consumoMedio = totalLitros > 0 ? Number((kmPercorridos / totalLitros).toFixed(2)) : null;
+
+          relatorio = {
+            plantaoId: estadoLocal.plantaoId,
+            prefixoViatura: estadoLocal.prefixo,
+            tipoViatura: estadoLocal.tipo,
+            guarnicao: estadoLocal.guarnicao,
+            abertoEm: estadoLocal.abertoEm,
+            fechadoEm: agoraIso,
+            kmInicial: estadoLocal.kmInicial,
+            kmFinal,
+            kmPercorridos,
+            nivelCombustivelInicial: estadoLocal.combInicial,
+            nivelCombustivelFinal: combFinal,
+            totalLitrosAbastecidos: totalLitros,
+            consumoMedioKmPorLitro: consumoMedio,
+            totalOrgaosAtendidos: estadoLocal.visitas.length,
+            visitas: estadoLocal.visitas.map(v => ({
+              visitaId: v.id,
+              orgaoNome: v.orgao_nome,
+              categoria: v.categoria,
+              entradaEm: v.entrada_em,
+              saidaEm: v.saida_em,
+              duracaoSegundos: null
+            }))
+          };
+        }
+
+        if (timerGps) clearInterval(timerGps);
+        estadoLocal = null;
+        salvarEstadoLocal();
+        exibirRelatorioNaTela(relatorio);
+        mostrarStatus("ok", "Plantão encerrado e relatório gerado.");
+      } catch (err) {
+        mostrarStatus("err", `Erro ao encerrar plantão: ${err.message}`);
+      }
+    });
+
+    document.getElementById("btnBaixarCsv").addEventListener("click", () => {
+      if (!ultimoRelatorio) return;
+      const rel = ultimoRelatorio;
+      const linhas = [
+        ["Campo", "Valor"],
+        ["Plantao ID", rel.plantaoId],
+        ["Viatura", `${rel.prefixoViatura} (${rel.tipoViatura})`],
+        ["Guarnicao", rel.guarnicao],
+        ["Aberto Em", rel.abertoEm],
+        ["Fechado Em", rel.fechadoEm],
+        ["KM Inicial", rel.kmInicial],
+        ["KM Final", rel.kmFinal],
+        ["KM Percorridos", rel.kmPercorridos],
+        ["Combustivel Inicial (%)", rel.nivelCombustivelInicial],
+        ["Combustivel Final (%)", rel.nivelCombustivelFinal],
+        ["Total Litros Abastecidos", rel.totalLitrosAbastecidos],
+        ["Consumo Medio (km/L)", rel.consumoMedioKmPorLitro ?? "N/A"],
+        ["Total Orgaos Atendidos", rel.totalOrgaosAtendidos],
+        [],
+        ["Orgao", "Categoria", "Entrada", "Saida", "Duracao (s)"]
+      ];
+
+      for (const v of (rel.visitas || [])) {
+        linhas.push([
+          v.orgaoNome,
+          v.categoria,
+          v.entradaEm ?? "",
+          v.saidaEm ?? "",
+          v.duracaoSegundos ?? ""
+        ]);
+      }
+
+      const conteudoCsv = linhas
+        .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";"))
+        .join("\n");
+
+      const blob = new Blob(["\uFEFF" + conteudoCsv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `relatorio-plantao-${rel.prefixoViatura || "vtr"}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnNovoPlantao").addEventListener("click", () => {
+      document.getElementById("cardRelatorio").classList.add("hidden");
+      document.getElementById("cardAbertura").classList.remove("hidden");
+      statusBox.className = "status";
+    });
+
+    const salvo = localStorage.getItem(STORAGE_KEY);
+    if (salvo) {
+      estadoLocal = JSON.parse(salvo);
+      atualizarTela();
+      iniciarLoopGps();
+      capturarEProcessarGps();
+    }
+  </script>
+</body>
+</html>
