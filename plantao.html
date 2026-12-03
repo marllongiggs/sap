@@ -577,7 +577,7 @@
 
   <script>
     const _sessaoPlt = JSON.parse(localStorage.getItem("ronda_gcm_sessao_v1") || "null");
-    if (!_sessaoPlt || !["AGENTE", "GESTOR"].includes(_sessaoPlt.perfil)) {
+    if (!_sessaoPlt || !["AGENTE", "GESTOR", "GESTOR_GERAL"].includes(_sessaoPlt.perfil)) {
       window.location.href = "./login-agente.html";
     }
 
@@ -585,7 +585,7 @@
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    if (_sessaoPlt?.perfil === "GESTOR") {
+    if (["GESTOR", "GESTOR_GERAL"].includes(_sessaoPlt?.perfil)) {
       document.getElementById("linkComandoCentral").classList.remove("hidden");
     }
 
@@ -603,9 +603,9 @@
       let nomeCompleto = _sessaoPlt?.nome || "Agente";
       let matricula = _sessaoPlt?.matricula || "—";
       let parente = "Não informado";
-      let equipeRegiao = "Sem equipe vinculada";
+      let equipeRegiao = _sessaoPlt?.regiaoNome || "Sem equipe vinculada";
 
-      let query = db.from("agentes").select("id, nome_completo, matricula, contato_familiar").eq("ativo", true);
+      let query = db.from("agentes").select("id, nome_completo, matricula, contato_familiar, regiao_id").eq("ativo", true);
       if (_sessaoPlt?.agenteId) query = query.eq("id", _sessaoPlt.agenteId);
       else if (_sessaoPlt?.matricula) query = query.eq("matricula", _sessaoPlt.matricula);
 
@@ -643,7 +643,7 @@
     });
 
     document.getElementById("btnSairAgente").addEventListener("click", () => {
-      const destino = _sessaoPlt?.perfil === "GESTOR" ? "./login-gestor.html" : "./login-agente.html";
+      const destino = ["GESTOR", "GESTOR_GERAL"].includes(_sessaoPlt?.perfil) ? "./login-gestor.html" : "./login-agente.html";
       localStorage.removeItem("ronda_gcm_sessao_v1");
       window.location.href = destino;
     });
@@ -1002,23 +1002,35 @@
     async function carregarDadosComandoCentral() {
       const selVtr = document.getElementById("selViatura");
       const selEq = document.getElementById("selEquipe");
+      const ehGestorGeral = _sessaoPlt?.perfil === "GESTOR_GERAL";
+      const regiaoId = _sessaoPlt?.regiaoId || null;
 
-      const { data: viaturas } = await db.from("viaturas").select("id, prefixo, placa, tipo, marca, modelo, ano").order("prefixo", { ascending: true });
+      let qVtrs = db.from("viaturas").select("id, prefixo, placa, tipo, marca, modelo, ano, regiao_id").order("prefixo", { ascending: true });
+      if (!ehGestorGeral && regiaoId) qVtrs = qVtrs.eq("regiao_id", regiaoId);
+      const { data: viaturas } = await qVtrs;
       viaturasDisponiveis = viaturas || [];
+
       selVtr.innerHTML = viaturasDisponiveis.length
         ? viaturasDisponiveis.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` • Placa ${v.placa}` : ""} (${v.tipo})</option>`).join("")
-        : `<option value="">Nenhuma viatura cadastrada</option>`;
+        : `<option value="">Nenhuma viatura cadastrada na região</option>`;
 
-      const { data: equipes } = await db.from("equipes").select("id, nome, descricao").eq("ativa", true).order("nome", { ascending: true });
+      let qEqs = db.from("equipes").select("id, nome, descricao, regiao_id").eq("ativa", true).order("nome", { ascending: true });
+      if (!ehGestorGeral && regiaoId) qEqs = qEqs.eq("regiao_id", regiaoId);
+      const { data: equipes } = await qEqs;
       equipesDisponiveis = equipes || [];
+
       selEq.innerHTML = equipesDisponiveis.length
         ? equipesDisponiveis.map(e => `<option value="${e.id}">${e.nome}</option>`).join("")
-        : `<option value="">Nenhuma equipe cadastrada</option>`;
+        : `<option value="">Nenhuma equipe cadastrada na região</option>`;
 
-      const { data: membros } = await db.from("equipe_membros").select("equipe_id, funcao_na_equipe, agentes(id, nome_guerra, nome_completo, matricula, graduacao, ativo)");
+      const { data: membros } = await db
+        .from("equipe_membros")
+        .select("equipe_id, funcao_na_equipe, agentes(id, nome_guerra, nome_completo, matricula, graduacao, regiao_id, ativo)");
+
       const agrupado = new Map();
       for (const m of (membros || [])) {
-        if (m.agentes?.ativo === false) continue;
+        if (!m.agentes || m.agentes.ativo === false) continue;
+        if (!ehGestorGeral && regiaoId && m.agentes.regiao_id && m.agentes.regiao_id !== regiaoId) continue;
         if (!agrupado.has(m.equipe_id)) agrupado.set(m.equipe_id, []);
         agrupado.get(m.equipe_id).push(m);
       }
