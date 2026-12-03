@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -35,17 +34,20 @@
     .container { max-width: 780px; margin: 0 auto; }
 
     header {
+      position: relative;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 15px 18px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
       margin-bottom: 14px;
       flex-wrap: wrap;
     }
+
+    .header-left { padding-right: 88px; }
 
     .badge-op {
       display: inline-block;
@@ -64,74 +66,91 @@
     header h1 { font-size: 1.2rem; font-weight: 800; }
     header p { color: var(--muted); font-size: 0.85rem; }
 
-    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    .nav-link {
-      color: #93c5fd;
-      text-decoration: none;
-      font-size: 0.84rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 9px;
-      background: #0f172a;
+    .user-corner {
+      position: absolute;
+      top: 13px;
+      right: 14px;
+      z-index: 30;
     }
 
-    .btn-perfil {
-      color: #e2e8f0;
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 9px;
-      background: #1e293b;
-      font-size: 0.84rem;
+    .btn-avatar-discreto {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .btn-perfil:hover { background: #334155; }
+    .btn-avatar-discreto:hover { border-color: #60a5fa; color: #fff; }
 
-    .painel-perfil {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
+    .avatar-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: #93c5fd;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
     }
 
-    .perfil-dados {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(210px, 1fr));
-      gap: 6px 18px;
-      font-size: 0.85rem;
+    .dropdown-perfil {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 280px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      font-size: 0.82rem;
       color: var(--muted);
     }
 
-    @media (max-width: 560px) {
-      .perfil-dados { grid-template-columns: 1fr; }
-    }
+    .dropdown-perfil div { margin-bottom: 6px; }
+    .dropdown-perfil strong { color: var(--text); }
 
-    .perfil-dados strong { color: var(--text); }
+    .dropdown-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+    }
 
     .btn-sair-discreto {
       background: transparent;
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.3);
       color: #94a3b8;
-      padding: 6px 11px;
-      border-radius: 8px;
-      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
-      align-self: flex-end;
     }
 
-    .btn-sair-discreto:hover {
-      border-color: rgba(248, 113, 113, 0.55);
-      color: #fca5a5;
+    .btn-sair-discreto:hover { border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; }
+
+    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 4px; }
+
+    .nav-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: #0f172a;
     }
 
     .card {
@@ -154,7 +173,7 @@
       color: #e2e8f0;
     }
 
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 11px;
       border-radius: 10px;
@@ -167,22 +186,66 @@
     .box-info {
       background: #0f172a;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 12px;
+      padding: 12px 14px;
       font-size: 0.86rem;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .box-info strong { color: var(--text); }
 
-    .patrulheiro-bar {
+    .equipe-lista-organizada {
+      list-style: none;
+      margin-top: 8px;
       display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .equipe-lista-organizada li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(22, 32, 51, 0.85);
+      border: 1px solid rgba(40, 54, 82, 0.85);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+    }
+
+    .tag-funcao {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .tag-chefe { background: rgba(220, 38, 38, 0.22); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .tag-permanencia { background: rgba(217, 119, 6, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .tag-padrao { background: rgba(37, 99, 235, 0.18); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.35); }
+
+    .vtr-situacao-row {
+      display: grid;
+      grid-template-columns: 1fr 180px;
       gap: 8px;
       align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
     }
+
+    @media (max-width: 560px) { .vtr-situacao-row { grid-template-columns: 1fr; } }
+
+    .patrulheiro-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 
     .btn-mini {
       padding: 8px 12px;
@@ -195,24 +258,12 @@
       cursor: pointer;
     }
 
-    .btn-mini:hover { background: #334155; }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      font-size: 0.88rem;
-      color: #cbd5e1;
-    }
-
+    .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.88rem; color: #cbd5e1; }
     .check-row input[type="checkbox"] { width: auto; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
-    @media (max-width: 560px) {
-      .row-2, .row-3 { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
 
     button.btn, a.btn {
       width: 100%;
@@ -231,22 +282,13 @@
     }
 
     .btn-start { background: var(--primary); }
-    .btn-start:hover { background: var(--primary-hover); }
     .btn-save { background: var(--success); }
-    .btn-save:hover { background: var(--success-hover); }
     .btn-warn { background: var(--warn); }
     .btn-stop { background: var(--danger); }
     .btn-ghost { background: #334155; }
     .btn-street { background: #0284c7; }
 
-    #mapaRonda {
-      height: 330px;
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
-      z-index: 1;
-    }
+    #mapaRonda { height: 330px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; z-index: 1; }
 
     .rotulo-fixo {
       background: rgba(15, 23, 42, 0.92) !important;
@@ -285,13 +327,7 @@
       margin-left: 6px;
     }
 
-    .list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 8px;
-    }
+    .list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
     .list li {
       background: #0f172a;
@@ -304,14 +340,7 @@
       gap: 8px;
     }
 
-    .status {
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      margin-bottom: 14px;
-      display: none;
-    }
-
+    .status { padding: 12px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 14px; display: none; }
     .status.show { display: block; }
     .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
     .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
@@ -321,24 +350,30 @@
 <body>
   <div class="container">
     <header>
-      <div>
+      <div class="header-left">
         <span class="badge-op">Operacional • Plantão e Ronda</span>
         <h1 id="boasVindasAgente">Bem-vindo ao Plantão Operacional</h1>
         <p id="subtituloPlantao">Controle de viatura, equipe em serviço e rastreamento de ronda</p>
       </div>
+
+      <div class="user-corner" id="userCornerAgente">
+        <button type="button" class="btn-avatar-discreto" id="btnTogglePerfilAgente">
+          <span class="avatar-dot" id="siglaAgente">AG</span>
+          <span>Dados ▾</span>
+        </button>
+        <div class="dropdown-perfil hidden" id="painelPerfilAgente">
+          <div id="dadosPerfilAgente">Carregando...</div>
+          <div class="dropdown-footer">
+            <button type="button" class="btn-sair-discreto" id="btnSairAgente">Sair</button>
+          </div>
+        </div>
+      </div>
+
       <div class="nav-group">
         <a class="nav-link" href="./index.html">Central / Mapa</a>
         <a class="nav-link hidden" id="linkComandoCentral" href="./comando-central.html">Comando Central</a>
-        <button type="button" class="btn-perfil" id="btnTogglePerfilAgente">Meus Dados</button>
       </div>
     </header>
-
-    <section class="painel-perfil hidden" id="painelPerfilAgente">
-      <div class="perfil-dados" id="dadosPerfilAgente">
-        <div><strong>Nome:</strong> Carregando...</div>
-      </div>
-      <button type="button" class="btn-sair-discreto" id="btnSairAgente">Sair</button>
-    </section>
 
     <div class="status" id="statusBox"></div>
 
@@ -349,35 +384,30 @@
       <div class="row-2">
         <div class="field">
           <label for="selViatura">Viatura Cadastrada</label>
-          <select id="selViatura">
-            <option value="">Carregando viaturas...</option>
-          </select>
+          <select id="selViatura"><option value="">Carregando viaturas...</option></select>
         </div>
         <div class="field">
           <label for="selEquipe">Equipe Cadastrada</label>
-          <select id="selEquipe">
-            <option value="">Carregando equipes...</option>
-          </select>
+          <select id="selEquipe"><option value="">Carregando equipes...</option></select>
         </div>
       </div>
 
-      <div class="box-info" id="detalheSelecao">
-        Selecione viatura e equipe cadastradas.
-      </div>
+      <div class="box-info" id="detalheSelecao">Selecione viatura e equipe cadastradas.</div>
 
       <div class="row-2">
         <div class="field">
           <label for="selComandanteVtr">Comandante da VTR</label>
-          <select id="selComandanteVtr">
-            <option value="">Selecione a equipe primeiro</option>
-          </select>
+          <select id="selComandanteVtr"><option value="">Selecione a equipe primeiro</option></select>
         </div>
         <div class="field">
           <label for="selMotoristaVtr">Motorista</label>
-          <select id="selMotoristaVtr">
-            <option value="">Nenhum / Não escalado</option>
-          </select>
+          <select id="selMotoristaVtr"><option value="">Nenhum / Não escalado</option></select>
         </div>
+      </div>
+
+      <div class="field">
+        <label for="selPermanencia">Permanência</label>
+        <select id="selPermanencia"><option value="">Nenhum / Não escalado</option></select>
       </div>
 
       <div class="patrulheiro-bar">
@@ -388,15 +418,11 @@
       <div class="row-2">
         <div class="field hidden" id="campoPatrulheiro1">
           <label for="selPatrulheiro1">Patrulheiro 1</label>
-          <select id="selPatrulheiro1">
-            <option value="">Não escalado</option>
-          </select>
+          <select id="selPatrulheiro1"><option value="">Não escalado</option></select>
         </div>
         <div class="field hidden" id="campoPatrulheiro2">
           <label for="selPatrulheiro2">Patrulheiro 2</label>
-          <select id="selPatrulheiro2">
-            <option value="">Não escalado</option>
-          </select>
+          <select id="selPatrulheiro2"><option value="">Não escalado</option></select>
         </div>
       </div>
 
@@ -421,9 +447,40 @@
         Enviar GPS via Backend Java (quando ativo em URL acessível)
       </label>
 
-      <button type="button" class="btn btn-start" id="btnIniciarPlantao">
-        Iniciar Plantão
-      </button>
+      <button type="button" class="btn btn-start" id="btnIniciarPlantao">Iniciar Plantão</button>
+    </section>
+
+    <!-- ASSUNÇÃO / PASSAGEM DE SERVIÇO DO CHEFE DE EQUIPE -->
+    <section class="card" id="cardPassagemServico">
+      <h2>Assunção / Passagem de Serviço (Chefe de Equipe)</h2>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="tipoPassagem">Tipo de Registro</label>
+          <select id="tipoPassagem">
+            <option value="ASSUNCAO">Assunção de Serviço</option>
+            <option value="PASSAGEM">Passagem de Serviço</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="regiaoPassagem">Região / Especializada</label>
+          <select id="regiaoPassagem"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Situação das Viaturas da Região</label>
+        <div id="listaSituacaoViaturasRegiao"></div>
+      </div>
+
+      <div class="field">
+        <label for="obsPassagem">Observações da Assunção / Passagem</label>
+        <textarea id="obsPassagem" rows="2" placeholder="Alterações, materiais, baixas ou pendências da região..."></textarea>
+      </div>
+
+      <button type="button" class="btn btn-save" id="btnSalvarPassagem">Registrar Assunção / Passagem</button>
+
+      <ul class="list" id="listaPassagensRecentes"></ul>
     </section>
 
     <!-- 2. PLANTÃO EM ANDAMENTO -->
@@ -431,10 +488,7 @@
       <h2>2. Patrulhamento em Andamento <span class="badge-ativo">ATIVO</span></h2>
 
       <div id="mapaRonda"></div>
-
-      <div class="telemetry" id="telemetriaBox">
-        Aguardando leitura de GPS...
-      </div>
+      <div class="telemetry" id="telemetriaBox">Aguardando leitura de GPS...</div>
 
       <div class="row-3">
         <button type="button" class="btn btn-ghost" id="btnPingAgora">Atualizar GPS agora</button>
@@ -443,21 +497,13 @@
       </div>
 
       <div class="row-2" style="margin-top: 8px;">
-        <a class="btn btn-save" href="./abastecimento.html" target="_blank" rel="noopener">
-          Abastecimento (Nova Aba)
-        </a>
-        <a class="btn btn-stop" href="./encerramento.html" target="_blank" rel="noopener">
-          Encerrar Plantão (Nova Aba)
-        </a>
+        <a class="btn btn-save" href="./abastecimento.html" target="_blank" rel="noopener">Abastecimento (Nova Aba)</a>
+        <a class="btn btn-stop" href="./encerramento.html" target="_blank" rel="noopener">Encerrar Plantão (Nova Aba)</a>
       </div>
 
       <div class="row-2" style="margin-top: 8px;">
-        <button type="button" class="btn btn-warn" id="btnAlternarBackend">
-          Backend Java: VERIFICANDO
-        </button>
-        <button type="button" class="btn btn-ghost" id="btnLimparLocal">
-          Cancelar / Limpar Plantão Local
-        </button>
+        <button type="button" class="btn btn-warn" id="btnAlternarBackend">Backend Java: VERIFICANDO</button>
+        <button type="button" class="btn btn-ghost" id="btnLimparLocal">Cancelar / Limpar Plantão Local</button>
       </div>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
@@ -470,8 +516,7 @@
   </div>
 
   <script>
-    const SESSAO_KEY = "ronda_gcm_sessao_v1";
-    const _sessaoPlt = JSON.parse(localStorage.getItem(SESSAO_KEY) || "null");
+    const _sessaoPlt = JSON.parse(localStorage.getItem("ronda_gcm_sessao_v1") || "null");
     if (!_sessaoPlt || !["AGENTE", "GESTOR"].includes(_sessaoPlt.perfil)) {
       window.location.href = "./login-agente.html";
     }
@@ -480,7 +525,6 @@
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Oculta completamente o Comando Central para perfil AGENTE; exibe apenas se for GESTOR
     if (_sessaoPlt?.perfil === "GESTOR") {
       document.getElementById("linkComandoCentral").classList.remove("hidden");
     }
@@ -489,6 +533,9 @@
       document.getElementById("boasVindasAgente").textContent = `Bem-vindo, ${_sessaoPlt.nome}`;
       document.getElementById("subtituloPlantao").textContent =
         `Matrícula ${_sessaoPlt.matricula || "—"} • Controle de viatura, equipe e ronda`;
+      const partes = _sessaoPlt.nome.trim().split(/\s+/);
+      const ult = partes[partes.length - 1] || "AG";
+      document.getElementById("siglaAgente").textContent = ult.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "AG";
     }
 
     async function carregarPerfilAgente() {
@@ -498,16 +545,9 @@
       let parente = "Não informado";
       let equipeRegiao = "Sem equipe vinculada";
 
-      let query = db
-        .from("agentes")
-        .select("id, nome_completo, matricula, contato_familiar")
-        .eq("ativo", true);
-
-      if (_sessaoPlt?.agenteId) {
-        query = query.eq("id", _sessaoPlt.agenteId);
-      } else if (_sessaoPlt?.matricula) {
-        query = query.eq("matricula", _sessaoPlt.matricula);
-      }
+      let query = db.from("agentes").select("id, nome_completo, matricula, contato_familiar").eq("ativo", true);
+      if (_sessaoPlt?.agenteId) query = query.eq("id", _sessaoPlt.agenteId);
+      else if (_sessaoPlt?.matricula) query = query.eq("matricula", _sessaoPlt.matricula);
 
       const { data: ag } = await query.maybeSingle();
       if (ag) {
@@ -521,181 +561,44 @@
           .eq("agente_id", ag.id);
 
         const eqAtiva = (vinculo || []).find(v => v.equipes?.ativa !== false)?.equipes;
-        if (eqAtiva) {
-          equipeRegiao = `${eqAtiva.nome}${eqAtiva.descricao ? ` — ${eqAtiva.descricao}` : ""}`;
-        }
+        if (eqAtiva) equipeRegiao = `${eqAtiva.nome}${eqAtiva.descricao ? ` — ${eqAtiva.descricao}` : ""}`;
       }
 
       box.innerHTML = `
         <div><strong>Nome:</strong> ${nomeCompleto}</div>
         <div><strong>Matrícula:</strong> ${matricula}</div>
-        <div><strong>Parente / Contato Familiar:</strong> ${parente}</div>
+        <div><strong>Parente:</strong> ${parente}</div>
         <div><strong>Equipe / Região:</strong> ${equipeRegiao}</div>
       `;
     }
 
-    document.getElementById("btnTogglePerfilAgente").addEventListener("click", () => {
+    document.getElementById("btnTogglePerfilAgente").addEventListener("click", (e) => {
+      e.stopPropagation();
       document.getElementById("painelPerfilAgente").classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      const corner = document.getElementById("userCornerAgente");
+      if (corner && !corner.contains(e.target)) document.getElementById("painelPerfilAgente").classList.add("hidden");
     });
 
     document.getElementById("btnSairAgente").addEventListener("click", () => {
       const destino = _sessaoPlt?.perfil === "GESTOR" ? "./login-gestor.html" : "./login-agente.html";
-      localStorage.removeItem(SESSAO_KEY);
+      localStorage.removeItem("ronda_gcm_sessao_v1");
       window.location.href = destino;
     });
 
     carregarPerfilAgente();
 
     const STORAGE_KEY = "ronda_gcm_sap_plantao_v1";
-    let estadoLocal = null;
-    let timerGps = null;
-    let autoGpsAtivo = true;
+    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
+    const KEY_PASSAGENS = "ronda_gcm_passagens_servico_v1";
 
+    let estadoLocal = null;
+    let qtdPatrulheirosVisiveis = 0;
     let viaturasDisponiveis = [];
     let equipesDisponiveis = [];
     let membrosPorEquipe = new Map();
-    let qtdPatrulheirosVisiveis = 0;
-
-    const CORES_CATEGORIA = {
-      unidades_de_ensino: "#3b82f6",
-      unidades_de_saude: "#ef4444",
-      praca: "#22c55e",
-      secretaria: "#f59e0b",
-      parque: "#10b981",
-      outro: "#a855f7"
-    };
-
-    function corPorCategoria(cat) {
-      return CORES_CATEGORIA[cat] || "#a855f7";
-    }
-
-    let mapaRonda = null;
-    let camadaPerimetrosRonda = null;
-    let marcadorAgenteRonda = null;
-    let circuloPrecisaoRonda = null;
-
-    function urlStreetView(lat, lng) {
-      return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
-    }
-
-    function extrairLatLng(localizacao) {
-      if (!localizacao) return null;
-      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
-        return { lng: Number(localizacao.coordinates[0]), lat: Number(localizacao.coordinates[1]) };
-      }
-      if (typeof localizacao === "string") {
-        const match = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
-        if (match) return { lng: Number(match[1]), lat: Number(match[2]) };
-      }
-      return null;
-    }
-
-    async function inicializarMapaRonda() {
-      if (!mapaRonda) {
-        mapaRonda = L.map("mapaRonda").setView([-20.4697, -54.6201], 14);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap"
-        }).addTo(mapaRonda);
-        camadaPerimetrosRonda = L.layerGroup().addTo(mapaRonda);
-      }
-
-      setTimeout(() => mapaRonda.invalidateSize(), 150);
-
-      const { data: orgaos } = await db
-        .from("orgaos_publicos")
-        .select("nome, categoria, raio_metros, localizacao")
-        .eq("ativo", true);
-
-      const nomesVisitados = new Set((estadoLocal?.visitas || []).map(v => v.orgao_nome));
-
-      camadaPerimetrosRonda.clearLayers();
-      for (const o of (orgaos || [])) {
-        const coords = extrairLatLng(o.localizacao);
-        if (!coords) continue;
-        const cor = corPorCategoria(o.categoria);
-        const visitada = nomesVisitados.has(o.nome);
-
-        L.circle([coords.lat, coords.lng], {
-          radius: Number(o.raio_metros) || 50,
-          color: cor,
-          fillColor: cor,
-          fillOpacity: visitada ? 0.24 : 0.14,
-          weight: visitada ? 3 : 2
-        }).addTo(camadaPerimetrosRonda);
-
-        L.circleMarker([coords.lat, coords.lng], {
-          radius: visitada ? 8 : 7,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: cor,
-          fillOpacity: 1
-        })
-          .addTo(camadaPerimetrosRonda)
-          .bindTooltip(`${visitada ? "✓ " : "🏛️ "}${o.nome}`, {
-            permanent: true,
-            direction: "top",
-            offset: [0, -7],
-            className: "rotulo-fixo"
-          })
-          .bindPopup(`
-            <strong>${o.nome}</strong><br/>
-            Categoria: ${o.categoria || "outro"}<br/>
-            Raio: ${Number(o.raio_metros) || 50}m<br/>
-            Status na ronda: ${visitada ? "Visitada" : "Não visitada ainda"}
-          `);
-      }
-
-      if (estadoLocal?.ultimoSinal) {
-        atualizarAgenteNoMapa(
-          estadoLocal.ultimoSinal.lat,
-          estadoLocal.ultimoSinal.lng,
-          estadoLocal.ultimoSinal.accuracy,
-          estadoLocal.ultimoSinal.hora
-        );
-      }
-    }
-
-    function atualizarAgenteNoMapa(lat, lng, accuracy, horaTexto = null) {
-      if (!mapaRonda) return;
-      if (marcadorAgenteRonda) mapaRonda.removeLayer(marcadorAgenteRonda);
-      if (circuloPrecisaoRonda) mapaRonda.removeLayer(circuloPrecisaoRonda);
-
-      const prefixo = estadoLocal?.prefixo || "VTR";
-      const horaFormatada = horaTexto || new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-      marcadorAgenteRonda = L.circleMarker([lat, lng], {
-        radius: 10,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: "#1d4ed8",
-        fillOpacity: 1
-      })
-        .addTo(mapaRonda)
-        .bindTooltip(`🚔 ${prefixo} (${horaFormatada})`, {
-          permanent: true,
-          direction: "bottom",
-          offset: [0, 8],
-          className: "rotulo-fixo"
-        })
-        .bindPopup(`
-          <strong>Último sinal — VTR ${prefixo}</strong><br/>
-          Horário: ${horaFormatada}<br/>
-          Coord.: ${lat.toFixed(6)}, ${lng.toFixed(6)}<br/>
-          <a href="${urlStreetView(lat, lng)}" target="_blank" rel="noopener">Abrir Street View</a>
-        `);
-
-      circuloPrecisaoRonda = L.circle([lat, lng], {
-        radius: accuracy || 20,
-        color: "#93c5fd",
-        fillColor: "#3b82f6",
-        fillOpacity: 0.14,
-        weight: 1
-      }).addTo(mapaRonda);
-
-      mapaRonda.setView([lat, lng], 16);
-      const btnSv = document.getElementById("btnStreetViewAtual");
-      if (btnSv) btnSv.href = urlStreetView(lat, lng);
-    }
 
     const statusBox = document.getElementById("statusBox");
     function mostrarStatus(tipo, msg) {
@@ -703,10 +606,103 @@
       statusBox.innerHTML = msg;
     }
 
+    function carregarPassagensESituacaoViaturas() {
+      const regioes = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+      const selReg = document.getElementById("regiaoPassagem");
+      const anterior = selReg.value;
+
+      selReg.innerHTML = `<option value="">Todas as Viaturas Cadastradas</option>` +
+        regioes.map(r => `<option value="${r.id}">${r.nome} (${r.tipo})</option>`).join("");
+      if (anterior && regioes.some(r => r.id === anterior)) selReg.value = anterior;
+
+      const regAtual = regioes.find(r => r.id === selReg.value);
+      const vtrsAlvo = (regAtual && Array.isArray(regAtual.viaturaIds) && regAtual.viaturaIds.length)
+        ? viaturasDisponiveis.filter(v => regAtual.viaturaIds.includes(v.id))
+        : viaturasDisponiveis;
+
+      const boxVtrs = document.getElementById("listaSituacaoViaturasRegiao");
+      boxVtrs.innerHTML = vtrsAlvo.length
+        ? vtrsAlvo.map(v => `
+            <div class="vtr-situacao-row" data-vtr-id="${v.id}" data-vtr-prefixo="${v.prefixo}">
+              <div><strong>${v.prefixo}</strong> ${v.placa ? `• ${v.placa}` : ""} <small style="color:var(--muted)">(${v.tipo})</small></div>
+              <select class="sel-sit-vtr">
+                <option value="OPERACIONAL">Operacional</option>
+                <option value="BAIXADA">Baixada / Manutenção</option>
+                <option value="RESERVA">Reserva</option>
+              </select>
+            </div>
+          `).join("")
+        : `<div class="box-info">Nenhuma viatura encontrada.</div>`;
+
+      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+      const ul = document.getElementById("listaPassagensRecentes");
+      ul.innerHTML = passagens.slice(0, 6).map(p => `
+        <li>
+          <div>
+            <strong>${p.tipo === "ASSUNCAO" ? "Assunção de Serviço" : "Passagem de Serviço"}</strong> — ${p.chefeNome}<br/>
+            <small style="color:var(--muted)">Região: ${p.regiaoNome} • VTRs: ${p.resumoVtrs}</small>
+            ${p.obs ? `<br/><small style="color:#cbd5e1">Obs.: ${p.obs}</small>` : ""}
+          </div>
+          <small style="color:var(--muted)">${new Date(p.registradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
+        </li>
+      `).join("") || "<li><span>Nenhuma assunção ou passagem registrada ainda.</span><span>—</span></li>";
+    }
+
+    document.getElementById("regiaoPassagem").addEventListener("change", carregarPassagensESituacaoViaturas);
+
+    document.getElementById("btnSalvarPassagem").addEventListener("click", () => {
+      const tipo = document.getElementById("tipoPassagem").value;
+      const selReg = document.getElementById("regiaoPassagem");
+      const regiaoNome = selReg.options[selReg.selectedIndex]?.text || "Geral";
+      const obs = document.getElementById("obsPassagem").value.trim();
+
+      const situacoes = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
+        const pref = row.dataset.vtrPrefixo;
+        const sit = row.querySelector(".sel-sit-vtr").value;
+        return `${pref}: ${sit}`;
+      });
+
+      const chefeNome = estadoLocal?.comandante || _sessaoPlt?.nome || "Chefe de Equipe";
+      const registro = {
+        tipo,
+        regiaoId: selReg.value || null,
+        regiaoNome,
+        chefeNome,
+        resumoVtrs: situacoes.join(" | ") || "Sem viaturas",
+        obs,
+        registradoEm: new Date().toISOString()
+      };
+
+      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+      passagens.unshift(registro);
+      localStorage.setItem(KEY_PASSAGENS, JSON.stringify(passagens));
+      document.getElementById("obsPassagem").value = "";
+      carregarPassagensESituacaoViaturas();
+      mostrarStatus("ok", `${tipo === "ASSUNCAO" ? "Assunção" : "Passagem"} de serviço registrada por <strong>${chefeNome}</strong>.`);
+    });
+
+    function normalizarMembrosUnicoChefe(membros) {
+      let chefeJaDefinido = false;
+      return (membros || []).map(m => {
+        const f = (m.funcao_na_equipe || "").toLowerCase();
+        const ehChefe = f.includes("chefe");
+        if (ehChefe && !chefeJaDefinido) {
+          chefeJaDefinido = true;
+          return { ...m, funcaoNormalizada: "Chefe de Equipe", isChefe: true };
+        }
+        if (ehChefe && chefeJaDefinido) {
+          return { ...m, funcaoNormalizada: "Integrante", isChefe: false };
+        }
+        return { ...m, funcaoNormalizada: m.funcao_na_equipe || "Integrante", isChefe: false };
+      });
+    }
+
     function formatarAgenteCurto(m) {
       const ag = m.agentes;
-      const chefeTag = (m.funcao_na_equipe || "").toLowerCase().includes("chefe") ? " [CHEFE DE EQUIPE]" : "";
-      return `${ag.graduacao} ${ag.nome_guerra}${ag.matricula ? ` (Mat. ${ag.matricula})` : ""}${chefeTag}`;
+      const funcaoTag = m.isChefe
+        ? " [CHEFE DE EQUIPE]"
+        : ((m.funcaoNormalizada || "").toLowerCase().includes("perman") ? " [PERMANÊNCIA]" : "");
+      return `${ag.graduacao} ${ag.nome_guerra}${ag.matricula ? ` (Mat. ${ag.matricula})` : ""}${funcaoTag}`;
     }
 
     function atualizarCamposPatrulheiros() {
@@ -751,99 +747,58 @@
       }).join("");
 
       const valoresValidos = new Set(Array.from(selectEl.options).map(o => o.value));
-      if (valorAtual && valoresValidos.has(valorAtual)) {
-        selectEl.value = valorAtual;
-      } else if (obrigatorio && disponiveis.length > 0) {
-        selectEl.value = formatarAgenteCurto(disponiveis[0]);
-      } else {
-        selectEl.value = "";
-      }
+      if (valorAtual && valoresValidos.has(valorAtual)) selectEl.value = valorAtual;
+      else if (obrigatorio && disponiveis.length > 0) selectEl.value = formatarAgenteCurto(disponiveis[0]);
+      else selectEl.value = "";
     }
 
     function atualizarOpcoesSemDuplicidade(membros, inicializarPadrao = false) {
       const selCmd = document.getElementById("selComandanteVtr");
       const selMot = document.getElementById("selMotoristaVtr");
+      const selPerm = document.getElementById("selPermanencia");
       const selP1 = document.getElementById("selPatrulheiro1");
       const selP2 = document.getElementById("selPatrulheiro2");
 
       if (!membros.length) {
-        selCmd.innerHTML = `<option value="">Nenhum agente vinculado a esta equipe</option>`;
-        selMot.innerHTML = `<option value="">Nenhum / Não escalado</option>`;
-        selP1.innerHTML = `<option value="">Não escalado</option>`;
-        selP2.innerHTML = `<option value="">Não escalado</option>`;
+        [selCmd, selMot, selPerm, selP1, selP2].forEach(s => { s.innerHTML = `<option value="">Não escalado</option>`; });
         return;
       }
 
-      let cmdVal = selCmd.value;
-      let motVal = selMot.value;
-      let p1Val = selP1.value;
-      let p2Val = selP2.value;
+      let cmdVal = selCmd.value, motVal = selMot.value, permVal = selPerm.value, p1Val = selP1.value, p2Val = selP2.value;
 
       if (inicializarPadrao) {
-        const motoristaPadrao = membros.find(m => (m.funcao_na_equipe || "").toLowerCase().includes("motorista"));
-        motVal = motoristaPadrao ? formatarAgenteCurto(motoristaPadrao) : "";
-
-        const candidatoCmd = membros.find(m => formatarAgenteCurto(m) !== motVal);
-        cmdVal = candidatoCmd ? formatarAgenteCurto(candidatoCmd) : formatarAgenteCurto(membros[0]);
-        p1Val = "";
-        p2Val = "";
+        const permPadrao = membros.find(m => (m.funcaoNormalizada || "").toLowerCase().includes("perman"));
+        permVal = permPadrao ? formatarAgenteCurto(permPadrao) : "";
+        const motPadrao = membros.find(m => (m.funcaoNormalizada || "").toLowerCase().includes("motorista") && formatarAgenteCurto(m) !== permVal);
+        motVal = motPadrao ? formatarAgenteCurto(motPadrao) : "";
+        const candCmd = membros.find(m => ![motVal, permVal].includes(formatarAgenteCurto(m)));
+        cmdVal = candCmd ? formatarAgenteCurto(candCmd) : formatarAgenteCurto(membros[0]);
+        p1Val = ""; p2Val = "";
       }
 
-      const usadosPorCmd = new Set([motVal, p1Val, p2Val].filter(Boolean));
-      renderizarSelectFuncao(selCmd, membros, usadosPorCmd, cmdVal, {
-        obrigatorio: true,
-        labelVazio: ""
-      });
-      cmdVal = selCmd.value;
-
-      const usadosPorMot = new Set([cmdVal, p1Val, p2Val].filter(Boolean));
-      renderizarSelectFuncao(selMot, membros, usadosPorMot, motVal, {
-        obrigatorio: false,
-        labelVazio: "Nenhum / Não escalado"
-      });
-      motVal = selMot.value;
-
-      const usadosPorP1 = new Set([cmdVal, motVal, p2Val].filter(Boolean));
-      renderizarSelectFuncao(selP1, membros, usadosPorP1, p1Val, {
-        obrigatorio: false,
-        labelVazio: "Não escalado"
-      });
-      p1Val = selP1.value;
-
-      const usadosPorP2 = new Set([cmdVal, motVal, p1Val].filter(Boolean));
-      renderizarSelectFuncao(selP2, membros, usadosPorP2, p2Val, {
-        obrigatorio: false,
-        labelVazio: "Não escalado"
-      });
+      renderizarSelectFuncao(selCmd, membros, new Set([motVal, permVal, p1Val, p2Val].filter(Boolean)), cmdVal, { obrigatorio: true, labelVazio: "" });
+      renderizarSelectFuncao(selMot, membros, new Set([selCmd.value, permVal, p1Val, p2Val].filter(Boolean)), motVal, { obrigatorio: false, labelVazio: "Nenhum / Não escalado" });
+      renderizarSelectFuncao(selPerm, membros, new Set([selCmd.value, selMot.value, p1Val, p2Val].filter(Boolean)), permVal, { obrigatorio: false, labelVazio: "Nenhum / Não escalado" });
+      renderizarSelectFuncao(selP1, membros, new Set([selCmd.value, selMot.value, selPerm.value, p2Val].filter(Boolean)), p1Val, { obrigatorio: false, labelVazio: "Não escalado" });
+      renderizarSelectFuncao(selP2, membros, new Set([selCmd.value, selMot.value, selPerm.value, p1Val].filter(Boolean)), p2Val, { obrigatorio: false, labelVazio: "Não escalado" });
     }
 
     function recalcularFuncoesDaViatura() {
       const eqId = document.getElementById("selEquipe").value;
-      const membros = membrosPorEquipe.get(eqId) || [];
-      atualizarOpcoesSemDuplicidade(membros, false);
+      atualizarOpcoesSemDuplicidade(membrosPorEquipe.get(eqId) || [], false);
     }
 
-    document.getElementById("selComandanteVtr").addEventListener("change", recalcularFuncoesDaViatura);
-    document.getElementById("selMotoristaVtr").addEventListener("change", recalcularFuncoesDaViatura);
-    document.getElementById("selPatrulheiro1").addEventListener("change", recalcularFuncoesDaViatura);
-    document.getElementById("selPatrulheiro2").addEventListener("change", recalcularFuncoesDaViatura);
+    ["selComandanteVtr", "selMotoristaVtr", "selPermanencia", "selPatrulheiro1", "selPatrulheiro2"].forEach(id => {
+      document.getElementById(id).addEventListener("change", recalcularFuncoesDaViatura);
+    });
 
     document.getElementById("btnAddPatrulheiro").addEventListener("click", () => {
-      if (qtdPatrulheirosVisiveis < 2) {
-        qtdPatrulheirosVisiveis += 1;
-        atualizarCamposPatrulheiros();
-        recalcularFuncoesDaViatura();
-      }
+      if (qtdPatrulheirosVisiveis < 2) { qtdPatrulheirosVisiveis += 1; atualizarCamposPatrulheiros(); recalcularFuncoesDaViatura(); }
     });
 
     document.getElementById("btnRemoverUltimoPatrulheiro").addEventListener("click", () => {
-      if (qtdPatrulheirosVisiveis === 2) {
-        document.getElementById("selPatrulheiro2").value = "";
-        qtdPatrulheirosVisiveis = 1;
-      } else if (qtdPatrulheirosVisiveis === 1) {
-        document.getElementById("selPatrulheiro1").value = "";
-        qtdPatrulheirosVisiveis = 0;
-      }
+      if (qtdPatrulheirosVisiveis === 2) { document.getElementById("selPatrulheiro2").value = ""; qtdPatrulheirosVisiveis = 1; }
+      else if (qtdPatrulheirosVisiveis === 1) { document.getElementById("selPatrulheiro1").value = ""; qtdPatrulheirosVisiveis = 0; }
       atualizarCamposPatrulheiros();
       recalcularFuncoesDaViatura();
     });
@@ -852,182 +807,78 @@
       const selVtr = document.getElementById("selViatura");
       const selEq = document.getElementById("selEquipe");
 
-      const { data: viaturas } = await db
-        .from("viaturas")
-        .select("id, prefixo, placa, tipo, marca, modelo, ano")
-        .order("prefixo", { ascending: true });
-
+      const { data: viaturas } = await db.from("viaturas").select("id, prefixo, placa, tipo, marca, modelo, ano").order("prefixo", { ascending: true });
       viaturasDisponiveis = viaturas || [];
       selVtr.innerHTML = viaturasDisponiveis.length
-        ? viaturasDisponiveis.map(v =>
-            `<option value="${v.id}">${v.prefixo}${v.placa ? ` • Placa ${v.placa}` : ""} (${v.tipo}${v.modelo ? ` - ${v.modelo}` : ""})</option>`
-          ).join("")
+        ? viaturasDisponiveis.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` • Placa ${v.placa}` : ""} (${v.tipo})</option>`).join("")
         : `<option value="">Nenhuma viatura cadastrada</option>`;
 
-      const { data: equipes } = await db
-        .from("equipes")
-        .select("id, nome, descricao")
-        .eq("ativa", true)
-        .order("nome", { ascending: true });
-
+      const { data: equipes } = await db.from("equipes").select("id, nome, descricao").eq("ativa", true).order("nome", { ascending: true });
       equipesDisponiveis = equipes || [];
       selEq.innerHTML = equipesDisponiveis.length
         ? equipesDisponiveis.map(e => `<option value="${e.id}">${e.nome}</option>`).join("")
         : `<option value="">Nenhuma equipe cadastrada</option>`;
 
-      const { data: membros } = await db
-        .from("equipe_membros")
-        .select("equipe_id, funcao_na_equipe, agentes(id, nome_guerra, nome_completo, matricula, graduacao, ativo)");
-
-      membrosPorEquipe = new Map();
+      const { data: membros } = await db.from("equipe_membros").select("equipe_id, funcao_na_equipe, agentes(id, nome_guerra, nome_completo, matricula, graduacao, ativo)");
+      const agrupado = new Map();
       for (const m of (membros || [])) {
         if (m.agentes?.ativo === false) continue;
-        if (!membrosPorEquipe.has(m.equipe_id)) membrosPorEquipe.set(m.equipe_id, []);
-        membrosPorEquipe.get(m.equipe_id).push(m);
+        if (!agrupado.has(m.equipe_id)) agrupado.set(m.equipe_id, []);
+        agrupado.get(m.equipe_id).push(m);
+      }
+
+      membrosPorEquipe = new Map();
+      for (const [eqId, lista] of agrupado.entries()) {
+        const norm = normalizarMembrosUnicoChefe(lista);
+        norm.sort((a, b) => (a.isChefe !== b.isChefe ? (a.isChefe ? -1 : 1) : (a.agentes?.nome_guerra || "").localeCompare(b.agentes?.nome_guerra || "")));
+        membrosPorEquipe.set(eqId, norm);
       }
 
       atualizarCamposPatrulheiros();
       sincronizarEscalaEDetalhe(true);
+      carregarPassagensESituacaoViaturas();
     }
 
     function sincronizarEscalaEDetalhe(inicializarPadrao = false) {
       const vtrId = document.getElementById("selViatura").value;
       const eqId = document.getElementById("selEquipe").value;
       const box = document.getElementById("detalheSelecao");
-
       const vtr = viaturasDisponiveis.find(v => v.id === vtrId) || null;
       const eq = equipesDisponiveis.find(e => e.id === eqId) || null;
       const membros = membrosPorEquipe.get(eqId) || [];
 
       atualizarOpcoesSemDuplicidade(membros, inicializarPadrao);
 
-      const resumoMembros = membros.length
-        ? membros.map(m => formatarAgenteCurto(m)).join(", ")
-        : "Sem agentes vinculados";
+      const listaHtml = membros.length
+        ? `<ul class="equipe-lista-organizada">${membros.map(m => {
+            const ag = m.agentes;
+            const isPerm = (m.funcaoNormalizada || "").toLowerCase().includes("perman");
+            const cls = m.isChefe ? "tag-chefe" : (isPerm ? "tag-permanencia" : "tag-padrao");
+            return `<li><span><strong>${ag.graduacao} ${ag.nome_guerra}</strong> ${ag.matricula ? `(Mat. ${ag.matricula})` : ""}</span><span class="tag-funcao ${cls}">${m.funcaoNormalizada}</span></li>`;
+          }).join("")}</ul>`
+        : `<div style="margin-top:6px;">Sem agentes vinculados</div>`;
 
       box.innerHTML = `
-        <strong>Viatura:</strong> ${vtr ? `${vtr.prefixo} • Placa: ${vtr.placa || "—"} • ${vtr.marca || ""} ${vtr.modelo || ""}` : "Não selecionada"}<br/>
-        <strong>Equipe:</strong> ${eq ? eq.nome : "Não selecionada"}<br/>
-        <strong>Integrantes da Equipe:</strong> ${resumoMembros}
+        <div><strong>Viatura:</strong> ${vtr ? `${vtr.prefixo} • Placa: ${vtr.placa || "—"}` : "Não selecionada"}</div>
+        <div style="margin-top:4px;"><strong>Equipe:</strong> ${eq ? eq.nome : "Não selecionada"}</div>
+        <div style="margin-top:6px;"><strong>Integrantes e Funções:</strong></div>
+        ${listaHtml}
       `;
     }
 
     document.getElementById("selViatura").addEventListener("change", () => sincronizarEscalaEDetalhe(false));
     document.getElementById("selEquipe").addEventListener("change", () => sincronizarEscalaEDetalhe(true));
 
-    function extrairChavesIdentificacao(textoEscalado) {
-      const limpo = (textoEscalado || "").trim();
-      if (!limpo) return [];
-      const chaves = new Set([limpo.toLowerCase()]);
-
-      const matchMat = limpo.match(/\(Mat\.\s*([^)]+)\)/i);
-      if (matchMat && matchMat[1]) {
-        chaves.add(`mat:${matchMat[1].trim().toLowerCase()}`);
-      }
-
-      const semSufixo = limpo
-        .replace(/\[CHEFE DE EQUIPE\]/gi, "")
-        .replace(/\s+—\s+.*$/, "")
-        .trim()
-        .toLowerCase();
-      if (semSufixo) chaves.add(semSufixo);
-
-      return Array.from(chaves);
-    }
-
-    async function verificarConflitoPlantaoAberto(viaturaId, agentesEscalados) {
-      const { data: abertos, error } = await db
-        .from("plantoes")
-        .select("id, viatura_id, comandante_identificador, guarnicao, viaturas(prefixo)")
-        .eq("status", "ABERTO");
-
-      if (error) throw error;
-      const listaAbertos = abertos || [];
-
-      const vtrEmAberto = listaAbertos.find(p => p.viatura_id === viaturaId);
-      if (vtrEmAberto) {
-        const pref = vtrEmAberto.viaturas?.prefixo || "selecionada";
-        return `A viatura <strong>${pref}</strong> já possui um plantão em aberto no momento. Encerre o plantão atual antes de abrir outro.`;
-      }
-
-      for (const p of listaAbertos) {
-        const textoAtivo = `${p.comandante_identificador || ""} ${p.guarnicao || ""}`.toLowerCase();
-        for (const ag of agentesEscalados) {
-          const chavesAg = extrairChavesIdentificacao(ag);
-          const bateu = chavesAg.some(chave => {
-            if (chave.startsWith("mat:")) {
-              const mat = chave.replace(/^mat:\s*/, "");
-              return textoAtivo.includes(mat);
-            }
-            return textoAtivo.includes(chave);
-          });
-
-          if (bateu) {
-            const pref = p.viaturas?.prefixo || "outra viatura";
-            return `O agente <strong>${ag}</strong> já está escalado em um plantão aberto (VTR <strong>${pref}</strong>).`;
-          }
-        }
-      }
-
-      return null;
-    }
-
     function salvarEstadoLocal() {
-      if (estadoLocal) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoLocal));
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    }
-
-    function atualizarBotaoBackend() {
-      const btn = document.getElementById("btnAlternarBackend");
-      if (!btn || !estadoLocal) return;
-      btn.textContent = estadoLocal.usarBackendJava
-        ? "Backend Java: ATIVO (Clique p/ Supabase)"
-        : "Backend Java: OFF (Só Supabase)";
-    }
-
-    function formatarHora(iso) {
-      if (!iso) return "Em aberto";
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    }
-
-    function renderVisitas() {
-      const ul = document.getElementById("listaVisitas");
-      const visitas = estadoLocal?.visitas || [];
-      if (!visitas.length) {
-        ul.innerHTML = "<li><span>Nenhum órgão registrado ainda.</span><span>—</span></li>";
-        return;
-      }
-      ul.innerHTML = visitas.map(v => `
-        <li>
-          <div>
-            <strong>${v.orgao_nome}</strong> <small style="color:#94a3b8">(${v.categoria})</small><br/>
-            <small style="color:#94a3b8">Entrada: ${formatarHora(v.entrada_em)} | Saída: ${formatarHora(v.saida_em)}</small>
-          </div>
-          <span>${v.saida_em ? "Concluída" : "No local"}</span>
-        </li>
-      `).join("");
+      if (estadoLocal) localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoLocal));
+      else localStorage.removeItem(STORAGE_KEY);
     }
 
     function atualizarTela() {
       const cAbr = document.getElementById("cardAbertura");
       const cAtv = document.getElementById("cardAtivo");
-
-      if (!estadoLocal) {
-        cAbr.classList.remove("hidden");
-        cAtv.classList.add("hidden");
-        carregarDadosComandoCentral();
-        return;
-      }
-
-      cAbr.classList.add("hidden");
-      cAtv.classList.remove("hidden");
-      atualizarBotaoBackend();
-      renderVisitas();
-      inicializarMapaRonda();
+      if (!estadoLocal) { cAbr.classList.remove("hidden"); cAtv.classList.add("hidden"); carregarDadosComandoCentral(); return; }
+      cAbr.classList.add("hidden"); cAtv.classList.remove("hidden");
     }
 
     document.getElementById("btnIniciarPlantao").addEventListener("click", async () => {
@@ -1035,306 +886,52 @@
       const eqId = document.getElementById("selEquipe").value;
       const comandanteVtr = document.getElementById("selComandanteVtr").value.trim();
       const motoristaVtr = document.getElementById("selMotoristaVtr").value.trim();
+      const permanenciaVtr = document.getElementById("selPermanencia").value.trim();
       const patrulheiro1 = qtdPatrulheirosVisiveis >= 1 ? document.getElementById("selPatrulheiro1").value.trim() : "";
       const patrulheiro2 = qtdPatrulheirosVisiveis >= 2 ? document.getElementById("selPatrulheiro2").value.trim() : "";
-
       const kmInicial = parseFloat(document.getElementById("kmInicial").value);
       const combInicial = parseFloat(document.getElementById("combInicial").value);
-      const apiJavaUrl = document.getElementById("apiJavaUrl").value.trim().replace(/\/+$/, "");
-      const usarBackendJava = document.getElementById("usarBackendJava").checked;
 
       const viatura = viaturasDisponiveis.find(v => v.id === vtrId);
       const equipe = equipesDisponiveis.find(e => e.id === eqId);
 
       if (!viatura || !equipe || !comandanteVtr || Number.isNaN(kmInicial) || Number.isNaN(combInicial)) {
-        mostrarStatus("err", "Selecione viatura, equipe, Comandante da VTR, KM inicial e nível de combustível.");
+        mostrarStatus("err", "Selecione viatura, equipe, Comandante da VTR, KM inicial e combustível.");
         return;
       }
 
-      const escalados = [comandanteVtr, motoristaVtr, patrulheiro1, patrulheiro2].filter(Boolean);
-      if (new Set(escalados).size !== escalados.length) {
-        mostrarStatus("err", "O mesmo agente não pode ocupar mais de uma função na mesma viatura.");
-        return;
-      }
+      const partes = [`Cmd VTR: ${comandanteVtr}`];
+      if (motoristaVtr) partes.push(`Motorista: ${motoristaVtr}`);
+      if (permanenciaVtr) partes.push(`Permanência: ${permanenciaVtr}`);
+      if (patrulheiro1) partes.push(`Patrulheiro 1: ${patrulheiro1}`);
+      if (patrulheiro2) partes.push(`Patrulheiro 2: ${patrulheiro2}`);
 
-      try {
-        mostrarStatus("warn", "Verificando se a viatura ou agentes já estão em plantão aberto...");
+      const guarnicaoTexto = `${equipe.nome} — ${partes.join(" | ")}`;
 
-        const conflito = await verificarConflitoPlantaoAberto(viatura.id, escalados);
-        if (conflito) {
-          mostrarStatus("err", conflito);
-          return;
-        }
+      const { data: plantao, error } = await db.from("plantoes").insert([{
+        viatura_id: viatura.id,
+        comandante_identificador: comandanteVtr,
+        guarnicao: guarnicaoTexto,
+        km_inicial: kmInicial,
+        nivel_combustivel_inicial: combInicial,
+        status: "ABERTO"
+      }]).select("*").single();
 
-        mostrarStatus("warn", "Abrindo plantão no Supabase...");
+      if (error) { mostrarStatus("err", error.message); return; }
 
-        const partesEscala = [`Cmd VTR: ${comandanteVtr}`];
-        if (motoristaVtr) partesEscala.push(`Motorista: ${motoristaVtr}`);
-        if (patrulheiro1) partesEscala.push(`Patrulheiro 1: ${patrulheiro1}`);
-        if (patrulheiro2) partesEscala.push(`Patrulheiro 2: ${patrulheiro2}`);
-
-        const guarnicaoTexto = `${equipe.nome} — ${partesEscala.join(" | ")}`;
-
-        const { data: plantao, error } = await db
-          .from("plantoes")
-          .insert([{
-            viatura_id: viatura.id,
-            comandante_identificador: comandanteVtr,
-            guarnicao: guarnicaoTexto,
-            km_inicial: kmInicial,
-            nivel_combustivel_inicial: combInicial,
-            status: "ABERTO"
-          }])
-          .select("*")
-          .single();
-
-        if (error) throw error;
-
-        estadoLocal = {
-          plantaoId: plantao.id,
-          prefixo: viatura.prefixo,
-          placa: viatura.placa || "",
-          tipo: viatura.tipo,
-          equipeNome: equipe.nome,
-          comandante: comandanteVtr,
-          motorista: motoristaVtr || null,
-          patrulheiro1: patrulheiro1 || null,
-          patrulheiro2: patrulheiro2 || null,
-          guarnicao: guarnicaoTexto,
-          abertoEm: plantao.aberto_em,
-          kmInicial,
-          combInicial,
-          apiJavaUrl,
-          usarBackendJava,
-          visitas: [],
-          visitaAberta: null,
-          ultimoSinal: null
-        };
-
-        salvarEstadoLocal();
-        atualizarTela();
-        iniciarLoopGps();
-        capturarEProcessarGps();
-        mostrarStatus("ok", `Plantão iniciado para a viatura <strong>${viatura.prefixo}</strong> (${equipe.nome}).`);
-      } catch (err) {
-        mostrarStatus("err", `Erro ao iniciar plantão: ${err.message}`);
-      }
-    });
-
-    document.getElementById("btnAlternarBackend").addEventListener("click", () => {
-      if (!estadoLocal) return;
-      estadoLocal.usarBackendJava = !estadoLocal.usarBackendJava;
+      estadoLocal = { plantaoId: plantao.id, prefixo: viatura.prefixo, placa: viatura.placa || "", comandante: comandanteVtr, guarnicao: guarnicaoTexto, visitas: [] };
       salvarEstadoLocal();
-      atualizarBotaoBackend();
-      mostrarStatus(
-        "ok",
-        estadoLocal.usarBackendJava
-          ? "Modo Backend Java ativado para GPS."
-          : "Modo direto no Supabase ativado (ideal para teste no celular)."
-      );
-      capturarEProcessarGps();
+      atualizarTela();
+      mostrarStatus("ok", `Plantão iniciado para <strong>${viatura.prefixo}</strong>.`);
     });
 
     document.getElementById("btnLimparLocal").addEventListener("click", () => {
-      if (timerGps) clearInterval(timerGps);
-      estadoLocal = null;
-      salvarEstadoLocal();
-      atualizarTela();
-      mostrarStatus("warn", "Estado local do plantão limpo. Você pode iniciar um novo plantão.");
-    });
-
-    async function processarGpsViaBackendJava(pos, agoraIso) {
-      const payload = {
-        latitude: pos.coords.latitude,
-        longitude: pos.coords.longitude,
-        accuracyMetros: pos.coords.accuracy ?? null,
-        velocidadeKmh: pos.coords.speed != null ? Number((pos.coords.speed * 3.6).toFixed(2)) : null,
-        registradoEm: agoraIso
-      };
-
-      const resp = await fetch(`${estadoLocal.apiJavaUrl}/api/plantoes/${estadoLocal.plantaoId}/gps`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      if (!resp.ok) throw new Error(`Backend Java retornou HTTP ${resp.status}`);
-
-      const { data: visitasBanco } = await db
-        .from("visitas_orgaos")
-        .select("id, orgao_id, entrada_em, saida_em, orgaos_publicos(nome, categoria)")
-        .eq("plantao_id", estadoLocal.plantaoId)
-        .order("entrada_em", { ascending: true });
-
-      if (visitasBanco) {
-        estadoLocal.visitas = visitasBanco.map(v => ({
-          id: v.id,
-          orgao_id: v.orgao_id,
-          orgao_nome: v.orgaos_publicos?.nome || "Órgão",
-          categoria: v.orgaos_publicos?.categoria || "outro",
-          entrada_em: v.entrada_em,
-          saida_em: v.saida_em
-        }));
-        estadoLocal.visitaAberta = estadoLocal.visitas.find(v => !v.saida_em) || null;
-        salvarEstadoLocal();
-        renderVisitas();
-        inicializarMapaRonda();
-      }
-
-      const json = await resp.json();
-      return `<strong>Próximo / Alvo (Java):</strong> ${json.orgaoMaisProximo || "NENHUM"}`;
-    }
-
-    async function processarGpsDiretoSupabase(pos, agoraIso) {
-      const { latitude: lat, longitude: lng, speed } = pos.coords;
-
-      await db.from("posicoes_gps").insert([{
-        plantao_id: estadoLocal.plantaoId,
-        registrado_em: agoraIso,
-        localizacao: `POINT(${lng} ${lat})`,
-        velocidade_kmh: speed ? Number((speed * 3.6).toFixed(2)) : null
-      }]);
-
-      const { data: proximos, error } = await db.rpc("buscar_orgaos_proximos", {
-        p_lat: lat,
-        p_lng: lng,
-        p_margem_extra: 15
-      });
-
-      const alvo = (!error && proximos && proximos.length > 0) ? proximos[0] : null;
-      const dentroRaioEntrada = alvo && alvo.distancia_metros <= alvo.raio_metros;
-      const dentroRaioSaida = alvo && alvo.distancia_metros <= (alvo.raio_metros + 15);
-      let mudouVisitas = false;
-
-      if (estadoLocal.visitaAberta) {
-        const mesmaOrgao = alvo && alvo.id === estadoLocal.visitaAberta.orgao_id;
-        if (!mesmaOrgao || !dentroRaioSaida) {
-          const visitaId = estadoLocal.visitaAberta.id;
-          await db
-            .from("visitas_orgaos")
-            .update({ saida_em: agoraIso, status_deteccao: "FECHADA" })
-            .eq("id", visitaId);
-
-          const itemLista = estadoLocal.visitas.find(v => v.id === visitaId);
-          if (itemLista) itemLista.saida_em = agoraIso;
-          estadoLocal.visitaAberta = null;
-          mudouVisitas = true;
-        }
-      }
-
-      if (!estadoLocal.visitaAberta && dentroRaioEntrada) {
-        const { data: criada } = await db
-          .from("visitas_orgaos")
-          .insert([{
-            plantao_id: estadoLocal.plantaoId,
-            orgao_id: alvo.id,
-            entrada_em: agoraIso,
-            status_deteccao: "ABERTA"
-          }])
-          .select("id, entrada_em")
-          .single();
-
-        if (criada) {
-          const novaVisita = {
-            id: criada.id,
-            orgao_id: alvo.id,
-            orgao_nome: alvo.nome,
-            categoria: alvo.categoria,
-            entrada_em: criada.entrada_em,
-            saida_em: null
-          };
-          estadoLocal.visitaAberta = novaVisita;
-          estadoLocal.visitas.push(novaVisita);
-          mudouVisitas = true;
-        }
-      }
-
-      if (mudouVisitas) {
-        salvarEstadoLocal();
-        renderVisitas();
-        inicializarMapaRonda();
-      }
-
-      if (estadoLocal.visitaAberta) {
-        return `<strong>No perímetro:</strong> ${estadoLocal.visitaAberta.orgao_nome}`;
-      }
-      if (alvo) {
-        return `<strong>Próximo:</strong> ${alvo.nome} (${Math.round(alvo.distancia_metros)}m)`;
-      }
-      return "<strong>Em deslocamento</strong> (nenhum órgão próximo)";
-    }
-
-    async function capturarEProcessarGps() {
-      if (!estadoLocal || !navigator.geolocation) return;
-
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-          const agoraIso = new Date().toISOString();
-          const horaTexto = new Date(agoraIso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-          estadoLocal.ultimoSinal = { lat, lng, accuracy, hora: horaTexto };
-          salvarEstadoLocal();
-          atualizarAgenteNoMapa(lat, lng, accuracy, horaTexto);
-
-          if (accuracy && accuracy > 50) {
-            document.getElementById("telemetriaBox").innerHTML = `
-              <strong>Último sinal (${horaTexto}):</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy)}m) — <em>Leitura ignorada por baixa precisão</em>
-            `;
-            return;
-          }
-
-          try {
-            const detalhePosto = estadoLocal.usarBackendJava && estadoLocal.apiJavaUrl
-              ? await processarGpsViaBackendJava(pos, agoraIso)
-              : await processarGpsDiretoSupabase(pos, agoraIso);
-
-            document.getElementById("telemetriaBox").innerHTML = `
-              <strong>Viatura:</strong> ${estadoLocal.prefixo} ${estadoLocal.placa ? `(${estadoLocal.placa})` : ""} • <strong>Guarnição:</strong> ${estadoLocal.guarnicao || ""}<br/>
-              <strong>Último sinal (${horaTexto}):</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy || 0)}m)<br/>
-              ${detalhePosto}
-            `;
-          } catch (err) {
-            document.getElementById("telemetriaBox").innerHTML =
-              `<strong>Falha no processamento GPS:</strong> ${err.message} — <em>Toque em "Backend Java: ATIVO" para usar o Supabase direto</em>`;
-          }
-        },
-        (err) => {
-          document.getElementById("telemetriaBox").innerHTML =
-            `<strong>GPS indisponível:</strong> ${err.message}`;
-        },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
-      );
-    }
-
-    function iniciarLoopGps() {
-      if (timerGps) clearInterval(timerGps);
-      if (!autoGpsAtivo) return;
-      timerGps = setInterval(capturarEProcessarGps, 15000);
-    }
-
-    document.getElementById("btnPingAgora").addEventListener("click", capturarEProcessarGps);
-
-    document.getElementById("btnToggleAuto").addEventListener("click", (e) => {
-      autoGpsAtivo = !autoGpsAtivo;
-      e.target.textContent = `Rastreio Auto: ${autoGpsAtivo ? "LIGADO" : "DESLIGADO"}`;
-      if (autoGpsAtivo) {
-        iniciarLoopGps();
-        capturarEProcessarGps();
-      } else if (timerGps) {
-        clearInterval(timerGps);
-      }
+      estadoLocal = null; salvarEstadoLocal(); atualizarTela();
     });
 
     const salvo = localStorage.getItem(STORAGE_KEY);
-    if (salvo) {
-      estadoLocal = JSON.parse(salvo);
-      atualizarTela();
-      iniciarLoopGps();
-      capturarEProcessarGps();
-    } else {
-      carregarDadosComandoCentral();
-    }
+    if (salvo) { estadoLocal = JSON.parse(salvo); atualizarTela(); carregarPassagensESituacaoViaturas(); }
+    else { carregarDadosComandoCentral(); }
   </script>
 </body>
 </html>
