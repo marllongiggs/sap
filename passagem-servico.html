@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assunção / Passagem de Serviço — GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #162033;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --danger: #dc2626;
+      --wpp: #15803d;
+      --wpp-hover: #166534;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px 16px 86px 16px;
+      line-height: 1.4;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 18px;
+      margin-bottom: 14px;
+    }
+
+    header h1 { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
+    header p { color: var(--muted); font-size: 0.85rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .vtr-situacao-row {
+      display: grid;
+      grid-template-columns: 1fr 145px 125px 115px;
+      gap: 8px;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 720px) { .vtr-situacao-row { grid-template-columns: 1fr; } }
+
+    button.btn {
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-save { background: var(--success); }
+    .btn-save:hover { background: var(--success-hover); }
+    .btn-wpp { background: var(--wpp); }
+    .btn-wpp:hover { background: var(--wpp-hover); }
+
+    .list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .list li {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status { padding: 12px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 14px; display: none; }
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+
+    footer.rodape-funcoes {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+    }
+
+    .rodape-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .rodape-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .rodape-link.ativo {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Assunção / Passagem de Serviço</h1>
+      <p>Registro do chefe de equipe com situação, combustível e KM final das viaturas</p>
+    </header>
+
+    <div class="status" id="statusBox"></div>
+
+    <section class="card">
+      <div class="row-2">
+        <div class="field">
+          <label for="tipoPassagem">Tipo de Registro</label>
+          <select id="tipoPassagem">
+            <option value="ASSUNCAO">Assunção de Serviço</option>
+            <option value="PASSAGEM">Passagem de Serviço</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="regiaoPassagem">Região / Especializada</label>
+          <select id="regiaoPassagem"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Situação, Combustível e KM Final das Viaturas</label>
+        <div id="listaSituacaoViaturasRegiao">Carregando viaturas...</div>
+      </div>
+
+      <div class="field">
+        <label for="obsPassagem">Observações da Assunção / Passagem</label>
+        <textarea id="obsPassagem" rows="2" placeholder="Alterações, materiais, baixas ou pendências da região..."></textarea>
+      </div>
+
+      <div class="row-2">
+        <button type="button" class="btn btn-save" id="btnSalvarPassagem">Registrar Assunção / Passagem</button>
+        <button type="button" class="btn btn-wpp" id="btnCopiarPassagemWpp">Copiar Assunção / Passagem p/ WhatsApp</button>
+      </div>
+
+      <ul class="list" id="listaPassagensRecentes"></ul>
+    </section>
+  </div>
+
+  <footer class="rodape-funcoes">
+    <div class="rodape-inner">
+      <a class="rodape-link" href="./plantao.html">Composição da VTR</a>
+      <a class="rodape-link ativo" href="./passagem-servico.html">Assunção / Passagem</a>
+      <a class="rodape-link" href="./abastecimento.html">Abastecimento</a>
+    </div>
+  </footer>
+
+  <script>
+    const _sessao = JSON.parse(localStorage.getItem("ronda_gcm_sessao_v1") || "null");
+    if (!_sessao || !["AGENTE", "GESTOR"].includes(_sessao.perfil)) {
+      window.location.href = "./login-agente.html";
+    }
+
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STORAGE_PLANTAO = "ronda_gcm_sap_plantao_v1";
+    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
+    const KEY_PASSAGENS = "ronda_gcm_passagens_servico_v1";
+
+    let viaturasDisponiveis = [];
+    let ultimaPassagemRegistrada = null;
+
+    function mostrarStatus(tipo, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
+    }
+
+    async function copiarTextoWhatsapp(texto, rotuloSucesso) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(texto);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = texto;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        mostrarStatus("ok", `${rotuloSucesso} copiado para a área de transferência (WhatsApp).`);
+      } catch (err) {
+        mostrarStatus("err", `Não foi possível copiar: ${err.message}`);
+      }
+    }
+
+    function montarTextoPassagemWhatsapp(dadosBase = null) {
+      const estadoPlt = JSON.parse(localStorage.getItem(STORAGE_PLANTAO) || "null");
+      const tipo = dadosBase?.tipo || document.getElementById("tipoPassagem").value;
+      const selReg = document.getElementById("regiaoPassagem");
+      const regiaoNome = dadosBase?.regiaoNome || selReg.options[selReg.selectedIndex]?.text || "Geral";
+      const chefeNome = dadosBase?.chefeNome || estadoPlt?.comandante || _sessao?.nome || "Chefe de Equipe";
+      const obs = dadosBase?.obs !== undefined ? dadosBase.obs : document.getElementById("obsPassagem").value.trim();
+
+      let linhasVtr = [];
+      if (dadosBase?.resumoVtrs) {
+        linhasVtr = dadosBase.resumoVtrs.split(" | ").map(item => `  • ${item}`);
+      } else {
+        linhasVtr = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
+          const pref = row.dataset.vtrPrefixo;
+          const sit = row.querySelector(".sel-sit-vtr").value;
+          const comb = row.querySelector(".sel-comb-vtr").value;
+          const kmFin = row.querySelector(".inp-km-final").value.trim();
+          return `  • ${pref}: ${sit} | Comb.: ${comb} | KM Final: ${kmFin || "—"}`;
+        });
+      }
+
+      const titulo = tipo === "ASSUNCAO" ? "📋 *ASSUNÇÃO DE SERVIÇO — GCM*" : "🔄 *PASSAGEM DE SERVIÇO — GCM*";
+      const linhas = [
+        titulo,
+        `📅 *Data/Hora:* ${new Date().toLocaleString("pt-BR")}`,
+        `📍 *Região / Especializada:* ${regiaoNome}`,
+        `👮‍♂️ *Chefe de Equipe:* ${chefeNome}`,
+        `🚘 *Viaturas (Situação / Combustível / KM Final):*`,
+        ...(linhasVtr.length ? linhasVtr : ["  • Nenhuma viatura listada"])
+      ];
+      if (obs) linhas.push(`📝 *Observações:* ${obs}`);
+      return linhas.join("\n");
+    }
+
+    document.getElementById("btnCopiarPassagemWpp").addEventListener("click", () => {
+      copiarTextoWhatsapp(montarTextoPassagemWhatsapp(ultimaPassagemRegistrada), "Assunção/Passagem de serviço");
+    });
+
+    async function carregarTela() {
+      const { data: viaturas } = await db.from("viaturas").select("id, prefixo, placa, tipo").order("prefixo", { ascending: true });
+      viaturasDisponiveis = viaturas || [];
+
+      const { data: regsBanco } = await db
+        .from("regioes_operacionais")
+        .select("id, nome, tipo, viatura_ids")
+        .eq("ativo", true)
+        .order("nome", { ascending: true });
+
+      const regioes = (regsBanco && regsBanco.length)
+        ? regsBanco.map(r => ({ id: r.id, nome: r.nome, tipo: r.tipo, viaturaIds: r.viatura_ids || [] }))
+        : JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+
+      const selReg = document.getElementById("regiaoPassagem");
+      const anterior = selReg.value;
+      selReg.innerHTML = `<option value="">Todas as Viaturas Cadastradas</option>` +
+        regioes.map(r => `<option value="${r.id}">${r.nome} (${r.tipo})</option>`).join("");
+      if (anterior && regioes.some(r => r.id === anterior)) selReg.value = anterior;
+
+      const regAtual = regioes.find(r => r.id === selReg.value);
+      const vtrsAlvo = (regAtual && Array.isArray(regAtual.viaturaIds) && regAtual.viaturaIds.length)
+        ? viaturasDisponiveis.filter(v => regAtual.viaturaIds.includes(v.id))
+        : viaturasDisponiveis;
+
+      const boxVtrs = document.getElementById("listaSituacaoViaturasRegiao");
+      boxVtrs.innerHTML = vtrsAlvo.length
+        ? vtrsAlvo.map(v => `
+            <div class="vtr-situacao-row" data-vtr-id="${v.id}" data-vtr-prefixo="${v.prefixo}">
+              <div><strong>${v.prefixo}</strong> ${v.placa ? `• ${v.placa}` : ""} <small style="color:var(--muted)">(${v.tipo})</small></div>
+              <select class="sel-sit-vtr">
+                <option value="OPERACIONAL">Operacional</option>
+                <option value="BAIXADA">Baixada / Manutenção</option>
+                <option value="RESERVA">Reserva</option>
+              </select>
+              <select class="sel-comb-vtr">
+                <option value="Reserva">Reserva</option>
+                <option value="1/4">1/4</option>
+                <option value="Meio" selected>Meio</option>
+                <option value="3/4">3/4</option>
+                <option value="Cheio">Cheio</option>
+              </select>
+              <input type="number" step="0.1" class="inp-km-final" placeholder="KM Final" />
+            </div>
+          `).join("")
+        : `<div>Nenhuma viatura encontrada.</div>`;
+
+      const { data: passagensBanco } = await db
+        .from("passagens_servico")
+        .select("*")
+        .order("registrado_em", { ascending: false })
+        .limit(6);
+
+      const passagens = (passagensBanco && passagensBanco.length)
+        ? passagensBanco.map(p => ({
+            tipo: p.tipo,
+            chefeNome: p.chefe_nome,
+            regiaoNome: p.regiao_nome || "Geral",
+            resumoVtrs: p.resumo_vtrs || "Sem viaturas",
+            obs: p.observacoes || "",
+            registradoEm: p.registrado_em
+          }))
+        : JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+
+      document.getElementById("listaPassagensRecentes").innerHTML = passagens.slice(0, 6).map(p => `
+        <li>
+          <div>
+            <strong>${p.tipo === "ASSUNCAO" ? "Assunção de Serviço" : "Passagem de Serviço"}</strong> — ${p.chefeNome}<br/>
+            <small style="color:var(--muted)">Região: ${p.regiaoNome} • VTRs: ${p.resumoVtrs}</small>
+            ${p.obs ? `<br/><small style="color:#cbd5e1">Obs.: ${p.obs}</small>` : ""}
+          </div>
+          <small style="color:var(--muted)">${new Date(p.registradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
+        </li>
+      `).join("") || "<li><span>Nenhuma assunção ou passagem registrada ainda.</span><span>—</span></li>";
+    }
+
+    document.getElementById("regiaoPassagem").addEventListener("change", carregarTela);
+
+    document.getElementById("btnSalvarPassagem").addEventListener("click", async () => {
+      const estadoPlt = JSON.parse(localStorage.getItem(STORAGE_PLANTAO) || "null");
+      const tipo = document.getElementById("tipoPassagem").value;
+      const selReg = document.getElementById("regiaoPassagem");
+      const regiaoId = selReg.value || null;
+      const regiaoNome = selReg.options[selReg.selectedIndex]?.text || "Geral";
+      const obs = document.getElementById("obsPassagem").value.trim() || null;
+
+      const situacoes = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
+        const pref = row.dataset.vtrPrefixo;
+        const sit = row.querySelector(".sel-sit-vtr").value;
+        const comb = row.querySelector(".sel-comb-vtr").value;
+        const kmFin = row.querySelector(".inp-km-final").value.trim();
+        return `${pref}: ${sit} | Comb.: ${comb} | KM Final: ${kmFin || "—"}`;
+      });
+
+      const chefeNome = estadoPlt?.comandante || _sessao?.nome || "Chefe de Equipe";
+      const resumoVtrs = situacoes.join(" | ") || "Sem viaturas";
+      const agoraIso = new Date().toISOString();
+
+      const registro = {
+        tipo,
+        regiaoId,
+        regiaoNome,
+        chefeNome,
+        resumoVtrs,
+        obs: obs || "",
+        registradoEm: agoraIso
+      };
+      ultimaPassagemRegistrada = registro;
+
+      const { error } = await db.from("passagens_servico").insert([{
+        tipo,
+        regiao_id: regiaoId,
+        regiao_nome: regiaoNome,
+        chefe_nome: chefeNome,
+        resumo_vtrs: resumoVtrs,
+        observacoes: obs,
+        registrado_em: agoraIso
+      }]);
+
+      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+      passagens.unshift(registro);
+      localStorage.setItem(KEY_PASSAGENS, JSON.stringify(passagens));
+      document.getElementById("obsPassagem").value = "";
+
+      await carregarTela();
+      if (error) mostrarStatus("err", `Salvo localmente, mas houve erro no Supabase: ${error.message}`);
+      else mostrarStatus("ok", `${tipo === "ASSUNCAO" ? "Assunção" : "Passagem"} de serviço registrada por <strong>${chefeNome}</strong>.`);
+    });
+
+    carregarTela();
+  </script>
+</body>
+</html>
