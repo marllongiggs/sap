@@ -155,12 +155,32 @@
       background: #0f172a;
     }
 
+    .atalhos-barra {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn-atalho {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-atalho:hover { border-color: #60a5fa; color: #fff; }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
@@ -177,12 +197,12 @@
 
     input, select, textarea {
       width: 100%;
-      padding: 11px;
+      padding: 10px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0f172a;
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     .box-info {
@@ -234,7 +254,7 @@
 
     .vtr-situacao-row {
       display: grid;
-      grid-template-columns: 1fr 165px 130px;
+      grid-template-columns: 1fr 145px 125px 115px;
       gap: 8px;
       align-items: center;
       background: #0f172a;
@@ -242,10 +262,10 @@
       border-radius: 9px;
       padding: 8px 10px;
       margin-bottom: 8px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
 
-    @media (max-width: 640px) { .vtr-situacao-row { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .vtr-situacao-row { grid-template-columns: 1fr; } }
 
     .patrulheiro-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 
@@ -255,14 +275,14 @@
       border-radius: 9px;
       background: #1e293b;
       color: #e2e8f0;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
     }
 
     .btn-mini:hover { background: #334155; }
 
-    .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.88rem; color: #cbd5e1; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.86rem; color: #cbd5e1; }
     .check-row input[type="checkbox"] { width: auto; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -271,10 +291,10 @@
 
     button.btn, a.btn {
       width: 100%;
-      padding: 12px;
+      padding: 11px 12px;
       border: none;
       border-radius: 10px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
@@ -297,8 +317,26 @@
     .btn-ghost { background: #334155; }
     .btn-street { background: #0284c7; }
 
-    .wpp-preview {
+    details.retratil {
       background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 10px;
+    }
+
+    details.retratil > summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      list-style: none;
+    }
+
+    details.retratil > summary::-webkit-details-marker { display: none; }
+
+    .wpp-preview {
+      background: #070d19;
       border: 1px dashed #334155;
       border-radius: 10px;
       padding: 10px 12px;
@@ -348,14 +386,14 @@
       margin-left: 6px;
     }
 
-    .list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 
     .list li {
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 10px 12px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       display: flex;
       justify-content: space-between;
       gap: 8px;
@@ -396,9 +434,15 @@
       </div>
     </header>
 
+    <div class="atalhos-barra" id="atalhosPrePlantao">
+      <button type="button" class="btn-atalho" onclick="irParaSecao('cardAbertura')">1. Composição da VTR</button>
+      <button type="button" class="btn-atalho" onclick="abrirSecaoRetratil('detPassagemServico', 'cardPassagemServico')">2. Assunção / Passagem</button>
+      <button type="button" class="btn-atalho" onclick="abrirSecaoRetratil('detAbastecimento', 'cardAbastecimento')">3. Abastecimento</button>
+    </div>
+
     <div class="status" id="statusBox"></div>
 
-    <!-- 1. ABERTURA DO PLANTÃO / COMPOSIÇÃO DA VIATURA -->
+    <!-- 1. COMPOSIÇÃO DA VIATURA E ABERTURA DO PLANTÃO -->
     <section class="card" id="cardAbertura">
       <h2>1. Composição da Viatura e Equipe</h2>
 
@@ -464,100 +508,111 @@
         </div>
       </div>
 
-      <div class="wpp-preview" id="previewComposicaoWpp"></div>
-      <button type="button" class="btn btn-wpp" id="btnCopiarComposicaoWpp">Copiar Composição p/ WhatsApp</button>
-
-      <div class="field" style="margin-top: 12px;">
-        <label for="apiJavaUrl">URL do Backend Java (opcional)</label>
-        <input type="text" id="apiJavaUrl" value="http://localhost:8080" />
+      <div class="row-2">
+        <button type="button" class="btn btn-wpp" id="btnCopiarComposicaoWpp">Copiar Composição p/ WhatsApp</button>
+        <button type="button" class="btn btn-start" id="btnIniciarPlantao">Iniciar Plantão</button>
       </div>
 
-      <label class="check-row">
-        <input type="checkbox" id="usarBackendJava" />
-        Enviar GPS via Backend Java (quando ativo em URL acessível)
-      </label>
-
-      <button type="button" class="btn btn-start" id="btnIniciarPlantao">Iniciar Plantão</button>
+      <details class="retratil">
+        <summary>▸ Prévia WhatsApp e Backend Java (retratil)</summary>
+        <div class="wpp-preview" id="previewComposicaoWpp"></div>
+        <div class="field" style="margin-top: 8px;">
+          <label for="apiJavaUrl">URL do Backend Java (opcional)</label>
+          <input type="text" id="apiJavaUrl" value="http://localhost:8080" />
+        </div>
+        <label class="check-row" style="margin-bottom: 0;">
+          <input type="checkbox" id="usarBackendJava" />
+          Enviar GPS via Backend Java (quando ativo em URL acessível)
+        </label>
+      </details>
     </section>
 
-    <!-- ASSUNÇÃO / PASSAGEM DE SERVIÇO DO CHEFE DE EQUIPE -->
+    <!-- 2. ASSUNÇÃO / PASSAGEM DE SERVIÇO DO CHEFE DE EQUIPE (RETRÁTIL) -->
     <section class="card" id="cardPassagemServico">
-      <h2>Assunção / Passagem de Serviço (Chefe de Equipe)</h2>
+      <details class="retratil" id="detPassagemServico" style="margin-top:0; background:transparent; border:none; padding:0;">
+        <summary><h2 style="display:inline;">▸ Assunção / Passagem de Serviço (Chefe de Equipe)</h2></summary>
 
-      <div class="row-2">
-        <div class="field">
-          <label for="tipoPassagem">Tipo de Registro</label>
-          <select id="tipoPassagem">
-            <option value="ASSUNCAO">Assunção de Serviço</option>
-            <option value="PASSAGEM">Passagem de Serviço</option>
-          </select>
+        <div style="margin-top: 12px;">
+          <div class="row-2">
+            <div class="field">
+              <label for="tipoPassagem">Tipo de Registro</label>
+              <select id="tipoPassagem">
+                <option value="ASSUNCAO">Assunção de Serviço</option>
+                <option value="PASSAGEM">Passagem de Serviço</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="regiaoPassagem">Região / Especializada</label>
+              <select id="regiaoPassagem"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Situação, Combustível e KM Final das Viaturas</label>
+            <div id="listaSituacaoViaturasRegiao"></div>
+          </div>
+
+          <div class="field">
+            <label for="obsPassagem">Observações da Assunção / Passagem</label>
+            <textarea id="obsPassagem" rows="2" placeholder="Alterações, materiais, baixas ou pendências da região..."></textarea>
+          </div>
+
+          <div class="row-2">
+            <button type="button" class="btn btn-save" id="btnSalvarPassagem">Registrar Assunção / Passagem</button>
+            <button type="button" class="btn btn-wpp" id="btnCopiarPassagemWpp">Copiar Assunção / Passagem p/ WhatsApp</button>
+          </div>
+
+          <ul class="list" id="listaPassagensRecentes"></ul>
         </div>
-        <div class="field">
-          <label for="regiaoPassagem">Região / Especializada</label>
-          <select id="regiaoPassagem"></select>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Situação e KM Final das Viaturas da Região</label>
-        <div id="listaSituacaoViaturasRegiao"></div>
-      </div>
-
-      <div class="field">
-        <label for="obsPassagem">Observações da Assunção / Passagem</label>
-        <textarea id="obsPassagem" rows="2" placeholder="Alterações, materiais, baixas ou pendências da região..."></textarea>
-      </div>
-
-      <div class="row-2">
-        <button type="button" class="btn btn-save" id="btnSalvarPassagem">Registrar Assunção / Passagem</button>
-        <button type="button" class="btn btn-wpp" id="btnCopiarPassagemWpp">Copiar Assunção / Passagem p/ WhatsApp</button>
-      </div>
-
-      <ul class="list" id="listaPassagensRecentes"></ul>
+      </details>
     </section>
 
-    <!-- REGISTRO DE ABASTECIMENTO -->
+    <!-- 3. REGISTRO DE ABASTECIMENTO (RETRÁTIL) -->
     <section class="card" id="cardAbastecimento">
-      <h2>Registro de Abastecimento</h2>
+      <details class="retratil" id="detAbastecimento" style="margin-top:0; background:transparent; border:none; padding:0;">
+        <summary><h2 style="display:inline;">▸ Registro de Abastecimento</h2></summary>
 
-      <div class="row-3">
-        <div class="field">
-          <label for="abastViatura">Viatura</label>
-          <select id="abastViatura"></select>
-        </div>
-        <div class="field">
-          <label for="abastKm">KM Atual</label>
-          <input type="number" step="0.1" id="abastKm" placeholder="Ex.: 45320.0" />
-        </div>
-        <div class="field">
-          <label for="abastCombustivel">Situação de Combustível</label>
-          <select id="abastCombustivel">
-            <option value="Reserva">Reserva</option>
-            <option value="1/4">1/4</option>
-            <option value="Meio">Meio</option>
-            <option value="3/4">3/4</option>
-            <option value="Cheio" selected>Cheio</option>
-          </select>
-        </div>
-      </div>
+        <div style="margin-top: 12px;">
+          <div class="row-3">
+            <div class="field">
+              <label for="abastViatura">Viatura</label>
+              <select id="abastViatura"></select>
+            </div>
+            <div class="field">
+              <label for="abastKm">KM Atual</label>
+              <input type="number" step="0.1" id="abastKm" placeholder="Ex.: 45320.0" />
+            </div>
+            <div class="field">
+              <label for="abastCombustivel">Situação de Combustível</label>
+              <select id="abastCombustivel">
+                <option value="Reserva">Reserva</option>
+                <option value="1/4">1/4</option>
+                <option value="Meio">Meio</option>
+                <option value="3/4">3/4</option>
+                <option value="Cheio" selected>Cheio</option>
+              </select>
+            </div>
+          </div>
 
-      <div class="row-2">
-        <div class="field">
-          <label for="abastLitros">Litros Abastecidos (opcional)</label>
-          <input type="number" step="0.1" id="abastLitros" placeholder="Ex.: 42.5" />
-        </div>
-        <div class="field">
-          <label for="abastObs">Posto / Observação</label>
-          <input type="text" id="abastObs" placeholder="Ex.: Posto conveniado / bomba 2" />
-        </div>
-      </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="abastLitros">Litros Abastecidos (opcional)</label>
+              <input type="number" step="0.1" id="abastLitros" placeholder="Ex.: 42.5" />
+            </div>
+            <div class="field">
+              <label for="abastObs">Posto / Observação</label>
+              <input type="text" id="abastObs" placeholder="Ex.: Posto conveniado / bomba 2" />
+            </div>
+          </div>
 
-      <div class="row-2">
-        <button type="button" class="btn btn-save" id="btnRegistrarAbastecimento">Registrar Abastecimento</button>
-        <button type="button" class="btn btn-wpp" id="btnCopiarAbastecimentoWpp">Copiar Abastecimento p/ WhatsApp</button>
-      </div>
+          <div class="row-2">
+            <button type="button" class="btn btn-save" id="btnRegistrarAbastecimento">Registrar Abastecimento</button>
+            <button type="button" class="btn btn-wpp" id="btnCopiarAbastecimentoWpp">Copiar Abastecimento p/ WhatsApp</button>
+          </div>
 
-      <ul class="list" id="listaAbastecimentosRecentes"></ul>
+          <ul class="list" id="listaAbastecimentosRecentes"></ul>
+        </div>
+      </details>
     </section>
 
     <!-- 2. PLANTÃO EM ANDAMENTO -->
@@ -583,12 +638,12 @@
         <button type="button" class="btn btn-ghost" id="btnLimparLocal">Cancelar / Limpar Plantão Local</button>
       </div>
 
-      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
-
-      <h2>Órgãos Registrados na Ronda</h2>
-      <ul class="list" id="listaVisitas">
-        <li><span>Nenhum órgão registrado ainda.</span><span>—</span></li>
-      </ul>
+      <details class="retratil" open>
+        <summary>▸ Órgãos Registrados na Ronda</summary>
+        <ul class="list" id="listaVisitas">
+          <li><span>Nenhum órgão registrado ainda.</span><span>—</span></li>
+        </ul>
+      </details>
     </section>
   </div>
 
@@ -614,6 +669,17 @@
       const ult = partes[partes.length - 1] || "AG";
       document.getElementById("siglaAgente").textContent = ult.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "AG";
     }
+
+    window.irParaSecao = function(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.abrirSecaoRetratil = function(detailsId, sectionId) {
+      const det = document.getElementById(detailsId);
+      if (det) det.open = true;
+      irParaSecao(sectionId);
+    };
 
     async function carregarPerfilAgente() {
       const box = document.getElementById("dadosPerfilAgente");
@@ -907,8 +973,9 @@
         linhasVtr = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
           const pref = row.dataset.vtrPrefixo;
           const sit = row.querySelector(".sel-sit-vtr").value;
+          const comb = row.querySelector(".sel-comb-vtr").value;
           const kmFin = row.querySelector(".inp-km-final").value.trim();
-          return `  • ${pref}: ${sit} | KM Final: ${kmFin || "—"}`;
+          return `  • ${pref}: ${sit} | Comb.: ${comb} | KM Final: ${kmFin || "—"}`;
         });
       }
 
@@ -918,7 +985,7 @@
         `📅 *Data/Hora:* ${new Date().toLocaleString("pt-BR")}`,
         `📍 *Região / Especializada:* ${regiaoNome}`,
         `👮‍♂️ *Chefe de Equipe:* ${chefeNome}`,
-        `🚘 *Viaturas (Situação / KM Final):*`,
+        `🚘 *Viaturas (Situação / Combustível / KM Final):*`,
         ...(linhasVtr.length ? linhasVtr : ["  • Nenhuma viatura listada"])
       ];
 
@@ -1049,6 +1116,13 @@
                 <option value="BAIXADA">Baixada / Manutenção</option>
                 <option value="RESERVA">Reserva</option>
               </select>
+              <select class="sel-comb-vtr">
+                <option value="Reserva">Reserva</option>
+                <option value="1/4">1/4</option>
+                <option value="Meio" selected>Meio</option>
+                <option value="3/4">3/4</option>
+                <option value="Cheio">Cheio</option>
+              </select>
               <input type="number" step="0.1" class="inp-km-final" placeholder="KM Final" />
             </div>
           `).join("")
@@ -1096,8 +1170,9 @@
       const situacoes = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
         const pref = row.dataset.vtrPrefixo;
         const sit = row.querySelector(".sel-sit-vtr").value;
+        const comb = row.querySelector(".sel-comb-vtr").value;
         const kmFin = row.querySelector(".inp-km-final").value.trim();
-        return `${pref}: ${sit} | KM Final: ${kmFin || "—"}`;
+        return `${pref}: ${sit} | Comb.: ${comb} | KM Final: ${kmFin || "—"}`;
       });
 
       const chefeNome = estadoLocal?.comandante || _sessaoPlt?.nome || "Chefe de Equipe";
@@ -1377,13 +1452,16 @@
     function atualizarTela() {
       const cAbr = document.getElementById("cardAbertura");
       const cAtv = document.getElementById("cardAtivo");
+      const atalhos = document.getElementById("atalhosPrePlantao");
       if (!estadoLocal) {
         cAbr.classList.remove("hidden");
+        if (atalhos) atalhos.classList.remove("hidden");
         cAtv.classList.add("hidden");
         carregarDadosComandoCentral();
         return;
       }
       cAbr.classList.add("hidden");
+      if (atalhos) atalhos.classList.add("hidden");
       cAtv.classList.remove("hidden");
       atualizarBotaoBackend();
       renderVisitas();
