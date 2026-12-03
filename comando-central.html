@@ -161,6 +161,23 @@
 
     .armas-box input[type="checkbox"] { width: auto; }
 
+    .check-chefe {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: #fca5a5;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .check-chefe input[type="checkbox"] { width: auto; }
+
+    .chefe-equipe-nome {
+      color: #f87171 !important;
+      font-weight: 800;
+    }
+
     .btn-row {
       display: flex;
       gap: 8px;
@@ -490,7 +507,7 @@
 
           <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
 
-          <h2>Vincular Agente Disponível à Equipe</h2>
+          <h2>Escalar Agente Disponível na Equipe</h2>
           <div class="field">
             <label for="selEquipeMembro">Equipe</label>
             <select id="selEquipeMembro"></select>
@@ -501,8 +518,19 @@
           </div>
           <div class="field">
             <label for="funcaoMembro">Função na Equipe</label>
-            <input type="text" id="funcaoMembro" placeholder="Ex.: Comandante / Motorista / Patrulheiro" />
+            <select id="funcaoMembro">
+              <option value="Chefe de equipe">Chefe de equipe</option>
+              <option value="Comandante da VTR">Comandante da VTR</option>
+              <option value="Motorista">Motorista</option>
+              <option value="Patrulheiro 1">Patrulheiro 1</option>
+              <option value="Patrulheiro 2">Patrulheiro 2</option>
+              <option value="Integrante">Integrante</option>
+            </select>
           </div>
+          <label class="check-chefe">
+            <input type="checkbox" id="chkChefeEquipe" />
+            Destacar como Chefe de equipe (nome em vermelho)
+          </label>
           <button type="button" class="btn btn-primary" id="btnAdicionarMembro">Adicionar Agente na Equipe</button>
         </div>
 
@@ -893,7 +921,7 @@
       carregarEquipes();
     };
 
-    // VIATURAS (CADASTRO + EDIÇÃO + REMOÇÃO)
+    // VIATURAS
     let viaturasCache = [];
     let viaturaEmEdicaoId = null;
 
@@ -1015,7 +1043,7 @@
       carregarViaturas();
     };
 
-    // EQUIPES (CRIAÇÃO + EDIÇÃO + EXCLUSÃO + MEMBROS SEM REPETIÇÃO)
+    // EQUIPES
     let equipesCache = [];
     let equipeEmEdicaoId = null;
 
@@ -1076,6 +1104,11 @@
       ).join("");
     }
 
+    function ehChefeDeEquipe(funcao) {
+      const f = (funcao || "").toLowerCase();
+      return f.includes("chefe de equipe") || f.includes("chefe");
+    }
+
     async function carregarEquipes() {
       const { data: equipes } = await db
         .from("equipes")
@@ -1099,12 +1132,16 @@
         ? equipesCache.map(e => {
             const doGrupo = (membros || []).filter(m => m.equipe_id === e.id && m.agentes?.ativo !== false);
             const membrosHtml = doGrupo.length
-              ? doGrupo.map(m => `
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
-                    <small>• ${m.agentes?.graduacao || ""} <strong>${m.agentes?.nome_guerra || ""}</strong> ${m.agentes?.matricula ? `(Mat. ${m.agentes.matricula})` : ""} — ${m.funcao_na_equipe || "Integrante"}</small>
-                    <button type="button" class="btn btn-ghost btn-sm no-print" onclick="removerMembro('${m.id}')">Retirar</button>
-                  </div>
-                `).join("")
+              ? doGrupo.map(m => {
+                  const isChefe = ehChefeDeEquipe(m.funcao_na_equipe);
+                  const classeNome = isChefe ? "chefe-equipe-nome" : "";
+                  return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+                      <small>• ${m.agentes?.graduacao || ""} <strong class="${classeNome}">${m.agentes?.nome_guerra || ""}</strong> ${m.agentes?.matricula ? `(Mat. ${m.agentes.matricula})` : ""} — ${m.funcao_na_equipe || "Integrante"}</small>
+                      <button type="button" class="btn btn-ghost btn-sm no-print" onclick="removerMembro('${m.id}')">Retirar</button>
+                    </div>
+                  `;
+                }).join("")
               : `<small>Sem agentes vinculados.</small>`;
 
             return `
@@ -1165,7 +1202,12 @@
     document.getElementById("btnAdicionarMembro").addEventListener("click", async () => {
       const equipe_id = document.getElementById("selEquipeMembro").value;
       const agente_id = document.getElementById("selAgenteMembro").value;
-      const funcao_na_equipe = document.getElementById("funcaoMembro").value.trim() || "Integrante";
+      const marcarChefe = document.getElementById("chkChefeEquipe").checked;
+      let funcao_na_equipe = document.getElementById("funcaoMembro").value;
+
+      if (marcarChefe && !ehChefeDeEquipe(funcao_na_equipe)) {
+        funcao_na_equipe = "Chefe de equipe";
+      }
 
       if (!equipe_id || !agente_id) {
         mostrarStatus("err", "Selecione uma equipe e um agente disponível.");
@@ -1183,7 +1225,7 @@
         return;
       }
 
-      document.getElementById("funcaoMembro").value = "";
+      document.getElementById("chkChefeEquipe").checked = false;
       mostrarStatus("ok", "Agente adicionado à equipe e removido da lista de seleção.");
       carregarEquipes();
     });
