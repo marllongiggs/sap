@@ -258,6 +258,8 @@
       cursor: pointer;
     }
 
+    .btn-mini:hover { background: #334155; }
+
     .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.88rem; color: #cbd5e1; }
     .check-row input[type="checkbox"] { width: auto; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -282,7 +284,9 @@
     }
 
     .btn-start { background: var(--primary); }
+    .btn-start:hover { background: var(--primary-hover); }
     .btn-save { background: var(--success); }
+    .btn-save:hover { background: var(--success-hover); }
     .btn-warn { background: var(--warn); }
     .btn-stop { background: var(--danger); }
     .btn-ghost { background: #334155; }
@@ -595,10 +599,141 @@
     const KEY_PASSAGENS = "ronda_gcm_passagens_servico_v1";
 
     let estadoLocal = null;
+    let timerGps = null;
+    let autoGpsAtivo = true;
     let qtdPatrulheirosVisiveis = 0;
     let viaturasDisponiveis = [];
     let equipesDisponiveis = [];
     let membrosPorEquipe = new Map();
+
+    const CORES_CATEGORIA = {
+      unidades_de_ensino: "#3b82f6",
+      unidades_de_saude: "#ef4444",
+      praca: "#22c55e",
+      secretaria: "#f59e0b",
+      parque: "#10b981",
+      outro: "#a855f7"
+    };
+
+    function corPorCategoria(cat) {
+      return CORES_CATEGORIA[cat] || "#a855f7";
+    }
+
+    let mapaRonda = null;
+    let camadaPerimetrosRonda = null;
+    let marcadorAgenteRonda = null;
+    let circuloPrecisaoRonda = null;
+
+    function urlStreetView(lat, lng) {
+      return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+    }
+
+    function extrairLatLng(localizacao) {
+      if (!localizacao) return null;
+      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
+        return { lng: Number(localizacao.coordinates[0]), lat: Number(localizacao.coordinates[1]) };
+      }
+      if (typeof localizacao === "string") {
+        const match = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (match) return { lng: Number(match[1]), lat: Number(match[2]) };
+      }
+      return null;
+    }
+
+    async function inicializarMapaRonda() {
+      if (!mapaRonda) {
+        mapaRonda = L.map("mapaRonda").setView([-20.4697, -54.6201], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(mapaRonda);
+        camadaPerimetrosRonda = L.layerGroup().addTo(mapaRonda);
+      }
+
+      setTimeout(() => mapaRonda.invalidateSize(), 150);
+
+      const { data: orgaos } = await db
+        .from("orgaos_publicos")
+        .select("nome, categoria, raio_metros, localizacao")
+        .eq("ativo", true);
+
+      const nomesVisitados = new Set((estadoLocal?.visitas || []).map(v => v.orgao_nome));
+
+      camadaPerimetrosRonda.clearLayers();
+      for (const o of (orgaos || [])) {
+        const coords = extrairLatLng(o.localizacao);
+        if (!coords) continue;
+        const cor = corPorCategoria(o.categoria);
+        const visitada = nomesVisitados.has(o.nome);
+
+        L.circle([coords.lat, coords.lng], {
+          radius: Number(o.raio_metros) || 50,
+          color: cor,
+          fillColor: cor,
+          fillOpacity: visitada ? 0.24 : 0.14,
+          weight: visitada ? 3 : 2
+        }).addTo(camadaPerimetrosRonda);
+
+        L.circleMarker([coords.lat, coords.lng], {
+          radius: visitada ? 8 : 7,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: cor,
+          fillOpacity: 1
+        })
+          .addTo(camadaPerimetrosRonda)
+          .bindTooltip(`${visitada ? "✓ " : "🏛️ "}${o.nome}`, {
+            permanent: true,
+            direction: "top",
+            offset: [0, -7],
+            className: "rotulo-fixo"
+          });
+      }
+
+      if (estadoLocal?.ultimoSinal) {
+        atualizarAgenteNoMapa(
+          estadoLocal.ultimoSinal.lat,
+          estadoLocal.ultimoSinal.lng,
+          estadoLocal.ultimoSinal.accuracy,
+          estadoLocal.ultimoSinal.hora
+        );
+      }
+    }
+
+    function atualizarAgenteNoMapa(lat, lng, accuracy, horaTexto = null) {
+      if (!mapaRonda) return;
+      if (marcadorAgenteRonda) mapaRonda.removeLayer(marcadorAgenteRonda);
+      if (circuloPrecisaoRonda) mapaRonda.removeLayer(circuloPrecisaoRonda);
+
+      const prefixo = estadoLocal?.prefixo || "VTR";
+      const horaFormatada = horaTexto || new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+      marcadorAgenteRonda = L.circleMarker([lat, lng], {
+        radius: 10,
+        color: "#ffffff",
+        weight: 3,
+        fillColor: "#1d4ed8",
+        fillOpacity: 1
+      })
+        .addTo(mapaRonda)
+        .bindTooltip(`🚔 ${prefixo} (${horaFormatada})`, {
+          permanent: true,
+          direction: "bottom",
+          offset: [0, 8],
+          className: "rotulo-fixo"
+        });
+
+      circuloPrecisaoRonda = L.circle([lat, lng], {
+        radius: accuracy || 20,
+        color: "#93c5fd",
+        fillColor: "#3b82f6",
+        fillOpacity: 0.14,
+        weight: 1
+      }).addTo(mapaRonda);
+
+      mapaRonda.setView([lat, lng], 16);
+      const btnSv = document.getElementById("btnStreetViewAtual");
+      if (btnSv) btnSv.href = urlStreetView(lat, lng);
+    }
 
     const statusBox = document.getElementById("statusBox");
     function mostrarStatus(tipo, msg) {
@@ -606,8 +741,17 @@
       statusBox.innerHTML = msg;
     }
 
-    function carregarPassagensESituacaoViaturas() {
-      const regioes = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+    async function carregarPassagensESituacaoViaturas() {
+      const { data: regsBanco } = await db
+        .from("regioes_operacionais")
+        .select("id, nome, tipo, viatura_ids")
+        .eq("ativo", true)
+        .order("nome", { ascending: true });
+
+      const regioes = (regsBanco && regsBanco.length)
+        ? regsBanco.map(r => ({ id: r.id, nome: r.nome, tipo: r.tipo, viaturaIds: r.viatura_ids || [] }))
+        : JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+
       const selReg = document.getElementById("regiaoPassagem");
       const anterior = selReg.value;
 
@@ -634,7 +778,23 @@
           `).join("")
         : `<div class="box-info">Nenhuma viatura encontrada.</div>`;
 
-      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+      const { data: passagensBanco } = await db
+        .from("passagens_servico")
+        .select("*")
+        .order("registrado_em", { ascending: false })
+        .limit(6);
+
+      const passagens = (passagensBanco && passagensBanco.length)
+        ? passagensBanco.map(p => ({
+            tipo: p.tipo,
+            chefeNome: p.chefe_nome,
+            regiaoNome: p.regiao_nome || "Geral",
+            resumoVtrs: p.resumo_vtrs || "Sem viaturas",
+            obs: p.observacoes || "",
+            registradoEm: p.registrado_em
+          }))
+        : JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+
       const ul = document.getElementById("listaPassagensRecentes");
       ul.innerHTML = passagens.slice(0, 6).map(p => `
         <li>
@@ -650,11 +810,12 @@
 
     document.getElementById("regiaoPassagem").addEventListener("change", carregarPassagensESituacaoViaturas);
 
-    document.getElementById("btnSalvarPassagem").addEventListener("click", () => {
+    document.getElementById("btnSalvarPassagem").addEventListener("click", async () => {
       const tipo = document.getElementById("tipoPassagem").value;
       const selReg = document.getElementById("regiaoPassagem");
+      const regiaoId = selReg.value || null;
       const regiaoNome = selReg.options[selReg.selectedIndex]?.text || "Geral";
-      const obs = document.getElementById("obsPassagem").value.trim();
+      const obs = document.getElementById("obsPassagem").value.trim() || null;
 
       const situacoes = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
         const pref = row.dataset.vtrPrefixo;
@@ -663,22 +824,39 @@
       });
 
       const chefeNome = estadoLocal?.comandante || _sessaoPlt?.nome || "Chefe de Equipe";
-      const registro = {
+      const resumoVtrs = situacoes.join(" | ") || "Sem viaturas";
+      const agoraIso = new Date().toISOString();
+
+      const { error } = await db.from("passagens_servico").insert([{
         tipo,
-        regiaoId: selReg.value || null,
-        regiaoNome,
-        chefeNome,
-        resumoVtrs: situacoes.join(" | ") || "Sem viaturas",
-        obs,
-        registradoEm: new Date().toISOString()
-      };
+        regiao_id: regiaoId,
+        regiao_nome: regiaoNome,
+        chefe_nome: chefeNome,
+        resumo_vtrs: resumoVtrs,
+        observacoes: obs,
+        registrado_em: agoraIso
+      }]);
 
       const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
-      passagens.unshift(registro);
+      passagens.unshift({
+        tipo,
+        regiaoId,
+        regiaoNome,
+        chefeNome,
+        resumoVtrs,
+        obs: obs || "",
+        registradoEm: agoraIso
+      });
       localStorage.setItem(KEY_PASSAGENS, JSON.stringify(passagens));
       document.getElementById("obsPassagem").value = "";
-      carregarPassagensESituacaoViaturas();
-      mostrarStatus("ok", `${tipo === "ASSUNCAO" ? "Assunção" : "Passagem"} de serviço registrada por <strong>${chefeNome}</strong>.`);
+
+      await carregarPassagensESituacaoViaturas();
+
+      if (error) {
+        mostrarStatus("err", `Salvo localmente, mas houve erro no Supabase: ${error.message}`);
+      } else {
+        mostrarStatus("ok", `${tipo === "ASSUNCAO" ? "Assunção" : "Passagem"} de serviço registrada por <strong>${chefeNome}</strong>.`);
+      }
     });
 
     function normalizarMembrosUnicoChefe(membros) {
@@ -874,12 +1052,178 @@
       else localStorage.removeItem(STORAGE_KEY);
     }
 
+    function atualizarBotaoBackend() {
+      const btn = document.getElementById("btnAlternarBackend");
+      if (!btn || !estadoLocal) return;
+      btn.textContent = estadoLocal.usarBackendJava
+        ? "Backend Java: ATIVO (Clique p/ Supabase)"
+        : "Backend Java: OFF (Só Supabase)";
+    }
+
+    function formatarHora(iso) {
+      if (!iso) return "Em aberto";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderVisitas() {
+      const ul = document.getElementById("listaVisitas");
+      const visitas = estadoLocal?.visitas || [];
+      if (!visitas.length) {
+        ul.innerHTML = "<li><span>Nenhum órgão registrado ainda.</span><span>—</span></li>";
+        return;
+      }
+      ul.innerHTML = visitas.map(v => `
+        <li>
+          <div>
+            <strong>${v.orgao_nome}</strong> <small style="color:#94a3b8">(${v.categoria})</small><br/>
+            <small style="color:#94a3b8">Entrada: ${formatarHora(v.entrada_em)} | Saída: ${formatarHora(v.saida_em)}</small>
+          </div>
+          <span>${v.saida_em ? "Concluída" : "No local"}</span>
+        </li>
+      `).join("");
+    }
+
     function atualizarTela() {
       const cAbr = document.getElementById("cardAbertura");
       const cAtv = document.getElementById("cardAtivo");
-      if (!estadoLocal) { cAbr.classList.remove("hidden"); cAtv.classList.add("hidden"); carregarDadosComandoCentral(); return; }
-      cAbr.classList.add("hidden"); cAtv.classList.remove("hidden");
+      if (!estadoLocal) {
+        cAbr.classList.remove("hidden");
+        cAtv.classList.add("hidden");
+        carregarDadosComandoCentral();
+        return;
+      }
+      cAbr.classList.add("hidden");
+      cAtv.classList.remove("hidden");
+      atualizarBotaoBackend();
+      renderVisitas();
+      inicializarMapaRonda();
     }
+
+    async function processarGpsDiretoSupabase(pos, agoraIso) {
+      const { latitude: lat, longitude: lng, speed } = pos.coords;
+
+      await db.from("posicoes_gps").insert([{
+        plantao_id: estadoLocal.plantaoId,
+        registrado_em: agoraIso,
+        localizacao: `POINT(${lng} ${lat})`,
+        velocidade_kmh: speed ? Number((speed * 3.6).toFixed(2)) : null
+      }]);
+
+      const { data: proximos, error } = await db.rpc("buscar_orgaos_proximos", {
+        p_lat: lat,
+        p_lng: lng,
+        p_margem_extra: 15
+      });
+
+      const alvo = (!error && proximos && proximos.length > 0) ? proximos[0] : null;
+      const dentroRaioEntrada = alvo && alvo.distancia_metros <= alvo.raio_metros;
+      const dentroRaioSaida = alvo && alvo.distancia_metros <= (alvo.raio_metros + 15);
+      let mudouVisitas = false;
+
+      if (estadoLocal.visitaAberta) {
+        const mesmaOrgao = alvo && alvo.id === estadoLocal.visitaAberta.orgao_id;
+        if (!mesmaOrgao || !dentroRaioSaida) {
+          const visitaId = estadoLocal.visitaAberta.id;
+          await db.from("visitas_orgaos").update({ saida_em: agoraIso, status_deteccao: "FECHADA" }).eq("id", visitaId);
+          const itemLista = estadoLocal.visitas.find(v => v.id === visitaId);
+          if (itemLista) itemLista.saida_em = agoraIso;
+          estadoLocal.visitaAberta = null;
+          mudouVisitas = true;
+        }
+      }
+
+      if (!estadoLocal.visitaAberta && dentroRaioEntrada) {
+        const { data: criada } = await db
+          .from("visitas_orgaos")
+          .insert([{ plantao_id: estadoLocal.plantaoId, orgao_id: alvo.id, entrada_em: agoraIso, status_deteccao: "ABERTA" }])
+          .select("id, entrada_em")
+          .single();
+
+        if (criada) {
+          const novaVisita = {
+            id: criada.id,
+            orgao_id: alvo.id,
+            orgao_nome: alvo.nome,
+            categoria: alvo.categoria,
+            entrada_em: criada.entrada_em,
+            saida_em: null
+          };
+          estadoLocal.visitaAberta = novaVisita;
+          estadoLocal.visitas.push(novaVisita);
+          mudouVisitas = true;
+        }
+      }
+
+      if (mudouVisitas) {
+        salvarEstadoLocal();
+        renderVisitas();
+        inicializarMapaRonda();
+      }
+
+      if (estadoLocal.visitaAberta) return `<strong>No perímetro:</strong> ${estadoLocal.visitaAberta.orgao_nome}`;
+      if (alvo) return `<strong>Próximo:</strong> ${alvo.nome} (${Math.round(alvo.distancia_metros)}m)`;
+      return "<strong>Em deslocamento</strong> (nenhum órgão próximo)";
+    }
+
+    async function capturarEProcessarGps() {
+      if (!estadoLocal || !navigator.geolocation) return;
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+          const agoraIso = new Date().toISOString();
+          const horaTexto = new Date(agoraIso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+          estadoLocal.ultimoSinal = { lat, lng, accuracy, hora: horaTexto };
+          salvarEstadoLocal();
+          atualizarAgenteNoMapa(lat, lng, accuracy, horaTexto);
+
+          if (accuracy && accuracy > 50) {
+            document.getElementById("telemetriaBox").innerHTML =
+              `<strong>Último sinal (${horaTexto}):</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy)}m) — <em>Baixa precisão</em>`;
+            return;
+          }
+
+          try {
+            const detalhePosto = await processarGpsDiretoSupabase(pos, agoraIso);
+            document.getElementById("telemetriaBox").innerHTML = `
+              <strong>Viatura:</strong> ${estadoLocal.prefixo} ${estadoLocal.placa ? `(${estadoLocal.placa})` : ""} • <strong>Guarnição:</strong> ${estadoLocal.guarnicao || ""}<br/>
+              <strong>Último sinal (${horaTexto}):</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy || 0)}m)<br/>
+              ${detalhePosto}
+            `;
+          } catch (err) {
+            document.getElementById("telemetriaBox").innerHTML = `<strong>Falha no GPS:</strong> ${err.message}`;
+          }
+        },
+        (err) => {
+          document.getElementById("telemetriaBox").innerHTML = `<strong>GPS indisponível:</strong> ${err.message}`;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+      );
+    }
+
+    function iniciarLoopGps() {
+      if (timerGps) clearInterval(timerGps);
+      if (!autoGpsAtivo) return;
+      timerGps = setInterval(capturarEProcessarGps, 15000);
+    }
+
+    document.getElementById("btnPingAgora").addEventListener("click", capturarEProcessarGps);
+
+    document.getElementById("btnToggleAuto").addEventListener("click", (e) => {
+      autoGpsAtivo = !autoGpsAtivo;
+      e.target.textContent = `Rastreio Auto: ${autoGpsAtivo ? "LIGADO" : "DESLIGADO"}`;
+      if (autoGpsAtivo) { iniciarLoopGps(); capturarEProcessarGps(); }
+      else if (timerGps) clearInterval(timerGps);
+    });
+
+    document.getElementById("btnAlternarBackend").addEventListener("click", () => {
+      if (!estadoLocal) return;
+      estadoLocal.usarBackendJava = !estadoLocal.usarBackendJava;
+      salvarEstadoLocal();
+      atualizarBotaoBackend();
+    });
 
     document.getElementById("btnIniciarPlantao").addEventListener("click", async () => {
       const vtrId = document.getElementById("selViatura").value;
@@ -919,19 +1263,41 @@
 
       if (error) { mostrarStatus("err", error.message); return; }
 
-      estadoLocal = { plantaoId: plantao.id, prefixo: viatura.prefixo, placa: viatura.placa || "", comandante: comandanteVtr, guarnicao: guarnicaoTexto, visitas: [] };
+      estadoLocal = {
+        plantaoId: plantao.id,
+        prefixo: viatura.prefixo,
+        placa: viatura.placa || "",
+        comandante: comandanteVtr,
+        guarnicao: guarnicaoTexto,
+        visitas: [],
+        visitaAberta: null,
+        ultimoSinal: null,
+        usarBackendJava: document.getElementById("usarBackendJava").checked
+      };
       salvarEstadoLocal();
       atualizarTela();
+      iniciarLoopGps();
+      capturarEProcessarGps();
       mostrarStatus("ok", `Plantão iniciado para <strong>${viatura.prefixo}</strong>.`);
     });
 
     document.getElementById("btnLimparLocal").addEventListener("click", () => {
-      estadoLocal = null; salvarEstadoLocal(); atualizarTela();
+      if (timerGps) clearInterval(timerGps);
+      estadoLocal = null;
+      salvarEstadoLocal();
+      atualizarTela();
     });
 
     const salvo = localStorage.getItem(STORAGE_KEY);
-    if (salvo) { estadoLocal = JSON.parse(salvo); atualizarTela(); carregarPassagensESituacaoViaturas(); }
-    else { carregarDadosComandoCentral(); }
+    if (salvo) {
+      estadoLocal = JSON.parse(salvo);
+      atualizarTela();
+      iniciarLoopGps();
+      capturarEProcessarGps();
+      carregarPassagensESituacaoViaturas();
+    } else {
+      carregarDadosComandoCentral();
+    }
   </script>
 </body>
 </html>
