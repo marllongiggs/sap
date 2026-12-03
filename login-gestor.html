@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Gestor — Comando Central GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 65%);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fca5a5;
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+    p.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    button.btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    button.btn:hover { background: var(--primary-hover); }
+
+    .links {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+
+    .links a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+
+    .status {
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">Acesso Exclusivo • Gestor</span>
+    <h1>Comando Central</h1>
+    <p class="sub">Autenticação administrativa para gestão de efetivo, viaturas, equipes e rondas</p>
+
+    <div class="status" id="statusBox"></div>
+
+    <form id="formGestor">
+      <div class="field">
+        <label for="usuarioGestor">Identificação / Matrícula do Gestor</label>
+        <input type="text" id="usuarioGestor" placeholder="Ex.: CMD-01 ou matrícula" required autocomplete="username" />
+      </div>
+
+      <div class="field">
+        <label for="senhaGestor">Senha do Comando Central</label>
+        <input type="password" id="senhaGestor" placeholder="Digite sua senha" required autocomplete="current-password" />
+      </div>
+
+      <button type="submit" class="btn">Entrar no Comando Central</button>
+    </form>
+
+    <div class="links">
+      <a href="./login-agente.html">Sou Agente / Operador</a>
+      <a href="./index.html">Central / Mapa</a>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const SESSAO_KEY = "ronda_gcm_sessao_v1";
+
+    // Senha padrão configurável (altere se desejar antes de publicar)
+    const SENHA_GESTOR_PADRAO = "ComandoGCM@2026";
+
+    const statusBox = document.getElementById("statusBox");
+    function mostrarStatus(tipo, msg) {
+      statusBox.className = `status show ${tipo}`;
+      statusBox.innerHTML = msg;
+    }
+
+    async function sha256Hex(texto) {
+      const buf = new TextEncoder().encode(texto);
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    document.getElementById("formGestor").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const usuario = document.getElementById("usuarioGestor").value.trim();
+      const senha = document.getElementById("senhaGestor").value;
+
+      if (!usuario || !senha) {
+        mostrarStatus("err", "Preencha a identificação e a senha do gestor.");
+        return;
+      }
+
+      if (senha !== SENHA_GESTOR_PADRAO) {
+        mostrarStatus("err", "Credenciais de gestor inválidas.");
+        return;
+      }
+
+      // Verifica se o usuário consta como agente ativo no banco (opcional para registro de nome/matrícula)
+      const { data: agente } = await db
+        .from("agentes")
+        .select("id, nome_guerra, nome_completo, matricula, graduacao")
+        .eq("matricula", usuario)
+        .eq("ativo", true)
+        .maybeSingle();
+
+      const sessao = {
+        perfil: "GESTOR",
+        identificador: usuario,
+        nome: agente ? `${agente.graduacao} ${agente.nome_guerra}` : `Gestor (${usuario})`,
+        matricula: agente?.matricula || usuario,
+        loginEm: new Date().toISOString()
+      };
+
+      localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
+      mostrarStatus("ok", "Acesso autorizado. Redirecionando para o Comando Central...");
+      setTimeout(() => {
+        window.location.href = "./comando-central.html";
+      }, 500);
+    });
+  </script>
+</body>
+</html>
