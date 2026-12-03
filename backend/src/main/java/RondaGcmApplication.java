@@ -1,15 +1,11 @@
-package com.gcm.ronda.config;
+package com.gcm.ronda;
 
-import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-@Configuration
-public class CorsConfig implements WebMvcConfigurer {
-  @Override
-  public void addCorsMappings(CorsRegistry registry) {
-    registry.addMapping("/api/**")
-        .allowedOrigins("*")
-        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS");
+@SpringBootApplication
+public class RondaGcmApplication {
+  public static void main(String[] args) {
+    SpringApplication.run(RondaGcmApplication.class, args);
   }
 }
