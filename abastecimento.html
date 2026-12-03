@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Registrar Abastecimento — GCM</title>
+  <title>Registro de Abastecimento — GCM</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -15,7 +15,8 @@
       --success: #16a34a;
       --success-hover: #15803d;
       --danger: #dc2626;
-      --warn: #d97706;
+      --wpp: #15803d;
+      --wpp-hover: #166534;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -23,73 +24,54 @@
     body {
       background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
       color: var(--text);
-      padding: 16px;
-      line-height: 1.45;
+      padding: 16px 16px 86px 16px;
+      line-height: 1.4;
     }
 
-    .container { max-width: 680px; margin: 0 auto; }
+    .container { max-width: 780px; margin: 0 auto; }
 
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    header h1 { font-size: 1.25rem; font-weight: 800; }
-    header p { color: var(--muted); font-size: 0.88rem; }
-
-    .nav-link {
-      color: #93c5fd;
-      text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 9px;
       background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 18px;
+      margin-bottom: 14px;
     }
+
+    header h1 { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
+    header p { color: var(--muted); font-size: 0.85rem; }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
-    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
     .field { margin-bottom: 12px; }
-
-    label {
-      display: block;
-      font-size: 0.86rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: #e2e8f0;
-    }
+    label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
 
     input, select {
       width: 100%;
-      padding: 11px;
+      padding: 10px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0f172a;
       color: var(--text);
-      font-size: 0.98rem;
+      font-size: 0.92rem;
     }
 
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    @media (max-width: 560px) { .row-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
 
     button.btn {
       width: 100%;
-      padding: 13px;
+      padding: 11px 12px;
       border: none;
       border-radius: 10px;
-      font-size: 0.98rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
@@ -98,182 +80,256 @@
 
     .btn-save { background: var(--success); }
     .btn-save:hover { background: var(--success-hover); }
+    .btn-wpp { background: var(--wpp); }
+    .btn-wpp:hover { background: var(--wpp-hover); }
 
-    .info-box {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 14px;
-    }
-
-    .info-box strong { color: var(--text); }
-
-    .list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
+    .list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
     .list li {
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 10px 12px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       display: flex;
       justify-content: space-between;
+      gap: 8px;
     }
 
-    .status {
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      margin-bottom: 14px;
-      display: none;
-    }
-
+    .status { padding: 12px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 14px; display: none; }
     .status.show { display: block; }
     .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
     .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
-    .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
+
+    footer.rodape-funcoes {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+    }
+
+    .rodape-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .rodape-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .rodape-link.ativo {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #93c5fd;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>Registro de Abastecimento</h1>
-        <p>Lançamento de combustível vinculado ao plantão ativo</p>
-      </div>
-      <a class="nav-link" href="./plantao.html">Voltar ao Plantão</a>
+      <h1>Registro de Abastecimento</h1>
+      <p>Controle de combustível e envio rápido para WhatsApp</p>
     </header>
 
     <div class="status" id="statusBox"></div>
 
     <section class="card">
-      <div class="info-box" id="infoPlantao">Verificando plantão ativo...</div>
-
-      <h2>Dados do Abastecimento</h2>
       <div class="row-3">
         <div class="field">
-          <label for="litrosAbast">Litros (L)</label>
-          <input type="number" step="0.01" id="litrosAbast" placeholder="Ex.: 32.50" />
+          <label for="abastViatura">Viatura</label>
+          <select id="abastViatura"><option value="">Carregando...</option></select>
         </div>
         <div class="field">
-          <label for="kmAbast">KM no abastecimento</label>
-          <input type="number" step="0.1" id="kmAbast" placeholder="Ex.: 45380.0" />
+          <label for="abastKm">KM Atual</label>
+          <input type="number" step="0.1" id="abastKm" placeholder="Ex.: 45320.0" />
         </div>
         <div class="field">
-          <label for="tipoCombAbast">Combustível</label>
-          <select id="tipoCombAbast">
-            <option value="gasolina">Gasolina</option>
-            <option value="etanol">Etanol</option>
-            <option value="diesel">Diesel</option>
-            <option value="flex">Flex</option>
+          <label for="abastCombustivel">Situação de Combustível</label>
+          <select id="abastCombustivel">
+            <option value="Reserva">Reserva</option>
+            <option value="1/4">1/4</option>
+            <option value="Meio" selected>Meio</option>
+            <option value="3/4">3/4</option>
+            <option value="Cheio">Cheio</option>
           </select>
         </div>
       </div>
 
-      <button type="button" class="btn btn-save" id="btnSalvarAbast">
-        Salvar Abastecimento
-      </button>
+      <div class="row-2">
+        <div class="field">
+          <label for="abastLitros">Litros Abastecidos (opcional)</label>
+          <input type="number" step="0.1" id="abastLitros" placeholder="Ex.: 42.5" />
+        </div>
+        <div class="field">
+          <label for="abastObs">Posto / Observação</label>
+          <input type="text" id="abastObs" placeholder="Ex.: Posto conveniado / bomba 2" />
+        </div>
+      </div>
 
-      <h2 style="margin-top: 18px;">Abastecimentos deste Plantão</h2>
-      <ul class="list" id="listaAbast">
-        <li><span>Carregando...</span><span>—</span></li>
-      </ul>
+      <div class="row-2">
+        <button type="button" class="btn btn-save" id="btnRegistrarAbastecimento">Registrar Abastecimento</button>
+        <button type="button" class="btn btn-wpp" id="btnCopiarAbastecimentoWpp">Copiar Abastecimento p/ WhatsApp</button>
+      </div>
+
+      <ul class="list" id="listaAbastecimentosRecentes"></ul>
     </section>
   </div>
 
+  <footer class="rodape-funcoes">
+    <div class="rodape-inner">
+      <a class="rodape-link" href="./plantao.html">Composição da VTR</a>
+      <a class="rodape-link" href="./passagem-servico.html">Assunção / Passagem</a>
+      <a class="rodape-link ativo" href="./abastecimento.html">Abastecimento</a>
+    </div>
+  </footer>
+
   <script>
+    const _sessao = JSON.parse(localStorage.getItem("ronda_gcm_sessao_v1") || "null");
+    if (!_sessao || !["AGENTE", "GESTOR"].includes(_sessao.perfil)) {
+      window.location.href = "./login-agente.html";
+    }
+
     const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const STORAGE_KEY = "ronda_gcm_sap_plantao_v1";
 
-    const statusBox = document.getElementById("statusBox");
+    const STORAGE_PLANTAO = "ronda_gcm_sap_plantao_v1";
+    const KEY_ABASTECIMENTOS = "ronda_gcm_abastecimentos_v1";
+
+    let viaturasDisponiveis = [];
+    let ultimoAbastecimentoRegistrado = null;
+
     function mostrarStatus(tipo, msg) {
-      statusBox.className = `status show ${tipo}`;
-      statusBox.innerHTML = msg;
+      const box = document.getElementById("statusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
     }
 
-    const salvo = localStorage.getItem(STORAGE_KEY);
-    const plantao = salvo ? JSON.parse(salvo) : null;
-
-    if (!plantao || !plantao.plantaoId) {
-      document.getElementById("infoPlantao").innerHTML =
-        `<strong>Nenhum plantão ativo encontrado.</strong> Abra o plantão na tela de <a href="./plantao.html" style="color:#93c5fd">Controle de Plantão</a> primeiro.`;
-      document.getElementById("btnSalvarAbast").disabled = true;
-    } else {
-      document.getElementById("infoPlantao").innerHTML =
-        `<strong>Viatura:</strong> ${plantao.prefixo} (${plantao.tipo}) • <strong>Guarnição:</strong> ${plantao.guarnicao} • <strong>KM Inicial:</strong> ${plantao.kmInicial} km`;
-      carregarAbastecimentos();
+    async function copiarTextoWhatsapp(texto, rotuloSucesso) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(texto);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = texto;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        mostrarStatus("ok", `${rotuloSucesso} copiado para a área de transferência (WhatsApp).`);
+      } catch (err) {
+        mostrarStatus("err", `Não foi possível copiar: ${err.message}`);
+      }
     }
 
-    async function carregarAbastecimentos() {
-      const ul = document.getElementById("listaAbast");
-      const { data, error } = await db
-        .from("abastecimentos")
-        .select("*")
-        .eq("plantao_id", plantao.plantaoId)
-        .order("registrado_em", { ascending: false });
+    function montarTextoAbastecimentoWhatsapp(dadosBase = null) {
+      const vtrId = dadosBase?.vtrId || document.getElementById("abastViatura").value;
+      const vtr = viaturasDisponiveis.find(v => v.id === vtrId);
+      const prefixo = dadosBase?.prefixo || vtr?.prefixo || "VTR";
+      const km = dadosBase?.km ?? document.getElementById("abastKm").value.trim();
+      const comb = dadosBase?.combustivel || document.getElementById("abastCombustivel").value;
+      const litros = dadosBase?.litros ?? document.getElementById("abastLitros").value.trim();
+      const obs = dadosBase?.obs ?? document.getElementById("abastObs").value.trim();
 
-      if (error) {
-        ul.innerHTML = `<li><span>Erro ao carregar: ${error.message}</span><span>—</span></li>`;
-        return;
-      }
+      const linhas = [
+        "⛽ *ABASTECIMENTO DE VIATURA — GCM*",
+        `📅 *Data/Hora:* ${new Date().toLocaleString("pt-BR")}`,
+        `🚘 *Viatura (Nº/Prefixo):* ${prefixo}${vtr?.placa ? ` • Placa ${vtr.placa}` : ""}`,
+        `🛣️ *KM:* ${km || "—"}`,
+        `⛽ *Situação de Combustível:* ${comb}`
+      ];
 
-      if (!data || !data.length) {
-        ul.innerHTML = `<li><span>Nenhum abastecimento registrado ainda.</span><span>—</span></li>`;
-        return;
-      }
+      if (litros) linhas.push(`🛢️ *Litros:* ${litros} L`);
+      if (obs) linhas.push(`📝 *Obs.:* ${obs}`);
+      return linhas.join("\n");
+    }
 
-      ul.innerHTML = data.map(a => `
+    document.getElementById("btnCopiarAbastecimentoWpp").addEventListener("click", () => {
+      copiarTextoWhatsapp(montarTextoAbastecimentoWhatsapp(ultimoAbastecimentoRegistrado), "Registro de abastecimento");
+    });
+
+    function renderAbastecimentosRecentes() {
+      const lista = JSON.parse(localStorage.getItem(KEY_ABASTECIMENTOS) || "[]");
+      const ul = document.getElementById("listaAbastecimentosRecentes");
+      ul.innerHTML = lista.slice(0, 6).map(a => `
         <li>
           <div>
-            <strong>${Number(a.litros).toFixed(2)} L</strong> (${a.tipo_combustivel})<br/>
-            <small style="color:#94a3b8">KM: ${a.km_abastecimento} km</small>
+            <strong>VTR ${a.prefixo}</strong> — Combustível: <strong>${a.combustivel}</strong> • KM: ${a.km || "—"}
+            ${a.litros ? ` • ${a.litros}L` : ""}
+            ${a.obs ? `<br/><small style="color:var(--muted)">${a.obs}</small>` : ""}
           </div>
-          <span>${new Date(a.registrado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+          <small style="color:var(--muted)">${new Date(a.registradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
         </li>
-      `).join("");
+      `).join("") || "<li><span>Nenhum abastecimento registrado ainda.</span><span>—</span></li>";
     }
 
-    document.getElementById("btnSalvarAbast").addEventListener("click", async () => {
-      if (!plantao) return;
-      const litros = parseFloat(document.getElementById("litrosAbast").value);
-      const kmAbast = parseFloat(document.getElementById("kmAbast").value);
-      const tipoComb = document.getElementById("tipoCombAbast").value;
+    document.getElementById("btnRegistrarAbastecimento").addEventListener("click", () => {
+      const vtrId = document.getElementById("abastViatura").value;
+      const vtr = viaturasDisponiveis.find(v => v.id === vtrId);
+      const prefixo = vtr?.prefixo || "VTR";
+      const km = document.getElementById("abastKm").value.trim();
+      const combustivel = document.getElementById("abastCombustivel").value;
+      const litros = document.getElementById("abastLitros").value.trim();
+      const obs = document.getElementById("abastObs").value.trim();
 
-      if (Number.isNaN(litros) || litros <= 0 || Number.isNaN(kmAbast)) {
-        mostrarStatus("err", "Informe uma quantidade de litros válida e o KM do abastecimento.");
-        return;
-      }
+      const registro = {
+        vtrId,
+        prefixo,
+        km,
+        combustivel,
+        litros,
+        obs,
+        registradoEm: new Date().toISOString()
+      };
+      ultimoAbastecimentoRegistrado = registro;
 
-      const { error } = await db
-        .from("abastecimentos")
-        .insert([{
-          plantao_id: plantao.plantaoId,
-          litros,
-          km_abastecimento: kmAbast,
-          tipo_combustivel: tipoComb
-        }]);
+      const lista = JSON.parse(localStorage.getItem(KEY_ABASTECIMENTOS) || "[]");
+      lista.unshift(registro);
+      localStorage.setItem(KEY_ABASTECIMENTOS, JSON.stringify(lista));
 
-      if (error) {
-        mostrarStatus("err", `Erro ao salvar: ${error.message}`);
-        return;
-      }
-
-      document.getElementById("litrosAbast").value = "";
-      document.getElementById("kmAbast").value = "";
-      mostrarStatus("ok", `Abastecimento de <strong>${litros.toFixed(2)} L</strong> (${tipoComb}) salvo com sucesso.`);
-      carregarAbastecimentos();
+      document.getElementById("abastLitros").value = "";
+      document.getElementById("abastObs").value = "";
+      renderAbastecimentosRecentes();
+      copiarTextoWhatsapp(montarTextoAbastecimentoWhatsapp(registro), "Abastecimento registrado");
     });
+
+    async function iniciar() {
+      const { data: viaturas } = await db.from("viaturas").select("id, prefixo, placa, tipo").order("prefixo", { ascending: true });
+      viaturasDisponiveis = viaturas || [];
+      const estadoPlt = JSON.parse(localStorage.getItem(STORAGE_PLANTAO) || "null");
+      const atual = estadoPlt?.prefixo
+        ? viaturasDisponiveis.find(v => v.prefixo === estadoPlt.prefixo)?.id
+        : "";
+
+      const sel = document.getElementById("abastViatura");
+      sel.innerHTML = viaturasDisponiveis.length
+        ? viaturasDisponiveis.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` • ${v.placa}` : ""}</option>`).join("")
+        : `<option value="">Nenhuma viatura</option>`;
+
+      if (atual && viaturasDisponiveis.some(v => v.id === atual)) sel.value = atual;
+      renderAbastecimentosRecentes();
+    }
+
+    iniciar();
   </script>
 </body>
 </html>
