@@ -30,7 +30,7 @@
       background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
       color: var(--text);
       padding: 16px;
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     .container { max-width: 780px; margin: 0 auto; }
@@ -205,47 +205,54 @@
       font-size: 0.92rem;
     }
 
-    .box-info {
+    /* Quadro de integrantes bem compacto */
+    .box-info-compacto {
       background: #0f172a;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.86rem;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
-    .box-info strong { color: var(--text); }
+    .box-info-compacto strong { color: var(--text); }
 
-    .equipe-lista-organizada {
-      list-style: none;
-      margin-top: 8px;
+    .resumo-topo-eq {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .equipe-lista-organizada li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
       flex-wrap: wrap;
-      background: rgba(22, 32, 51, 0.85);
-      border: 1px solid rgba(40, 54, 82, 0.85);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 0.84rem;
+      gap: 6px 12px;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(40, 54, 82, 0.7);
+    }
+
+    .equipe-chips-compactos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 78px;
+      overflow-y: auto;
+    }
+
+    .chip-membro {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(22, 32, 51, 0.95);
+      border: 1px solid rgba(40, 54, 82, 0.9);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-size: 0.74rem;
       color: #e2e8f0;
     }
 
-    .tag-funcao {
-      font-size: 0.72rem;
+    .tag-funcao-mini {
+      font-size: 0.64rem;
       font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
+      padding: 1px 5px;
+      border-radius: 4px;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
     }
 
     .tag-chefe { background: rgba(220, 38, 38, 0.22); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
@@ -457,7 +464,7 @@
         </div>
       </div>
 
-      <div class="box-info" id="detalheSelecao">Selecione viatura e equipe cadastradas.</div>
+      <div class="box-info-compacto" id="detalheSelecao">Selecione viatura e equipe cadastradas.</div>
 
       <div class="row-2">
         <div class="field">
@@ -1126,7 +1133,7 @@
               <input type="number" step="0.1" class="inp-km-final" placeholder="KM Final" />
             </div>
           `).join("")
-        : `<div class="box-info">Nenhuma viatura encontrada.</div>`;
+        : `<div class="box-info-compacto">Nenhuma viatura encontrada.</div>`;
 
       const { data: passagensBanco } = await db
         .from("passagens_servico")
@@ -1390,20 +1397,21 @@
 
       atualizarOpcoesSemDuplicidade(membros, inicializarPadrao);
 
-      const listaHtml = membros.length
-        ? `<ul class="equipe-lista-organizada">${membros.map(m => {
+      const chipsHtml = membros.length
+        ? `<div class="equipe-chips-compactos">${membros.map(m => {
             const ag = m.agentes;
             const isPerm = (m.funcaoNormalizada || "").toLowerCase().includes("perman");
             const cls = m.isChefe ? "tag-chefe" : (isPerm ? "tag-permanencia" : "tag-padrao");
-            return `<li><span><strong>${ag.graduacao} ${ag.nome_guerra}</strong> ${ag.matricula ? `(Mat. ${ag.matricula})` : ""}</span><span class="tag-funcao ${cls}">${m.funcaoNormalizada}</span></li>`;
-          }).join("")}</ul>`
-        : `<div style="margin-top:6px;">Sem agentes vinculados</div>`;
+            return `<span class="chip-membro"><strong>${ag.graduacao} ${ag.nome_guerra}</strong> <span class="tag-funcao-mini ${cls}">${m.funcaoNormalizada}</span></span>`;
+          }).join("")}</div>`
+        : `<div>Sem agentes vinculados</div>`;
 
       box.innerHTML = `
-        <div><strong>Viatura:</strong> ${vtr ? `${vtr.prefixo} • Placa: ${vtr.placa || "—"}` : "Não selecionada"}</div>
-        <div style="margin-top:4px;"><strong>Equipe:</strong> ${eq ? eq.nome : "Não selecionada"}</div>
-        <div style="margin-top:6px;"><strong>Integrantes e Funções:</strong></div>
-        ${listaHtml}
+        <div class="resumo-topo-eq">
+          <span><strong>VTR:</strong> ${vtr ? `${vtr.prefixo} (${vtr.placa || "s/placa"})` : "—"}</span>
+          <span><strong>Equipe:</strong> ${eq ? eq.nome : "—"}</span>
+        </div>
+        ${chipsHtml}
       `;
       sincronizarSeletorAbastecimento();
       atualizarPreviewComposicaoWhatsapp(autoCopiar);
