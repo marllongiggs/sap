@@ -29,7 +29,7 @@
     body {
       background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
       color: var(--text);
-      padding: 16px;
+      padding: 16px 16px 86px 16px;
       line-height: 1.4;
     }
 
@@ -155,26 +155,6 @@
       background: #0f172a;
     }
 
-    .atalhos-barra {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-
-    .btn-atalho {
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: #e2e8f0;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-atalho:hover { border-color: #60a5fa; color: #fff; }
-
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -257,21 +237,6 @@
     .tag-chefe { background: rgba(220, 38, 38, 0.22); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
     .tag-permanencia { background: rgba(217, 119, 6, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
     .tag-padrao { background: rgba(37, 99, 235, 0.18); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.35); }
-
-    .vtr-situacao-row {
-      display: grid;
-      grid-template-columns: 1fr 145px 125px 115px;
-      gap: 8px;
-      align-items: center;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      font-size: 0.84rem;
-    }
-
-    @media (max-width: 720px) { .vtr-situacao-row { grid-template-columns: 1fr; } }
 
     .patrulheiro-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 
@@ -410,6 +375,49 @@
     .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
     .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
     .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
+
+    footer.rodape-funcoes {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+    }
+
+    .rodape-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .rodape-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .rodape-link.ativo {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #93c5fd;
+    }
+
+    .rodape-link:hover { border-color: #60a5fa; }
   </style>
 </head>
 <body>
@@ -418,7 +426,7 @@
       <div class="header-left">
         <span class="badge-op">Operacional • Plantão e Ronda</span>
         <h1 id="boasVindasAgente">Bem-vindo ao Plantão Operacional</h1>
-        <p id="subtituloPlantao">Controle de viatura, equipe em serviço e rastreamento de ronda</p>
+        <p id="subtituloPlantao">Controle de viatura, equipe e ronda</p>
       </div>
 
       <div class="user-corner" id="userCornerAgente">
@@ -439,12 +447,6 @@
         <a class="nav-link hidden" id="linkComandoCentral" href="./comando-central.html">Comando Central</a>
       </div>
     </header>
-
-    <div class="atalhos-barra" id="atalhosPrePlantao">
-      <button type="button" class="btn-atalho" onclick="irParaSecao('cardAbertura')">1. Composição da VTR</button>
-      <button type="button" class="btn-atalho" onclick="abrirSecaoRetratil('detPassagemServico', 'cardPassagemServico')">2. Assunção / Passagem</button>
-      <button type="button" class="btn-atalho" onclick="abrirSecaoRetratil('detAbastecimento', 'cardAbastecimento')">3. Abastecimento</button>
-    </div>
 
     <div class="status" id="statusBox"></div>
 
@@ -533,94 +535,6 @@
       </details>
     </section>
 
-    <!-- 2. ASSUNÇÃO / PASSAGEM DE SERVIÇO DO CHEFE DE EQUIPE (RETRÁTIL) -->
-    <section class="card" id="cardPassagemServico">
-      <details class="retratil" id="detPassagemServico" style="margin-top:0; background:transparent; border:none; padding:0;">
-        <summary><h2 style="display:inline;">▸ Assunção / Passagem de Serviço (Chefe de Equipe)</h2></summary>
-
-        <div style="margin-top: 12px;">
-          <div class="row-2">
-            <div class="field">
-              <label for="tipoPassagem">Tipo de Registro</label>
-              <select id="tipoPassagem">
-                <option value="ASSUNCAO">Assunção de Serviço</option>
-                <option value="PASSAGEM">Passagem de Serviço</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="regiaoPassagem">Região / Especializada</label>
-              <select id="regiaoPassagem"></select>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Situação, Combustível e KM Final das Viaturas</label>
-            <div id="listaSituacaoViaturasRegiao"></div>
-          </div>
-
-          <div class="field">
-            <label for="obsPassagem">Observações da Assunção / Passagem</label>
-            <textarea id="obsPassagem" rows="2" placeholder="Alterações, materiais, baixas ou pendências da região..."></textarea>
-          </div>
-
-          <div class="row-2">
-            <button type="button" class="btn btn-save" id="btnSalvarPassagem">Registrar Assunção / Passagem</button>
-            <button type="button" class="btn btn-wpp" id="btnCopiarPassagemWpp">Copiar Assunção / Passagem p/ WhatsApp</button>
-          </div>
-
-          <ul class="list" id="listaPassagensRecentes"></ul>
-        </div>
-      </details>
-    </section>
-
-    <!-- 3. REGISTRO DE ABASTECIMENTO (RETRÁTIL) -->
-    <section class="card" id="cardAbastecimento">
-      <details class="retratil" id="detAbastecimento" style="margin-top:0; background:transparent; border:none; padding:0;">
-        <summary><h2 style="display:inline;">▸ Registro de Abastecimento</h2></summary>
-
-        <div style="margin-top: 12px;">
-          <div class="row-3">
-            <div class="field">
-              <label for="abastViatura">Viatura</label>
-              <select id="abastViatura"></select>
-            </div>
-            <div class="field">
-              <label for="abastKm">KM Atual</label>
-              <input type="number" step="0.1" id="abastKm" placeholder="Ex.: 45320.0" />
-            </div>
-            <div class="field">
-              <label for="abastCombustivel">Situação de Combustível</label>
-              <select id="abastCombustivel">
-                <option value="Reserva">Reserva</option>
-                <option value="1/4">1/4</option>
-                <option value="Meio">Meio</option>
-                <option value="3/4">3/4</option>
-                <option value="Cheio" selected>Cheio</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="row-2">
-            <div class="field">
-              <label for="abastLitros">Litros Abastecidos (opcional)</label>
-              <input type="number" step="0.1" id="abastLitros" placeholder="Ex.: 42.5" />
-            </div>
-            <div class="field">
-              <label for="abastObs">Posto / Observação</label>
-              <input type="text" id="abastObs" placeholder="Ex.: Posto conveniado / bomba 2" />
-            </div>
-          </div>
-
-          <div class="row-2">
-            <button type="button" class="btn btn-save" id="btnRegistrarAbastecimento">Registrar Abastecimento</button>
-            <button type="button" class="btn btn-wpp" id="btnCopiarAbastecimentoWpp">Copiar Abastecimento p/ WhatsApp</button>
-          </div>
-
-          <ul class="list" id="listaAbastecimentosRecentes"></ul>
-        </div>
-      </details>
-    </section>
-
     <!-- 2. PLANTÃO EM ANDAMENTO -->
     <section class="card hidden" id="cardAtivo">
       <h2>2. Patrulhamento em Andamento <span class="badge-ativo">ATIVO</span></h2>
@@ -635,8 +549,8 @@
       </div>
 
       <div class="row-2" style="margin-top: 8px;">
-        <a class="btn btn-save" href="./abastecimento.html" target="_blank" rel="noopener">Abastecimento (Nova Aba)</a>
-        <a class="btn btn-stop" href="./encerramento.html" target="_blank" rel="noopener">Encerrar Plantão (Nova Aba)</a>
+        <a class="btn btn-save" href="./abastecimento.html">Abastecimento</a>
+        <a class="btn btn-stop" href="./encerramento.html" target="_blank" rel="noopener">Encerrar Plantão</a>
       </div>
 
       <div class="row-2" style="margin-top: 8px;">
@@ -652,6 +566,14 @@
       </details>
     </section>
   </div>
+
+  <footer class="rodape-funcoes">
+    <div class="rodape-inner">
+      <a class="rodape-link ativo" href="./plantao.html">Composição da VTR</a>
+      <a class="rodape-link" href="./passagem-servico.html">Assunção / Passagem</a>
+      <a class="rodape-link" href="./abastecimento.html">Abastecimento</a>
+    </div>
+  </footer>
 
   <script>
     const _sessaoPlt = JSON.parse(localStorage.getItem("ronda_gcm_sessao_v1") || "null");
@@ -675,17 +597,6 @@
       const ult = partes[partes.length - 1] || "AG";
       document.getElementById("siglaAgente").textContent = ult.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "AG";
     }
-
-    window.irParaSecao = function(id) {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    window.abrirSecaoRetratil = function(detailsId, sectionId) {
-      const det = document.getElementById(detailsId);
-      if (det) det.open = true;
-      irParaSecao(sectionId);
-    };
 
     async function carregarPerfilAgente() {
       const box = document.getElementById("dadosPerfilAgente");
@@ -740,9 +651,6 @@
     carregarPerfilAgente();
 
     const STORAGE_KEY = "ronda_gcm_sap_plantao_v1";
-    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
-    const KEY_PASSAGENS = "ronda_gcm_passagens_servico_v1";
-    const KEY_ABASTECIMENTOS = "ronda_gcm_abastecimentos_v1";
 
     let estadoLocal = null;
     let timerGps = null;
@@ -751,8 +659,6 @@
     let viaturasDisponiveis = [];
     let equipesDisponiveis = [];
     let membrosPorEquipe = new Map();
-    let ultimaPassagemRegistrada = null;
-    let ultimoAbastecimentoRegistrado = null;
 
     const CORES_CATEGORIA = {
       unidades_de_ensino: "#3b82f6",
@@ -965,261 +871,6 @@
       copiarTextoWhatsapp(montarTextoComposicaoWhatsapp(), "Composição da viatura");
     });
 
-    function montarTextoPassagemWhatsapp(dadosBase = null) {
-      const tipo = dadosBase?.tipo || document.getElementById("tipoPassagem").value;
-      const selReg = document.getElementById("regiaoPassagem");
-      const regiaoNome = dadosBase?.regiaoNome || selReg.options[selReg.selectedIndex]?.text || "Geral";
-      const chefeNome = dadosBase?.chefeNome || estadoLocal?.comandante || _sessaoPlt?.nome || "Chefe de Equipe";
-      const obs = dadosBase?.obs !== undefined ? dadosBase.obs : document.getElementById("obsPassagem").value.trim();
-
-      let linhasVtr = [];
-      if (dadosBase?.resumoVtrs) {
-        linhasVtr = dadosBase.resumoVtrs.split(" | ").map(item => `  • ${item}`);
-      } else {
-        linhasVtr = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
-          const pref = row.dataset.vtrPrefixo;
-          const sit = row.querySelector(".sel-sit-vtr").value;
-          const comb = row.querySelector(".sel-comb-vtr").value;
-          const kmFin = row.querySelector(".inp-km-final").value.trim();
-          return `  • ${pref}: ${sit} | Comb.: ${comb} | KM Final: ${kmFin || "—"}`;
-        });
-      }
-
-      const titulo = tipo === "ASSUNCAO" ? "📋 *ASSUNÇÃO DE SERVIÇO — GCM*" : "🔄 *PASSAGEM DE SERVIÇO — GCM*";
-      const linhas = [
-        titulo,
-        `📅 *Data/Hora:* ${new Date().toLocaleString("pt-BR")}`,
-        `📍 *Região / Especializada:* ${regiaoNome}`,
-        `👮‍♂️ *Chefe de Equipe:* ${chefeNome}`,
-        `🚘 *Viaturas (Situação / Combustível / KM Final):*`,
-        ...(linhasVtr.length ? linhasVtr : ["  • Nenhuma viatura listada"])
-      ];
-
-      if (obs) linhas.push(`📝 *Observações:* ${obs}`);
-      return linhas.join("\n");
-    }
-
-    document.getElementById("btnCopiarPassagemWpp").addEventListener("click", () => {
-      copiarTextoWhatsapp(montarTextoPassagemWhatsapp(ultimaPassagemRegistrada), "Assunção/Passagem de serviço");
-    });
-
-    function montarTextoAbastecimentoWhatsapp(dadosBase = null) {
-      const vtrId = dadosBase?.vtrId || document.getElementById("abastViatura").value;
-      const vtr = viaturasDisponiveis.find(v => v.id === vtrId);
-      const prefixo = dadosBase?.prefixo || vtr?.prefixo || "VTR";
-      const km = dadosBase?.km ?? document.getElementById("abastKm").value.trim();
-      const comb = dadosBase?.combustivel || document.getElementById("abastCombustivel").value;
-      const litros = dadosBase?.litros ?? document.getElementById("abastLitros").value.trim();
-      const obs = dadosBase?.obs ?? document.getElementById("abastObs").value.trim();
-
-      const linhas = [
-        "⛽ *ABASTECIMENTO DE VIATURA — GCM*",
-        `📅 *Data/Hora:* ${new Date().toLocaleString("pt-BR")}`,
-        `🚘 *Viatura (Nº/Prefixo):* ${prefixo}${vtr?.placa ? ` • Placa ${vtr.placa}` : ""}`,
-        `🛣️ *KM:* ${km || "—"}`,
-        `⛽ *Situação de Combustível:* ${comb}`
-      ];
-
-      if (litros) linhas.push(`🛢️ *Litros:* ${litros} L`);
-      if (obs) linhas.push(`📝 *Obs.:* ${obs}`);
-      return linhas.join("\n");
-    }
-
-    document.getElementById("btnCopiarAbastecimentoWpp").addEventListener("click", () => {
-      copiarTextoWhatsapp(montarTextoAbastecimentoWhatsapp(ultimoAbastecimentoRegistrado), "Registro de abastecimento");
-    });
-
-    function sincronizarSeletorAbastecimento() {
-      const selAbast = document.getElementById("abastViatura");
-      if (!selAbast) return;
-      const atual = estadoLocal?.prefixo
-        ? viaturasDisponiveis.find(v => v.prefixo === estadoLocal.prefixo)?.id
-        : document.getElementById("selViatura").value;
-
-      selAbast.innerHTML = viaturasDisponiveis.length
-        ? viaturasDisponiveis.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` • ${v.placa}` : ""}</option>`).join("")
-        : `<option value="">Nenhuma viatura</option>`;
-
-      if (atual && viaturasDisponiveis.some(v => v.id === atual)) selAbast.value = atual;
-    }
-
-    function renderAbastecimentosRecentes() {
-      const lista = JSON.parse(localStorage.getItem(KEY_ABASTECIMENTOS) || "[]");
-      const ul = document.getElementById("listaAbastecimentosRecentes");
-      if (!ul) return;
-      ul.innerHTML = lista.slice(0, 6).map(a => `
-        <li>
-          <div>
-            <strong>VTR ${a.prefixo}</strong> — Combustível: <strong>${a.combustivel}</strong> • KM: ${a.km || "—"}
-            ${a.litros ? ` • ${a.litros}L` : ""}
-            ${a.obs ? `<br/><small style="color:var(--muted)">${a.obs}</small>` : ""}
-          </div>
-          <small style="color:var(--muted)">${new Date(a.registradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
-        </li>
-      `).join("") || "<li><span>Nenhum abastecimento registrado ainda.</span><span>—</span></li>";
-    }
-
-    document.getElementById("btnRegistrarAbastecimento").addEventListener("click", () => {
-      const vtrId = document.getElementById("abastViatura").value;
-      const vtr = viaturasDisponiveis.find(v => v.id === vtrId);
-      const prefixo = vtr?.prefixo || "VTR";
-      const km = document.getElementById("abastKm").value.trim();
-      const combustivel = document.getElementById("abastCombustivel").value;
-      const litros = document.getElementById("abastLitros").value.trim();
-      const obs = document.getElementById("abastObs").value.trim();
-
-      const registro = {
-        vtrId,
-        prefixo,
-        km,
-        combustivel,
-        litros,
-        obs,
-        registradoEm: new Date().toISOString()
-      };
-      ultimoAbastecimentoRegistrado = registro;
-
-      const lista = JSON.parse(localStorage.getItem(KEY_ABASTECIMENTOS) || "[]");
-      lista.unshift(registro);
-      localStorage.setItem(KEY_ABASTECIMENTOS, JSON.stringify(lista));
-
-      document.getElementById("abastLitros").value = "";
-      document.getElementById("abastObs").value = "";
-      renderAbastecimentosRecentes();
-      copiarTextoWhatsapp(montarTextoAbastecimentoWhatsapp(registro), "Abastecimento registrado");
-    });
-
-    async function carregarPassagensESituacaoViaturas() {
-      const { data: regsBanco } = await db
-        .from("regioes_operacionais")
-        .select("id, nome, tipo, viatura_ids")
-        .eq("ativo", true)
-        .order("nome", { ascending: true });
-
-      const regioes = (regsBanco && regsBanco.length)
-        ? regsBanco.map(r => ({ id: r.id, nome: r.nome, tipo: r.tipo, viaturaIds: r.viatura_ids || [] }))
-        : JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
-
-      const selReg = document.getElementById("regiaoPassagem");
-      const anterior = selReg.value;
-
-      selReg.innerHTML = `<option value="">Todas as Viaturas Cadastradas</option>` +
-        regioes.map(r => `<option value="${r.id}">${r.nome} (${r.tipo})</option>`).join("");
-      if (anterior && regioes.some(r => r.id === anterior)) selReg.value = anterior;
-
-      const regAtual = regioes.find(r => r.id === selReg.value);
-      const vtrsAlvo = (regAtual && Array.isArray(regAtual.viaturaIds) && regAtual.viaturaIds.length)
-        ? viaturasDisponiveis.filter(v => regAtual.viaturaIds.includes(v.id))
-        : viaturasDisponiveis;
-
-      const boxVtrs = document.getElementById("listaSituacaoViaturasRegiao");
-      boxVtrs.innerHTML = vtrsAlvo.length
-        ? vtrsAlvo.map(v => `
-            <div class="vtr-situacao-row" data-vtr-id="${v.id}" data-vtr-prefixo="${v.prefixo}">
-              <div><strong>${v.prefixo}</strong> ${v.placa ? `• ${v.placa}` : ""} <small style="color:var(--muted)">(${v.tipo})</small></div>
-              <select class="sel-sit-vtr">
-                <option value="OPERACIONAL">Operacional</option>
-                <option value="BAIXADA">Baixada / Manutenção</option>
-                <option value="RESERVA">Reserva</option>
-              </select>
-              <select class="sel-comb-vtr">
-                <option value="Reserva">Reserva</option>
-                <option value="1/4">1/4</option>
-                <option value="Meio" selected>Meio</option>
-                <option value="3/4">3/4</option>
-                <option value="Cheio">Cheio</option>
-              </select>
-              <input type="number" step="0.1" class="inp-km-final" placeholder="KM Final" />
-            </div>
-          `).join("")
-        : `<div class="box-info-compacto">Nenhuma viatura encontrada.</div>`;
-
-      const { data: passagensBanco } = await db
-        .from("passagens_servico")
-        .select("*")
-        .order("registrado_em", { ascending: false })
-        .limit(6);
-
-      const passagens = (passagensBanco && passagensBanco.length)
-        ? passagensBanco.map(p => ({
-            tipo: p.tipo,
-            chefeNome: p.chefe_nome,
-            regiaoNome: p.regiao_nome || "Geral",
-            resumoVtrs: p.resumo_vtrs || "Sem viaturas",
-            obs: p.observacoes || "",
-            registradoEm: p.registrado_em
-          }))
-        : JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
-
-      const ul = document.getElementById("listaPassagensRecentes");
-      ul.innerHTML = passagens.slice(0, 6).map(p => `
-        <li>
-          <div>
-            <strong>${p.tipo === "ASSUNCAO" ? "Assunção de Serviço" : "Passagem de Serviço"}</strong> — ${p.chefeNome}<br/>
-            <small style="color:var(--muted)">Região: ${p.regiaoNome} • VTRs: ${p.resumoVtrs}</small>
-            ${p.obs ? `<br/><small style="color:#cbd5e1">Obs.: ${p.obs}</small>` : ""}
-          </div>
-          <small style="color:var(--muted)">${new Date(p.registradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
-        </li>
-      `).join("") || "<li><span>Nenhuma assunção ou passagem registrada ainda.</span><span>—</span></li>";
-    }
-
-    document.getElementById("regiaoPassagem").addEventListener("change", carregarPassagensESituacaoViaturas);
-
-    document.getElementById("btnSalvarPassagem").addEventListener("click", async () => {
-      const tipo = document.getElementById("tipoPassagem").value;
-      const selReg = document.getElementById("regiaoPassagem");
-      const regiaoId = selReg.value || null;
-      const regiaoNome = selReg.options[selReg.selectedIndex]?.text || "Geral";
-      const obs = document.getElementById("obsPassagem").value.trim() || null;
-
-      const situacoes = Array.from(document.querySelectorAll(".vtr-situacao-row")).map(row => {
-        const pref = row.dataset.vtrPrefixo;
-        const sit = row.querySelector(".sel-sit-vtr").value;
-        const comb = row.querySelector(".sel-comb-vtr").value;
-        const kmFin = row.querySelector(".inp-km-final").value.trim();
-        return `${pref}: ${sit} | Comb.: ${comb} | KM Final: ${kmFin || "—"}`;
-      });
-
-      const chefeNome = estadoLocal?.comandante || _sessaoPlt?.nome || "Chefe de Equipe";
-      const resumoVtrs = situacoes.join(" | ") || "Sem viaturas";
-      const agoraIso = new Date().toISOString();
-
-      const registro = {
-        tipo,
-        regiaoId,
-        regiaoNome,
-        chefeNome,
-        resumoVtrs,
-        obs: obs || "",
-        registradoEm: agoraIso
-      };
-      ultimaPassagemRegistrada = registro;
-
-      const { error } = await db.from("passagens_servico").insert([{
-        tipo,
-        regiao_id: regiaoId,
-        regiao_nome: regiaoNome,
-        chefe_nome: chefeNome,
-        resumo_vtrs: resumoVtrs,
-        observacoes: obs,
-        registrado_em: agoraIso
-      }]);
-
-      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
-      passagens.unshift(registro);
-      localStorage.setItem(KEY_PASSAGENS, JSON.stringify(passagens));
-      document.getElementById("obsPassagem").value = "";
-
-      await carregarPassagensESituacaoViaturas();
-
-      if (error) {
-        mostrarStatus("err", `Salvo localmente, mas houve erro no Supabase: ${error.message}`);
-      } else {
-        mostrarStatus("ok", `${tipo === "ASSUNCAO" ? "Assunção" : "Passagem"} de serviço registrada por <strong>${chefeNome}</strong>.`);
-      }
-    });
-
     function normalizarMembrosUnicoChefe(membros) {
       let chefeJaDefinido = false;
       return (membros || []).map(m => {
@@ -1381,9 +1032,6 @@
 
       atualizarCamposPatrulheiros();
       sincronizarEscalaEDetalhe(true, false);
-      sincronizarSeletorAbastecimento();
-      renderAbastecimentosRecentes();
-      carregarPassagensESituacaoViaturas();
     }
 
     function sincronizarEscalaEDetalhe(inicializarPadrao = false, autoCopiar = false) {
@@ -1412,7 +1060,6 @@
         </div>
         ${chipsHtml}
       `;
-      sincronizarSeletorAbastecimento();
       atualizarPreviewComposicaoWhatsapp(autoCopiar);
     }
 
@@ -1459,16 +1106,13 @@
     function atualizarTela() {
       const cAbr = document.getElementById("cardAbertura");
       const cAtv = document.getElementById("cardAtivo");
-      const atalhos = document.getElementById("atalhosPrePlantao");
       if (!estadoLocal) {
         cAbr.classList.remove("hidden");
-        if (atalhos) atalhos.classList.remove("hidden");
         cAtv.classList.add("hidden");
         carregarDadosComandoCentral();
         return;
       }
       cAbr.classList.add("hidden");
-      if (atalhos) atalhos.classList.add("hidden");
       cAtv.classList.remove("hidden");
       atualizarBotaoBackend();
       renderVisitas();
@@ -1675,7 +1319,6 @@
       atualizarTela();
       iniciarLoopGps();
       capturarEProcessarGps();
-      carregarPassagensESituacaoViaturas();
     } else {
       carregarDadosComandoCentral();
     }
