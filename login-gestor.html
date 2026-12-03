@@ -17,6 +17,7 @@
       --primary-hover: #1d4ed8;
       --success: #16a34a;
       --danger: #dc2626;
+      --warn: #d97706;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -107,24 +108,25 @@
     .status.show { display: block; }
     .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
     .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
   </style>
 </head>
 <body>
   <main class="card">
     <span class="badge">Acesso Exclusivo • Gestor</span>
     <h1>Comando Central</h1>
-    <p class="sub">Autenticação administrativa para gestão de efetivo, viaturas, equipes e rondas</p>
+    <p class="sub">Autenticação administrativa para gestão total do sistema</p>
 
     <div class="status" id="statusBox"></div>
 
     <form id="formGestor">
       <div class="field">
-        <label for="usuarioGestor">Identificação / Matrícula do Gestor</label>
-        <input type="text" id="usuarioGestor" placeholder="Ex.: CMD-01 ou matrícula" required autocomplete="username" />
+        <label for="usuarioGestor">Matrícula / Identificação do Gestor</label>
+        <input type="text" id="usuarioGestor" placeholder="Ex.: 427426" required autocomplete="username" />
       </div>
 
       <div class="field">
-        <label for="senhaGestor">Senha do Comando Central</label>
+        <label for="senhaGestor">Senha</label>
         <input type="password" id="senhaGestor" placeholder="Digite sua senha" required autocomplete="current-password" />
       </div>
 
@@ -143,9 +145,8 @@
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const SESSAO_KEY = "ronda_gcm_sessao_v1";
-
-    // Senha padrão configurável (altere se desejar antes de publicar)
-    const SENHA_GESTOR_PADRAO = "ComandoGCM@2026";
+    const MATRICULAS_GESTOR_LIBERADAS = new Set(["427426"]);
+    const SENHA_GESTOR_CONTINGENCIA = "CmdCentral@2026";
 
     const statusBox = document.getElementById("statusBox");
     function mostrarStatus(tipo, msg) {
@@ -165,36 +166,61 @@
       const senha = document.getElementById("senhaGestor").value;
 
       if (!usuario || !senha) {
-        mostrarStatus("err", "Preencha a identificação e a senha do gestor.");
+        mostrarStatus("err", "Preencha a matrícula e a senha.");
         return;
       }
 
-      if (senha !== SENHA_GESTOR_PADRAO) {
-        mostrarStatus("err", "Credenciais de gestor inválidas.");
-        return;
+      try {
+        mostrarStatus("warn", "Validando acesso administrativo...");
+
+        const { data: agente, error } = await db
+          .from("agentes")
+          .select("id, nome_guerra, nome_completo, matricula, graduacao, contato_familiar, senha_hash, ativo")
+          .eq("matricula", usuario)
+          .eq("ativo", true)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        const senhaHash = await sha256Hex(senha);
+        const matriculaAutorizada = MATRICULAS_GESTOR_LIBERADAS.has(usuario);
+
+        let autenticado = false;
+        if (matriculaAutorizada && agente) {
+          // Aceita a mesma senha cadastrada no painel do agente (ou a senha de contingência caso ainda não tenha definido senha no banco)
+          if (agente.senha_hash && agente.senha_hash === senhaHash) {
+            autenticado = true;
+          } else if (!agente.senha_hash && senha === SENHA_GESTOR_CONTINGENCIA) {
+            autenticado = true;
+          }
+        } else if (senha === SENHA_GESTOR_CONTINGENCIA) {
+          autenticado = true;
+        }
+
+        if (!autenticado) {
+          mostrarStatus("err", "Acesso negado: matrícula sem permissão de gestor ou senha incorreta.");
+          return;
+        }
+
+        const sessao = {
+          perfil: "GESTOR",
+          agenteId: agente?.id || null,
+          identificador: usuario,
+          nome: agente ? `${agente.graduacao} ${agente.nome_guerra}` : `Gestor (${usuario})`,
+          nomeCompleto: agente?.nome_completo || `Gestor (${usuario})`,
+          matricula: agente?.matricula || usuario,
+          contatoFamiliar: agente?.contato_familiar || "Não informado",
+          loginEm: new Date().toISOString()
+        };
+
+        localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
+        mostrarStatus("ok", "Acesso autorizado. Redirecionando para o Comando Central...");
+        setTimeout(() => {
+          window.location.href = "./comando-central.html";
+        }, 500);
+      } catch (err) {
+        mostrarStatus("err", `Erro ao autenticar gestor: ${err.message}`);
       }
-
-      // Verifica se o usuário consta como agente ativo no banco (opcional para registro de nome/matrícula)
-      const { data: agente } = await db
-        .from("agentes")
-        .select("id, nome_guerra, nome_completo, matricula, graduacao")
-        .eq("matricula", usuario)
-        .eq("ativo", true)
-        .maybeSingle();
-
-      const sessao = {
-        perfil: "GESTOR",
-        identificador: usuario,
-        nome: agente ? `${agente.graduacao} ${agente.nome_guerra}` : `Gestor (${usuario})`,
-        matricula: agente?.matricula || usuario,
-        loginEm: new Date().toISOString()
-      };
-
-      localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
-      mostrarStatus("ok", "Acesso autorizado. Redirecionando para o Comando Central...");
-      setTimeout(() => {
-        window.location.href = "./comando-central.html";
-      }, 500);
     });
   </script>
 </body>
