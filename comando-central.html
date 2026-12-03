@@ -421,8 +421,8 @@
     <!-- ABA 3: VIATURAS -->
     <section id="abaViaturas" class="hidden">
       <div class="grid-2">
-        <div class="card form-area">
-          <h2>Adicionar Viatura</h2>
+        <div class="card form-area" id="cardFormViatura">
+          <h2 id="tituloFormViatura">Adicionar Viatura</h2>
 
           <div class="grid-3">
             <div class="field">
@@ -457,7 +457,10 @@
             </div>
           </div>
 
-          <button type="button" class="btn btn-save" id="btnSalvarViatura">Salvar Viatura</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-save" id="btnSalvarViatura">Salvar Viatura</button>
+            <button type="button" class="btn btn-ghost hidden" id="btnCancelarEdicaoViatura">Cancelar Edição</button>
+          </div>
         </div>
 
         <div class="card">
@@ -470,8 +473,8 @@
     <!-- ABA 4: EQUIPES -->
     <section id="abaEquipes" class="hidden">
       <div class="grid-2">
-        <div class="card form-area">
-          <h2>Criar Equipe</h2>
+        <div class="card form-area" id="cardFormEquipe">
+          <h2 id="tituloFormEquipe">Criar Equipe</h2>
           <div class="field">
             <label for="eqNome">Nome da Equipe</label>
             <input type="text" id="eqNome" placeholder="Ex.: Equipe Alfa — Plantão 24/72" />
@@ -480,17 +483,20 @@
             <label for="eqDescricao">Setor / Observação</label>
             <input type="text" id="eqDescricao" placeholder="Ex.: Região Central e Unidades de Saúde" />
           </div>
-          <button type="button" class="btn btn-save" id="btnSalvarEquipe">Criar Equipe</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-save" id="btnSalvarEquipe">Criar Equipe</button>
+            <button type="button" class="btn btn-ghost hidden" id="btnCancelarEdicaoEquipe">Cancelar Edição</button>
+          </div>
 
           <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
 
-          <h2>Vincular Agente à Equipe</h2>
+          <h2>Vincular Agente Disponível à Equipe</h2>
           <div class="field">
             <label for="selEquipeMembro">Equipe</label>
             <select id="selEquipeMembro"></select>
           </div>
           <div class="field">
-            <label for="selAgenteMembro">Agente</label>
+            <label for="selAgenteMembro">Agente Disponível (sem equipe ativa)</label>
             <select id="selAgenteMembro"></select>
           </div>
           <div class="field">
@@ -735,7 +741,7 @@
       `;
     };
 
-    // AGENTES (CADASTRO + EDIÇÃO + EXCLUSÃO)
+    // AGENTES
     let agentesCache = [];
     let agenteEmEdicaoId = null;
 
@@ -813,10 +819,7 @@
           `).join("")
         : `<li class="item-box"><div><strong>Nenhum agente cadastrado</strong></div></li>`;
 
-      const selAg = document.getElementById("selAgenteMembro");
-      selAg.innerHTML = agentesCache.map(a =>
-        `<option value="${a.id}">${a.graduacao} ${a.nome_guerra}${a.matricula ? ` (Mat. ${a.matricula})` : ""}</option>`
-      ).join("");
+      await atualizarSeletorAgentesDisponiveis();
     }
 
     document.getElementById("btnSalvarAgente").addEventListener("click", async () => {
@@ -890,22 +893,64 @@
       carregarEquipes();
     };
 
-    // VIATURAS
+    // VIATURAS (CADASTRO + EDIÇÃO + REMOÇÃO)
+    let viaturasCache = [];
+    let viaturaEmEdicaoId = null;
+
+    function resetarFormViatura() {
+      viaturaEmEdicaoId = null;
+      document.getElementById("tituloFormViatura").textContent = "Adicionar Viatura";
+      document.getElementById("btnSalvarViatura").textContent = "Salvar Viatura";
+      document.getElementById("btnCancelarEdicaoViatura").classList.add("hidden");
+
+      document.getElementById("vtrPrefixo").value = "";
+      document.getElementById("vtrPlaca").value = "";
+      document.getElementById("vtrTipo").value = "automovel";
+      document.getElementById("vtrMarca").value = "";
+      document.getElementById("vtrModelo").value = "";
+      document.getElementById("vtrAno").value = "";
+    }
+
+    window.iniciarEdicaoViatura = function(id) {
+      const v = viaturasCache.find(item => item.id === id);
+      if (!v) return;
+
+      viaturaEmEdicaoId = v.id;
+      document.getElementById("tituloFormViatura").textContent = `Editar Viatura — ${v.prefixo}`;
+      document.getElementById("btnSalvarViatura").textContent = "Atualizar Viatura";
+      document.getElementById("btnCancelarEdicaoViatura").classList.remove("hidden");
+
+      document.getElementById("vtrPrefixo").value = v.prefixo || "";
+      document.getElementById("vtrPlaca").value = v.placa || "";
+      document.getElementById("vtrTipo").value = v.tipo || "automovel";
+      document.getElementById("vtrMarca").value = v.marca || "";
+      document.getElementById("vtrModelo").value = v.modelo || "";
+      document.getElementById("vtrAno").value = v.ano || "";
+
+      document.getElementById("cardFormViatura").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    document.getElementById("btnCancelarEdicaoViatura").addEventListener("click", resetarFormViatura);
+
     async function carregarViaturas() {
       const { data } = await db
         .from("viaturas")
         .select("*")
         .order("prefixo", { ascending: true });
 
+      viaturasCache = data || [];
       const ul = document.getElementById("listaViaturas");
-      ul.innerHTML = (data && data.length)
-        ? data.map(v => `
+      ul.innerHTML = viaturasCache.length
+        ? viaturasCache.map(v => `
             <li class="item-box">
               <div>
                 <strong>${v.prefixo}</strong> ${v.placa ? `• Placa: <strong>${v.placa}</strong>` : ""} (${v.tipo})
                 <small>Marca: ${v.marca || "—"} • Modelo: ${v.modelo || "—"} • Ano: ${v.ano || "—"}</small>
               </div>
-              <button type="button" class="btn btn-danger btn-sm no-print" onclick="removerViatura('${v.id}')">Remover</button>
+              <div class="mini-btns no-print">
+                <button type="button" class="btn btn-primary btn-sm" onclick="iniciarEdicaoViatura('${v.id}')">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removerViatura('${v.id}')">Remover</button>
+              </div>
             </li>
           `).join("")
         : `<li class="item-box"><div><strong>Nenhuma viatura cadastrada</strong></div></li>`;
@@ -925,13 +970,27 @@
         return;
       }
 
+      const dadosVtr = { prefixo, placa, tipo, marca, modelo, ano };
+
+      if (viaturaEmEdicaoId) {
+        const { error } = await db
+          .from("viaturas")
+          .update(dadosVtr)
+          .eq("id", viaturaEmEdicaoId);
+
+        if (error) {
+          mostrarStatus("err", `Erro ao atualizar viatura: ${error.message}`);
+          return;
+        }
+
+        resetarFormViatura();
+        mostrarStatus("ok", "Viatura atualizada com sucesso.");
+        carregarViaturas();
+        return;
+      }
+
       const { error } = await db.from("viaturas").insert([{
-        prefixo,
-        placa,
-        tipo,
-        marca,
-        modelo,
-        ano,
+        ...dadosVtr,
         combustivel_padrao: "flex"
       }]);
 
@@ -940,11 +999,7 @@
         return;
       }
 
-      document.getElementById("vtrPrefixo").value = "";
-      document.getElementById("vtrPlaca").value = "";
-      document.getElementById("vtrMarca").value = "";
-      document.getElementById("vtrModelo").value = "";
-      document.getElementById("vtrAno").value = "";
+      resetarFormViatura();
       mostrarStatus("ok", "Viatura adicionada com sucesso.");
       carregarViaturas();
     });
@@ -955,11 +1010,72 @@
         mostrarStatus("err", `Não foi possível remover (pode haver plantões vinculados): ${error.message}`);
         return;
       }
+      if (viaturaEmEdicaoId === id) resetarFormViatura();
       mostrarStatus("ok", "Viatura removida.");
       carregarViaturas();
     };
 
-    // EQUIPES
+    // EQUIPES (CRIAÇÃO + EDIÇÃO + EXCLUSÃO + MEMBROS SEM REPETIÇÃO)
+    let equipesCache = [];
+    let equipeEmEdicaoId = null;
+
+    function resetarFormEquipe() {
+      equipeEmEdicaoId = null;
+      document.getElementById("tituloFormEquipe").textContent = "Criar Equipe";
+      document.getElementById("btnSalvarEquipe").textContent = "Criar Equipe";
+      document.getElementById("btnCancelarEdicaoEquipe").classList.add("hidden");
+      document.getElementById("eqNome").value = "";
+      document.getElementById("eqDescricao").value = "";
+    }
+
+    window.iniciarEdicaoEquipe = function(id) {
+      const eq = equipesCache.find(item => item.id === id);
+      if (!eq) return;
+
+      equipeEmEdicaoId = eq.id;
+      document.getElementById("tituloFormEquipe").textContent = `Editar Equipe — ${eq.nome}`;
+      document.getElementById("btnSalvarEquipe").textContent = "Atualizar Equipe";
+      document.getElementById("btnCancelarEdicaoEquipe").classList.remove("hidden");
+      document.getElementById("eqNome").value = eq.nome || "";
+      document.getElementById("eqDescricao").value = eq.descricao || "";
+      document.getElementById("cardFormEquipe").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    document.getElementById("btnCancelarEdicaoEquipe").addEventListener("click", resetarFormEquipe);
+
+    async function atualizarSeletorAgentesDisponiveis() {
+      const selAg = document.getElementById("selAgenteMembro");
+      if (!selAg) return;
+
+      const { data: equipesAtivas } = await db
+        .from("equipes")
+        .select("id")
+        .eq("ativa", true);
+
+      const idsEquipesAtivas = new Set((equipesAtivas || []).map(e => e.id));
+
+      const { data: membrosAtivos } = await db
+        .from("equipe_membros")
+        .select("agente_id, equipe_id");
+
+      const agentesAlocados = new Set(
+        (membrosAtivos || [])
+          .filter(m => idsEquipesAtivas.has(m.equipe_id))
+          .map(m => m.agente_id)
+      );
+
+      const disponiveis = agentesCache.filter(a => !agentesAlocados.has(a.id));
+
+      if (!disponiveis.length) {
+        selAg.innerHTML = `<option value="">Nenhum agente disponível (todos estão em equipe)</option>`;
+        return;
+      }
+
+      selAg.innerHTML = disponiveis.map(a =>
+        `<option value="${a.id}">${a.graduacao} ${a.nome_guerra}${a.matricula ? ` (Mat. ${a.matricula})` : ""}</option>`
+      ).join("");
+    }
+
     async function carregarEquipes() {
       const { data: equipes } = await db
         .from("equipes")
@@ -967,16 +1083,20 @@
         .eq("ativa", true)
         .order("nome", { ascending: true });
 
+      equipesCache = equipes || [];
+
       const { data: membros } = await db
         .from("equipe_membros")
         .select("id, equipe_id, funcao_na_equipe, agentes(nome_guerra, matricula, graduacao, ativo)");
 
       const selEq = document.getElementById("selEquipeMembro");
-      selEq.innerHTML = (equipes || []).map(e => `<option value="${e.id}">${e.nome}</option>`).join("");
+      selEq.innerHTML = equipesCache.length
+        ? equipesCache.map(e => `<option value="${e.id}">${e.nome}</option>`).join("")
+        : `<option value="">Nenhuma equipe ativa</option>`;
 
       const ul = document.getElementById("listaEquipes");
-      ul.innerHTML = (equipes && equipes.length)
-        ? equipes.map(e => {
+      ul.innerHTML = equipesCache.length
+        ? equipesCache.map(e => {
             const doGrupo = (membros || []).filter(m => m.equipe_id === e.id && m.agentes?.ativo !== false);
             const membrosHtml = doGrupo.length
               ? doGrupo.map(m => `
@@ -990,9 +1110,12 @@
             return `
               <li class="item-box">
                 <div style="width:100%;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                     <strong>${e.nome}</strong>
-                    <button type="button" class="btn btn-danger btn-sm no-print" onclick="removerEquipe('${e.id}')">Excluir Equipe</button>
+                    <div class="mini-btns no-print">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="iniciarEdicaoEquipe('${e.id}')">Editar</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="removerEquipe('${e.id}')">Excluir Equipe</button>
+                    </div>
                   </div>
                   <small>${e.descricao || ""}</small>
                   <div style="margin-top:6px;">${membrosHtml}</div>
@@ -1001,6 +1124,8 @@
             `;
           }).join("")
         : `<li class="item-box"><div><strong>Nenhuma equipe cadastrada</strong></div></li>`;
+
+      await atualizarSeletorAgentesDisponiveis();
     }
 
     document.getElementById("btnSalvarEquipe").addEventListener("click", async () => {
@@ -1010,13 +1135,29 @@
         mostrarStatus("err", "Informe o nome da equipe.");
         return;
       }
+
+      if (equipeEmEdicaoId) {
+        const { error } = await db
+          .from("equipes")
+          .update({ nome, descricao })
+          .eq("id", equipeEmEdicaoId);
+
+        if (error) {
+          mostrarStatus("err", `Erro ao atualizar equipe: ${error.message}`);
+          return;
+        }
+        resetarFormEquipe();
+        mostrarStatus("ok", "Equipe atualizada.");
+        carregarEquipes();
+        return;
+      }
+
       const { error } = await db.from("equipes").insert([{ nome, descricao }]);
       if (error) {
         mostrarStatus("err", `Erro ao criar equipe: ${error.message}`);
         return;
       }
-      document.getElementById("eqNome").value = "";
-      document.getElementById("eqDescricao").value = "";
+      resetarFormEquipe();
       mostrarStatus("ok", "Equipe criada.");
       carregarEquipes();
     });
@@ -1027,7 +1168,7 @@
       const funcao_na_equipe = document.getElementById("funcaoMembro").value.trim() || "Integrante";
 
       if (!equipe_id || !agente_id) {
-        mostrarStatus("err", "Selecione uma equipe e um agente.");
+        mostrarStatus("err", "Selecione uma equipe e um agente disponível.");
         return;
       }
 
@@ -1043,7 +1184,7 @@
       }
 
       document.getElementById("funcaoMembro").value = "";
-      mostrarStatus("ok", "Agente adicionado à equipe.");
+      mostrarStatus("ok", "Agente adicionado à equipe e removido da lista de seleção.");
       carregarEquipes();
     });
 
@@ -1053,7 +1194,7 @@
         mostrarStatus("err", `Erro ao retirar agente da equipe: ${error.message}`);
         return;
       }
-      mostrarStatus("ok", "Agente retirado da equipe.");
+      mostrarStatus("ok", "Agente desmembrado da equipe e liberado para nova seleção.");
       carregarEquipes();
     };
 
@@ -1063,7 +1204,8 @@
         mostrarStatus("err", `Erro ao excluir equipe: ${error.message}`);
         return;
       }
-      mostrarStatus("ok", "Equipe removida.");
+      if (equipeEmEdicaoId === equipeId) resetarFormEquipe();
+      mostrarStatus("ok", "Equipe removida e integrantes liberados.");
       carregarEquipes();
     };
 
