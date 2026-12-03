@@ -138,6 +138,7 @@
     .btn-save { background: var(--success); }
     .btn-save:hover { background: var(--success-hover); }
 
+    .btn-warn { background: var(--warn); }
     .btn-stop { background: var(--danger); margin-top: 10px; }
     .btn-ghost { background: #334155; }
 
@@ -212,7 +213,7 @@
         <h1>Controle de Plantão e Ronda</h1>
         <p>Levantamento de viatura, perímetros de órgãos, abastecimento e relatório</p>
       </div>
-      <a class="nav-link no-print" href="./cadastro-orgaos.html">+ Cadastrar Órgão</a>
+      <a class="nav-link no-print" href="./frontend/cadastro-orgaos.html">+ Cadastrar Órgão</a>
     </header>
 
     <div class="status" id="statusBox"></div>
@@ -264,7 +265,7 @@
 
       <label class="check-row">
         <input type="checkbox" id="usarBackendJava" />
-        Enviar GPS e fechar relatório via Backend Java (quando ativo)
+        Enviar GPS e fechar relatório via Backend Java (quando ativo em URL acessível)
       </label>
 
       <button type="button" class="btn btn-start" id="btnIniciarPlantao">
@@ -283,6 +284,15 @@
       <div class="row-2">
         <button type="button" class="btn btn-ghost" id="btnPingAgora">Atualizar GPS agora</button>
         <button type="button" class="btn btn-start" id="btnToggleAuto">Rastreio Auto: LIGADO</button>
+      </div>
+
+      <div class="row-2" style="margin-top: 8px;">
+        <button type="button" class="btn btn-warn" id="btnAlternarBackend">
+          Backend Java: VERIFICANDO
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnLimparLocal">
+          Cancelar / Limpar Plantão Local
+        </button>
       </div>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
@@ -377,6 +387,14 @@
       }
     }
 
+    function atualizarBotaoBackend() {
+      const btn = document.getElementById("btnAlternarBackend");
+      if (!btn || !estadoLocal) return;
+      btn.textContent = estadoLocal.usarBackendJava
+        ? "Backend Java: ATIVO (Clique p/ Supabase)"
+        : "Backend Java: OFF (Só Supabase)";
+    }
+
     function formatarHora(iso) {
       if (!iso) return "Em aberto";
       const d = new Date(iso);
@@ -416,6 +434,7 @@
       cAbr.classList.add("hidden");
       cAtv.classList.remove("hidden");
       cRel.classList.add("hidden");
+      atualizarBotaoBackend();
       renderVisitas();
     }
 
@@ -498,6 +517,28 @@
       }
     });
 
+    document.getElementById("btnAlternarBackend").addEventListener("click", () => {
+      if (!estadoLocal) return;
+      estadoLocal.usarBackendJava = !estadoLocal.usarBackendJava;
+      salvarEstadoLocal();
+      atualizarBotaoBackend();
+      mostrarStatus(
+        "ok",
+        estadoLocal.usarBackendJava
+          ? "Modo Backend Java ativado para GPS e fechamento."
+          : "Modo direto no Supabase ativado (ideal para teste no celular)."
+      );
+      capturarEProcessarGps();
+    });
+
+    document.getElementById("btnLimparLocal").addEventListener("click", () => {
+      if (timerGps) clearInterval(timerGps);
+      estadoLocal = null;
+      salvarEstadoLocal();
+      atualizarTela();
+      mostrarStatus("warn", "Estado local do plantão limpo. Você pode iniciar um novo plantão.");
+    });
+
     async function processarGpsViaBackendJava(pos, agoraIso) {
       const payload = {
         latitude: pos.coords.latitude,
@@ -517,7 +558,6 @@
         throw new Error(`Backend Java retornou HTTP ${resp.status}`);
       }
 
-      // Sincroniza visitas abertas/fechadas do banco para atualizar a lista da tela
       const { data: visitasBanco } = await db
         .from("visitas_orgaos")
         .select("id, orgao_id, entrada_em, saida_em, orgaos_publicos(nome, categoria)")
@@ -543,7 +583,7 @@
     }
 
     async function processarGpsDiretoSupabase(pos, agoraIso) {
-      const { latitude: lat, longitude: lng, accuracy, speed } = pos.coords;
+      const { latitude: lat, longitude: lng, speed } = pos.coords;
 
       await db.from("posicoes_gps").insert([{
         plantao_id: estadoLocal.plantaoId,
@@ -643,7 +683,7 @@
             `;
           } catch (err) {
             document.getElementById("telemetriaBox").innerHTML =
-              `<strong>Falha no processamento GPS:</strong> ${err.message}`;
+              `<strong>Falha no processamento GPS:</strong> ${err.message} — <em>Toque em "Backend Java: ATIVO" para usar o Supabase direto</em>`;
           }
         },
         (err) => {
