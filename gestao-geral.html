@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão Geral — Comando Operacional GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    header {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header-left { padding-right: 92px; }
+
+    .badge-gg {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fde68a;
+      background: rgba(217, 119, 6, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    header h1 { font-size: 1.28rem; font-weight: 800; }
+    header p { color: var(--muted); font-size: 0.86rem; }
+
+    .user-corner {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      z-index: 30;
+    }
+
+    .btn-avatar-discreto {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-avatar-discreto:hover { border-color: #60a5fa; color: #fff; }
+
+    .avatar-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: #fde68a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .dropdown-perfil {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 290px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .dropdown-perfil div { margin-bottom: 6px; }
+    .dropdown-perfil strong { color: var(--text); }
+
+    .dropdown-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-sair-discreto {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sair-discreto:hover { border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; }
+
+    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 4px; }
+
+    .nav-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--panel);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .kpi small { color: var(--muted); font-size: 0.78rem; display: block; }
+    .kpi strong { font-size: 1.35rem; font-weight: 800; color: #f8fafc; }
+
+    .abas {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .aba-btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .aba-btn.ativa {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 { font-size: 1.06rem; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    @media (max-width: 860px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .checklist-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      max-height: 165px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .checklist-item input { width: auto; }
+
+    button.btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-save { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: #334155; }
+    .btn-warn { background: var(--warn); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    .lista {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 390px;
+      overflow-y: auto;
+    }
+
+    .item-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .item-box small { color: var(--muted); display: block; margin-top: 2px; }
+
+    #mapaGeral {
+      height: 360px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    .status {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+
+    .relatorio-saida {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .no-print, header, .abas, #statusBox { display: none !important; }
+      .card, .item-box, .relatorio-saida {
+        background: #fff !important;
+        color: #000 !important;
+        border-color: #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <span class="badge-gg">Gestão Geral • Visão Consolidada</span>
+        <h1 id="boasVindasGG">Bem-vindo à Gestão Geral</h1>
+        <p>Regiões, especializadas, bases/sub-bases, efetivo, viaturas, unidades públicas e relatórios</p>
+      </div>
+
+      <div class="user-corner no-print" id="userCornerGG">
+        <button type="button" class="btn-avatar-discreto" id="btnTogglePerfilGG">
+          <span class="avatar-dot" id="siglaGG">GG</span>
+          <span>Dados ▾</span>
+        </button>
+        <div class="dropdown-perfil hidden" id="painelPerfilGG">
+          <div id="dadosPerfilGG">Carregando...</div>
+          <div class="dropdown-footer">
+            <button type="button" class="btn-sair-discreto" id="btnSairGG">Sair</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-group no-print">
+        <a class="nav-link" href="./comando-central.html">Comando Central</a>
+        <a class="nav-link" href="./plantao.html">Plantão / Ronda</a>
+        <a class="nav-link" href="./cadastro-orgaos.html">+ Unidades Públicas</a>
+        <a class="nav-link" href="./index.html">Central / Mapa</a>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi"><small>Regiões / Especializadas</small><strong id="kpiRegioes">0</strong></div>
+      <div class="kpi"><small>Bases e Sub-bases</small><strong id="kpiBases">0</strong></div>
+      <div class="kpi"><small>Viaturas / Operadores</small><strong id="kpiFrotaEfetivo">0 / 0</strong></div>
+      <div class="kpi"><small>Unidades Públicas</small><strong id="kpiUnidades">0</strong></div>
+    </div>
+
+    <div class="status" id="statusBox"></div>
+
+    <nav class="abas no-print">
+      <button type="button" class="aba-btn ativa" data-aba="abaRegioes">Regiões & Especializadas</button>
+      <button type="button" class="aba-btn" data-aba="abaBases">Bases & Sub-bases</button>
+      <button type="button" class="aba-btn" data-aba="abaEfetivoGeral">Viaturas, Operadores & Unidades</button>
+      <button type="button" class="aba-btn" data-aba="abaRelatorios">Relatórios Gerais & Detalhados</button>
+    </nav>
+
+    <!-- ABA 1: REGIÕES E ESPECIALIZADAS -->
+    <section id="abaRegioes">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Criar / Configurar Região ou Especializada</h2>
+
+          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+            <div class="field">
+              <label for="regNome">Nome da Região / Especializada</label>
+              <input type="text" id="regNome" placeholder="Ex.: Região Central ou Ronda Ostensiva" />
+            </div>
+            <div class="field">
+              <label for="regTipo">Tipo</label>
+              <select id="regTipo">
+                <option value="REGIAO">Região</option>
+                <option value="ESPECIALIZADA">Especializada</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="regGestor">Gestor Responsável pela Região / Especializada</label>
+            <select id="regGestor"></select>
+          </div>
+
+          <div class="field">
+            <label>Viaturas Destinadas (selecione quais e quantas)</label>
+            <div class="checklist-box" id="checkViaturasRegiao"></div>
+          </div>
+
+          <div class="field">
+            <label>Operadores / Agentes Destinados (selecione quais e quantos)</label>
+            <div class="checklist-box" id="checkAgentesRegiao"></div>
+          </div>
+
+          <button type="button" class="btn btn-save" id="btnSalvarRegiao">Salvar Região / Especializada</button>
+        </div>
+
+        <div class="card">
+          <h2>Regiões e Especializadas Cadastradas</h2>
+          <ul class="lista" id="listaRegioes"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: BASES E SUB-BASES -->
+    <section id="abaBases" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Criar Base ou Sub-base</h2>
+
+          <div class="field">
+            <label for="baseRegiao">Região / Especializada</label>
+            <select id="baseRegiao"></select>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+            <div class="field">
+              <label for="baseCategoria">Classificação</label>
+              <select id="baseCategoria">
+                <option value="BASE">Base</option>
+                <option value="SUB_BASE">Sub-base</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="baseNome">Nome da Base / Sub-base</label>
+              <input type="text" id="baseNome" placeholder="Ex.: Base Norte ou Sub-base Moreninhas" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="baseEndereco">Endereço / Ponto de Apoio</label>
+            <input type="text" id="baseEndereco" placeholder="Ex.: Rua / Avenida e referência" />
+          </div>
+
+          <button type="button" class="btn btn-save" id="btnSalvarBase">Salvar Base / Sub-base</button>
+        </div>
+
+        <div class="card">
+          <h2>Bases e Sub-bases Cadastradas</h2>
+          <ul class="lista" id="listaBases"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: TODAS AS VIATURAS, OPERADORES E UNIDADES PÚBLICAS -->
+    <section id="abaEfetivoGeral" class="hidden">
+      <div class="card">
+        <h2>Mapa Consolidado — Unidades Públicas Cadastradas</h2>
+        <div id="mapaGeral"></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h2>Todas as Viaturas (<span id="qtdVtrTab">0</span>)</h2>
+          <ul class="lista" id="listaTodasViaturas"></ul>
+        </div>
+        <div class="card">
+          <h2>Todos os Operadores (<span id="qtdAgTab">0</span>)</h2>
+          <ul class="lista" id="listaTodosAgentes"></ul>
+        </div>
+        <div class="card">
+          <h2>Unidades Públicas (<span id="qtdUniTab">0</span>)</h2>
+          <ul class="lista" id="listaTodasUnidades"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: RELATÓRIOS GERAIS E DETALHADOS -->
+    <section id="abaRelatorios" class="hidden">
+      <div class="card">
+        <h2>Relatórios Gerais e Detalhados</h2>
+        <div class="grid-3 no-print">
+          <div class="field">
+            <label for="relEscopo">Tipo de Relatório</label>
+            <select id="relEscopo">
+              <option value="GERAL_CONSOLIDADO">Relatório Geral Consolidado</option>
+              <option value="DETALHADO_REGIOES">Detalhado por Região, Base e Efetivo</option>
+              <option value="DETALHADO_RONDAS_PASSAGENS">Detalhado de Rondas e Assunção/Passagem</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="relFiltroRegiao">Filtrar por Região (opcional)</label>
+            <select id="relFiltroRegiao">
+              <option value="">Todas as Regiões</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end; gap:8px;">
+            <button type="button" class="btn btn-primary" id="btnGerarRelatorio">Gerar Relatório</button>
+            <button type="button" class="btn btn-save" onclick="window.print()">Imprimir</button>
+          </div>
+        </div>
+        <div class="relatorio-saida" id="saidaRelatorio">Selecione o tipo de relatório e clique em "Gerar Relatório".</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SESSAO_KEY = "ronda_gcm_sessao_v1";
+    const _sessaoGG = JSON.parse(localStorage.getItem(SESSAO_KEY) || "null");
+    if (!_sessaoGG || _sessaoGG.perfil !== "GESTAO_GERAL") {
+      window.location.href = "./login-gestao-geral.html";
+    }
+
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
+    const KEY_BASES = "ronda_gcm_gg_bases_v1";
+    const KEY_PASSAGENS = "ronda_gcm_passagens_servico_v1";
+
+    let regioes = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+    let bases = JSON.parse(localStorage.getItem(KEY_BASES) || "[]");
+    let viaturasAll = [];
+    let agentesAll = [];
+    let unidadesAll = [];
+    let mapaGeral = null;
+
+    if (_sessaoGG?.nome) {
+      document.getElementById("boasVindasGG").textContent = `Bem-vindo, ${_sessaoGG.nome}`;
+      const partes = _sessaoGG.nome.trim().split(/\s+/);
+      const ult = partes[partes.length - 1] || "GG";
+      document.getElementById("siglaGG").textContent = ult.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "GG";
+    }
+
+    document.getElementById("dadosPerfilGG").innerHTML = `
+      <div><strong>Nome:</strong> ${_sessaoGG?.nomeCompleto || _sessaoGG?.nome || "Gestor Geral"}</div>
+      <div><strong>Matrícula:</strong> ${_sessaoGG?.matricula || "—"}</div>
+      <div><strong>Parente:</strong> ${_sessaoGG?.contatoFamiliar || "Não informado"}</div>
+      <div><strong>Escopo:</strong> Gestão Geral (Acesso Total)</div>
+    `;
+
+    document.getElementById("btnTogglePerfilGG").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("painelPerfilGG").classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      const c = document.getElementById("userCornerGG");
+      if (c && !c.contains(e.target)) document.getElementById("painelPerfilGG").classList.add("hidden");
+    });
+
+    document.getElementById("btnSairGG").addEventListener("click", () => {
+      localStorage.removeItem(SESSAO_KEY);
+      window.location.href = "./login-gestao-geral.html";
+    });
+
+    const statusBox = document.getElementById("statusBox");
+    function mostrarStatus(tipo, msg) {
+      statusBox.className = `status show ${tipo}`;
+      statusBox.innerHTML = msg;
+    }
+
+    document.querySelectorAll(".aba-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".aba-btn").forEach(b => b.classList.remove("ativa"));
+        btn.classList.add("ativa");
+        const alvo = btn.dataset.aba;
+        ["abaRegioes", "abaBases", "abaEfetivoGeral", "abaRelatorios"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== alvo);
+        });
+        if (alvo === "abaEfetivoGeral") {
+          setTimeout(() => {
+            if (!mapaGeral) {
+              mapaGeral = L.map("mapaGeral").setView([-20.4697, -54.6201], 12);
+              L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(mapaGeral);
+            }
+            mapaGeral.invalidateSize();
+            renderMapaUnidades();
+          }, 150);
+        }
+      });
+    });
+
+    function extrairLatLng(loc) {
+      if (!loc) return null;
+      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
+        return { lng: Number(loc.coordinates[0]), lat: Number(loc.coordinates[1]) };
+      }
+      if (typeof loc === "string") {
+        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (m) return { lng: Number(m[1]), lat: Number(m[2]) };
+      }
+      return null;
+    }
+
+    function renderMapaUnidades() {
+      if (!mapaGeral) return;
+      for (const u of unidadesAll) {
+        const c = extrairLatLng(u.localizacao);
+        if (!c) continue;
+        L.circleMarker([c.lat, c.lng], {
+          radius: 7, color: "#fff", weight: 2, fillColor: "#3b82f6", fillOpacity: 1
+        }).addTo(mapaGeral).bindPopup(`<strong>${u.nome}</strong><br/>Categoria: ${u.categoria || "—"}`);
+      }
+    }
+
+    function atualizarKpis() {
+      document.getElementById("kpiRegioes").textContent = String(regioes.length);
+      document.getElementById("kpiBases").textContent = String(bases.length);
+      document.getElementById("kpiFrotaEfetivo").textContent = `${viaturasAll.length} / ${agentesAll.length}`;
+      document.getElementById("kpiUnidades").textContent = String(unidadesAll.length);
+    }
+
+    function renderChecklistsEListas() {
+      const selGestor = document.getElementById("regGestor");
+      selGestor.innerHTML = `<option value="">Selecione um gestor...</option>` + agentesAll.map(a =>
+        `<option value="${a.id}">${a.graduacao} ${a.nome_guerra} (${a.matricula || "s/mat"})</option>`
+      ).join("");
+
+      document.getElementById("checkViaturasRegiao").innerHTML = viaturasAll.length
+        ? viaturasAll.map(v => `
+            <label class="checklist-item">
+              <input type="checkbox" class="chk-vtr-reg" value="${v.id}" />
+              <span><strong>${v.prefixo}</strong> ${v.placa ? `• ${v.placa}` : ""} (${v.tipo})</span>
+            </label>
+          `).join("")
+        : `<small style="color:var(--muted)">Nenhuma viatura cadastrada.</small>`;
+
+      document.getElementById("checkAgentesRegiao").innerHTML = agentesAll.length
+        ? agentesAll.map(a => `
+            <label class="checklist-item">
+              <input type="checkbox" class="chk-ag-reg" value="${a.id}" />
+              <span><strong>${a.graduacao} ${a.nome_guerra}</strong> ${a.matricula ? `(Mat. ${a.matricula})` : ""}</span>
+            </label>
+          `).join("")
+        : `<small style="color:var(--muted)">Nenhum operador cadastrado.</small>`;
+
+      const selBaseReg = document.getElementById("baseRegiao");
+      const selRelReg = document.getElementById("relFiltroRegiao");
+      const optsReg = regioes.map(r => `<option value="${r.id}">${r.nome} (${r.tipo})</option>`).join("");
+      selBaseReg.innerHTML = optsReg || `<option value="">Cadastre uma região primeiro</option>`;
+      selRelReg.innerHTML = `<option value="">Todas as Regiões</option>` + optsReg;
+
+      document.getElementById("qtdVtrTab").textContent = String(viaturasAll.length);
+      document.getElementById("listaTodasViaturas").innerHTML = viaturasAll.length
+        ? viaturasAll.map(v => `<li class="item-box"><div><strong>${v.prefixo}</strong> ${v.placa ? `• ${v.placa}` : ""}<small>${v.tipo} • ${v.marca || ""} ${v.modelo || ""}</small></div></li>`).join("")
+        : `<li class="item-box"><div>Sem viaturas</div></li>`;
+
+      document.getElementById("qtdAgTab").textContent = String(agentesAll.length);
+      document.getElementById("listaTodosAgentes").innerHTML = agentesAll.length
+        ? agentesAll.map(a => `<li class="item-box"><div><strong>${a.graduacao} ${a.nome_guerra}</strong> — ${a.nome_completo}<small>Mat.: ${a.matricula || "—"} • Tel: ${a.telefone || "—"}</small></div></li>`).join("")
+        : `<li class="item-box"><div>Sem operadores</div></li>`;
+
+      document.getElementById("qtdUniTab").textContent = String(unidadesAll.length);
+      document.getElementById("listaTodasUnidades").innerHTML = unidadesAll.length
+        ? unidadesAll.map(u => `<li class="item-box"><div><strong>${u.nome}</strong><small>Categoria: ${u.categoria || "outro"} • Raio: ${u.raio_metros || 50}m</small></div></li>`).join("")
+        : `<li class="item-box"><div>Sem unidades públicas</div></li>`;
+
+      renderRegioes();
+      renderBases();
+      atualizarKpis();
+    }
+
+    function renderRegioes() {
+      const ul = document.getElementById("listaRegioes");
+      if (!regioes.length) {
+        ul.innerHTML = `<li class="item-box"><div><strong>Nenhuma região ou especializada cadastrada</strong></div></li>`;
+        return;
+      }
+
+      ul.innerHTML = regioes.map(r => {
+        const gestor = agentesAll.find(a => a.id === r.gestorId);
+        const vtrs = (r.viaturaIds || []).map(id => viaturasAll.find(v => v.id === id)?.prefixo).filter(Boolean);
+        const ags = (r.agenteIds || []).map(id => {
+          const ag = agentesAll.find(x => x.id === id);
+          return ag ? `${ag.graduacao} ${ag.nome_guerra}` : null;
+        }).filter(Boolean);
+
+        return `
+          <li class="item-box">
+            <div>
+              <strong>${r.nome}</strong> <small style="display:inline; color:#fde68a;">[${r.tipo}]</small>
+              <small>Gestor: ${gestor ? `${gestor.graduacao} ${gestor.nome_guerra}` : "Não definido"}</small>
+              <small>Viaturas (${vtrs.length}): ${vtrs.join(", ") || "Nenhuma"}</small>
+              <small>Operadores (${ags.length}): ${ags.join(", ") || "Nenhum"}</small>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="excluirRegiao('${r.id}')">Excluir</button>
+          </li>
+        `;
+      }).join("");
+    }
+
+    function renderBases() {
+      const ul = document.getElementById("listaBases");
+      if (!bases.length) {
+        ul.innerHTML = `<li class="item-box"><div><strong>Nenhuma base ou sub-base cadastrada</strong></div></li>`;
+        return;
+      }
+
+      ul.innerHTML = bases.map(b => {
+        const reg = regioes.find(r => r.id === b.regiaoId);
+        return `
+          <li class="item-box">
+            <div>
+              <strong>${b.nome}</strong> <small style="display:inline; color:#93c5fd;">[${b.categoria === "SUB_BASE" ? "Sub-base" : "Base"}]</small>
+              <small>Região: ${reg?.nome || "—"} • Endereço: ${b.endereco || "Não informado"}</small>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="excluirBase('${b.id}')">Excluir</button>
+          </li>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("btnSalvarRegiao").addEventListener("click", async () => {
+      const nome = document.getElementById("regNome").value.trim();
+      const tipo = document.getElementById("regTipo").value;
+      const gestorId = document.getElementById("regGestor").value || null;
+      const viaturaIds = Array.from(document.querySelectorAll(".chk-vtr-reg:checked")).map(c => c.value);
+      const agenteIds = Array.from(document.querySelectorAll(".chk-ag-reg:checked")).map(c => c.value);
+
+      if (!nome) {
+        mostrarStatus("err", "Informe o nome da Região ou Especializada.");
+        return;
+      }
+
+      const nova = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        nome, tipo, gestorId, viaturaIds, agenteIds
+      };
+
+      regioes.push(nova);
+      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+
+      // Tentativa opcional de sincronizar com tabela no Supabase se existir
+      await db.from("regioes_operacionais").insert([{
+        nome, tipo, gestor_agente_id: gestorId, viatura_ids: viaturaIds, agente_ids: agenteIds
+      }]).catch(() => {});
+
+      document.getElementById("regNome").value = "";
+      renderChecklistsEListas();
+      mostrarStatus("ok", `Região/Especializada <strong>${nome}</strong> salva com ${viaturaIds.length} viatura(s) e ${agenteIds.length} operador(es).`);
+    });
+
+    window.excluirRegiao = function(id) {
+      regioes = regioes.filter(r => r.id !== id);
+      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+      renderChecklistsEListas();
+      mostrarStatus("ok", "Região removida.");
+    };
+
+    document.getElementById("btnSalvarBase").addEventListener("click", async () => {
+      const regiaoId = document.getElementById("baseRegiao").value;
+      const categoria = document.getElementById("baseCategoria").value;
+      const nome = document.getElementById("baseNome").value.trim();
+      const endereco = document.getElementById("baseEndereco").value.trim() || null;
+
+      if (!regiaoId || !nome) {
+        mostrarStatus("err", "Selecione a região e informe o nome da Base/Sub-base.");
+        return;
+      }
+
+      const nova = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        regiaoId, categoria, nome, endereco
+      };
+
+      bases.push(nova);
+      localStorage.setItem(KEY_BASES, JSON.stringify(bases));
+      await db.from("bases_operacionais").insert([{ regiao_id: regiaoId, categoria, nome, endereco }]).catch(() => {});
+
+      document.getElementById("baseNome").value = "";
+      document.getElementById("baseEndereco").value = "";
+      renderBases();
+      atualizarKpis();
+      mostrarStatus("ok", `${categoria === "SUB_BASE" ? "Sub-base" : "Base"} <strong>${nome}</strong> salva.`);
+    });
+
+    window.excluirBase = function(id) {
+      bases = bases.filter(b => b.id !== id);
+      localStorage.setItem(KEY_BASES, JSON.stringify(bases));
+      renderBases();
+      atualizarKpis();
+      mostrarStatus("ok", "Base/Sub-base removida.");
+    };
+
+    document.getElementById("btnGerarRelatorio").addEventListener("click", async () => {
+      const escopo = document.getElementById("relEscopo").value;
+      const regId = document.getElementById("relFiltroRegiao").value;
+      const regsAlvo = regId ? regioes.filter(r => r.id === regId) : regioes;
+      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+
+      const { data: rondas } = await db
+        .from("plantoes")
+        .select("id, guarnicao, status, aberto_em, fechado_em, km_inicial, km_final, viaturas(prefixo)")
+        .order("aberto_em", { ascending: false })
+        .limit(30);
+
+      let texto = `RELATÓRIO DE GESTÃO GERAL (${new Date().toLocaleString("pt-BR")})\n`;
+      texto += `============================================================\n`;
+      texto += `Resumo: ${regioes.length} Regiões/Especializadas | ${bases.length} Bases/Sub-bases | ${viaturasAll.length} Viaturas | ${agentesAll.length} Operadores | ${unidadesAll.length} Unidades Públicas\n\n`;
+
+      if (escopo === "GERAL_CONSOLIDADO") {
+        texto += `VIATURAS CADASTRADAS:\n` + (viaturasAll.map(v => `- ${v.prefixo} (${v.placa || "s/placa"}) - ${v.tipo}`).join("\n") || "Nenhuma") + "\n\n";
+        texto += `UNIDADES PÚBLICAS:\n` + (unidadesAll.map(u => `- ${u.nome} [${u.categoria || "outro"}]`).join("\n") || "Nenhuma");
+      } else if (escopo === "DETALHADO_REGIOES") {
+        for (const r of regsAlvo) {
+          const gestor = agentesAll.find(a => a.id === r.gestorId);
+          const basesReg = bases.filter(b => b.regiaoId === r.id);
+          const vtrs = (r.viaturaIds || []).map(id => viaturasAll.find(v => v.id === id)?.prefixo).filter(Boolean);
+          const ags = (r.agenteIds || []).map(id => {
+            const a = agentesAll.find(x => x.id === id);
+            return a ? `${a.graduacao} ${a.nome_guerra}` : null;
+          }).filter(Boolean);
+
+          texto += `[${r.tipo}] ${r.nome}\n`;
+          texto += `  Gestor: ${gestor ? `${gestor.graduacao} ${gestor.nome_guerra}` : "Não definido"}\n`;
+          texto += `  Bases/Sub-bases (${basesReg.length}): ${basesReg.map(b => `${b.nome} (${b.categoria})`).join(", ") || "Nenhuma"}\n`;
+          texto += `  Viaturas (${vtrs.length}): ${vtrs.join(", ") || "Nenhuma"}\n`;
+          texto += `  Operadores (${ags.length}): ${ags.join(", ") || "Nenhum"}\n\n`;
+        }
+      } else {
+        texto += `ASSUNÇÃO / PASSAGEM DE SERVIÇO:\n`;
+        texto += (passagens.map(p => `- [${p.tipo}] ${p.chefeNome} | Região: ${p.regiaoNome || "—"} | VTRs: ${p.resumoVtrs || "—"} | ${new Date(p.registradoEm).toLocaleString("pt-BR")}`).join("\n") || "Nenhum registro de assunção/passagem.") + "\n\n";
+        texto += `ÚLTIMAS RONDAS / PLANTÕES:\n`;
+        texto += ((rondas || []).map(p => `- VTR ${p.viaturas?.prefixo || "—"} [${p.status}] KM ${p.km_inicial ?? "—"}→${p.km_final ?? "—"} | ${p.guarnicao || ""}`).join("\n") || "Sem registros.");
+      }
+
+      document.getElementById("saidaRelatorio").textContent = texto;
+    });
+
+    async function carregarTudo() {
+      const [{ data: vtrs }, { data: ags }, { data: unis }] = await Promise.all([
+        db.from("viaturas").select("*").order("prefixo", { ascending: true }),
+        db.from("agentes").select("*").eq("ativo", true).order("nome_guerra", { ascending: true }),
+        db.from("orgaos_publicos").select("*").eq("ativo", true).order("nome", { ascending: true })
+      ]);
+
+      viaturasAll = vtrs || [];
+      agentesAll = ags || [];
+      unidadesAll = unis || [];
+      renderChecklistsEListas();
+    }
+
+    carregarTudo();
+  </script>
+</body>
+</html>
