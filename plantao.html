@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Plantão e Ronda — GCM</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
+      --bg: #070d19;
+      --card: #162033;
+      --border: #283652;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #2563eb;
@@ -23,16 +25,13 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 
     body {
-      background: var(--bg);
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
       color: var(--text);
       padding: 16px;
       line-height: 1.45;
     }
 
-    .container {
-      max-width: 740px;
-      margin: 0 auto;
-    }
+    .container { max-width: 780px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -43,34 +42,32 @@
       flex-wrap: wrap;
     }
 
-    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header h1 { font-size: 1.25rem; font-weight: 800; }
     header p { color: var(--muted); font-size: 0.88rem; }
+
+    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .nav-link {
       color: #93c5fd;
       text-decoration: none;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
+      font-weight: 600;
       border: 1px solid var(--border);
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       background: var(--card);
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 18px;
       margin-bottom: 16px;
     }
 
-    .card h2 {
-      font-size: 1.05rem;
-      margin-bottom: 12px;
-    }
-
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
     .hidden { display: none; }
-
     .field { margin-bottom: 12px; }
 
     label {
@@ -100,47 +97,48 @@
       color: #cbd5e1;
     }
 
-    .check-row input[type="checkbox"] {
-      width: auto;
-    }
+    .check-row input[type="checkbox"] { width: auto; }
 
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
     @media (max-width: 560px) {
       .row-2, .row-3 { grid-template-columns: 1fr; }
     }
 
-    button.btn {
+    button.btn, a.btn {
       width: 100%;
-      padding: 13px;
+      padding: 12px;
       border: none;
       border-radius: 10px;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
       margin-top: 4px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .btn-start { background: var(--primary); }
     .btn-start:hover { background: var(--primary-hover); }
-
     .btn-save { background: var(--success); }
     .btn-save:hover { background: var(--success-hover); }
-
     .btn-warn { background: var(--warn); }
     .btn-stop { background: var(--danger); margin-top: 10px; }
     .btn-ghost { background: #334155; }
+    .btn-street { background: #0284c7; }
+
+    #mapaRonda {
+      height: 290px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      z-index: 1;
+    }
 
     .telemetry {
       background: #0f172a;
@@ -211,9 +209,12 @@
     <header>
       <div>
         <h1>Controle de Plantão e Ronda</h1>
-        <p>Levantamento de viatura, perímetros de órgãos, abastecimento e relatório</p>
+        <p>Levantamento de viatura, mapa de perímetros, Street View, abastecimento e relatório</p>
       </div>
-      <a class="nav-link no-print" href="./cadastro-orgaos.html">+ Cadastrar Órgão</a>
+      <div class="nav-group no-print">
+        <a class="nav-link" href="./index.html">Central / Mapa</a>
+        <a class="nav-link" href="./cadastro-orgaos.html">+ Cadastrar Órgão</a>
+      </div>
     </header>
 
     <div class="status" id="statusBox"></div>
@@ -277,13 +278,16 @@
     <section class="card hidden" id="cardAtivo">
       <h2>2. Patrulhamento em Andamento <span class="badge-ativo">ATIVO</span></h2>
 
+      <div id="mapaRonda"></div>
+
       <div class="telemetry" id="telemetriaBox">
         Aguardando leitura de GPS...
       </div>
 
-      <div class="row-2">
+      <div class="row-3">
         <button type="button" class="btn btn-ghost" id="btnPingAgora">Atualizar GPS agora</button>
         <button type="button" class="btn btn-start" id="btnToggleAuto">Rastreio Auto: LIGADO</button>
+        <a class="btn btn-street" id="btnStreetViewAtual" href="#" target="_blank" rel="noopener">Abrir Street View</a>
       </div>
 
       <div class="row-2" style="margin-top: 8px;">
@@ -373,6 +377,83 @@
     let timerGps = null;
     let autoGpsAtivo = true;
 
+    let mapaRonda = null;
+    let camadaPerimetrosRonda = null;
+    let marcadorAgenteRonda = null;
+    let circuloPrecisaoRonda = null;
+
+    function urlStreetView(lat, lng) {
+      return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+    }
+
+    function extrairLatLng(localizacao) {
+      if (!localizacao) return null;
+      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
+        return { lng: Number(localizacao.coordinates[0]), lat: Number(localizacao.coordinates[1]) };
+      }
+      if (typeof localizacao === "string") {
+        const match = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (match) return { lng: Number(match[1]), lat: Number(match[2]) };
+      }
+      return null;
+    }
+
+    async function inicializarMapaRonda() {
+      if (!mapaRonda) {
+        mapaRonda = L.map("mapaRonda").setView([-20.4697, -54.6201], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(mapaRonda);
+        camadaPerimetrosRonda = L.layerGroup().addTo(mapaRonda);
+      }
+
+      setTimeout(() => mapaRonda.invalidateSize(), 150);
+
+      const { data: orgaos } = await db
+        .from("orgaos_publicos")
+        .select("nome, categoria, raio_metros, localizacao")
+        .eq("ativo", true);
+
+      camadaPerimetrosRonda.clearLayers();
+      for (const o of (orgaos || [])) {
+        const coords = extrairLatLng(o.localizacao);
+        if (!coords) continue;
+        L.circle([coords.lat, coords.lng], {
+          radius: Number(o.raio_metros) || 50,
+          color: "#38bdf8",
+          fillColor: "#0ea5e9",
+          fillOpacity: 0.14,
+          weight: 2
+        }).addTo(camadaPerimetrosRonda).bindPopup(`<strong>${o.nome}</strong> (${o.raio_metros || 50}m)`);
+      }
+    }
+
+    function atualizarAgenteNoMapa(lat, lng, accuracy) {
+      if (!mapaRonda) return;
+      if (marcadorAgenteRonda) mapaRonda.removeLayer(marcadorAgenteRonda);
+      if (circuloPrecisaoRonda) mapaRonda.removeLayer(circuloPrecisaoRonda);
+
+      marcadorAgenteRonda = L.circleMarker([lat, lng], {
+        radius: 9,
+        color: "#ffffff",
+        weight: 3,
+        fillColor: "#2563eb",
+        fillOpacity: 1
+      }).addTo(mapaRonda).bindPopup("<strong>Agente / Viatura</strong>");
+
+      circuloPrecisaoRonda = L.circle([lat, lng], {
+        radius: accuracy || 20,
+        color: "#60a5fa",
+        fillColor: "#3b82f6",
+        fillOpacity: 0.14,
+        weight: 1
+      }).addTo(mapaRonda);
+
+      mapaRonda.setView([lat, lng], 16);
+      const btnSv = document.getElementById("btnStreetViewAtual");
+      if (btnSv) btnSv.href = urlStreetView(lat, lng);
+    }
+
     const statusBox = document.getElementById("statusBox");
     function mostrarStatus(tipo, msg) {
       statusBox.className = `status show ${tipo}`;
@@ -436,6 +517,7 @@
       cRel.classList.add("hidden");
       atualizarBotaoBackend();
       renderVisitas();
+      inicializarMapaRonda();
     }
 
     async function obterOuCriarViatura(prefixo, tipo) {
@@ -554,9 +636,7 @@
         body: JSON.stringify(payload)
       });
 
-      if (!resp.ok) {
-        throw new Error(`Backend Java retornou HTTP ${resp.status}`);
-      }
+      if (!resp.ok) throw new Error(`Backend Java retornou HTTP ${resp.status}`);
 
       const { data: visitasBanco } = await db
         .from("visitas_orgaos")
@@ -663,6 +743,8 @@
         async (pos) => {
           const { latitude: lat, longitude: lng, accuracy } = pos.coords;
           const agoraIso = new Date().toISOString();
+
+          atualizarAgenteNoMapa(lat, lng, accuracy);
 
           if (accuracy && accuracy > 50) {
             document.getElementById("telemetriaBox").innerHTML = `
