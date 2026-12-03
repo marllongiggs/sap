@@ -539,10 +539,111 @@
       }
     }
 
+    function renderizarSelectFuncao(selectEl, membros, usadosEmOutrasFuncoes, valorAtual, { obrigatorio, labelVazio }) {
+      if (!membros.length) {
+        selectEl.innerHTML = `<option value="">${obrigatorio ? "Nenhum agente vinculado a esta equipe" : labelVazio}</option>`;
+        selectEl.value = "";
+        return;
+      }
+
+      const disponiveis = membros.filter(m => {
+        const texto = formatarAgenteCurto(m);
+        return texto === valorAtual || !usadosEmOutrasFuncoes.has(texto);
+      });
+
+      const prefixo = obrigatorio ? "" : `<option value="">${labelVazio}</option>`;
+      selectEl.innerHTML = prefixo + disponiveis.map(m => {
+        const texto = formatarAgenteCurto(m);
+        return `<option value="${texto}">${texto}</option>`;
+      }).join("");
+
+      const valoresValidos = new Set(Array.from(selectEl.options).map(o => o.value));
+      if (valorAtual && valoresValidos.has(valorAtual)) {
+        selectEl.value = valorAtual;
+      } else if (obrigatorio && disponiveis.length > 0) {
+        selectEl.value = formatarAgenteCurto(disponiveis[0]);
+      } else {
+        selectEl.value = "";
+      }
+    }
+
+    function atualizarOpcoesSemDuplicidade(membros, inicializarPadrao = false) {
+      const selCmd = document.getElementById("selComandanteVtr");
+      const selMot = document.getElementById("selMotoristaVtr");
+      const selP1 = document.getElementById("selPatrulheiro1");
+      const selP2 = document.getElementById("selPatrulheiro2");
+
+      if (!membros.length) {
+        selCmd.innerHTML = `<option value="">Nenhum agente vinculado a esta equipe</option>`;
+        selMot.innerHTML = `<option value="">Nenhum / Não escalado</option>`;
+        selP1.innerHTML = `<option value="">Não escalado</option>`;
+        selP2.innerHTML = `<option value="">Não escalado</option>`;
+        return;
+      }
+
+      let cmdVal = selCmd.value;
+      let motVal = selMot.value;
+      let p1Val = selP1.value;
+      let p2Val = selP2.value;
+
+      if (inicializarPadrao) {
+        const todosTextos = new Set(membros.map(m => formatarAgenteCurto(m)));
+        const motoristaPadrao = membros.find(m => (m.funcao_na_equipe || "").toLowerCase().includes("motorista"));
+        motVal = motoristaPadrao ? formatarAgenteCurto(motoristaPadrao) : "";
+
+        const candidatoCmd = membros.find(m => {
+          const t = formatarAgenteCurto(m);
+          return t !== motVal && todosTextos.has(t);
+        });
+        cmdVal = candidatoCmd ? formatarAgenteCurto(candidatoCmd) : formatarAgenteCurto(membros[0]);
+        p1Val = "";
+        p2Val = "";
+      }
+
+      const usadosPorCmd = new Set([motVal, p1Val, p2Val].filter(Boolean));
+      renderizarSelectFuncao(selCmd, membros, usadosPorCmd, cmdVal, {
+        obrigatorio: true,
+        labelVazio: ""
+      });
+      cmdVal = selCmd.value;
+
+      const usadosPorMot = new Set([cmdVal, p1Val, p2Val].filter(Boolean));
+      renderizarSelectFuncao(selMot, membros, usadosPorMot, motVal, {
+        obrigatorio: false,
+        labelVazio: "Nenhum / Não escalado"
+      });
+      motVal = selMot.value;
+
+      const usadosPorP1 = new Set([cmdVal, motVal, p2Val].filter(Boolean));
+      renderizarSelectFuncao(selP1, membros, usadosPorP1, p1Val, {
+        obrigatorio: false,
+        labelVazio: "Não escalado"
+      });
+      p1Val = selP1.value;
+
+      const usadosPorP2 = new Set([cmdVal, motVal, p1Val].filter(Boolean));
+      renderizarSelectFuncao(selP2, membros, usadosPorP2, p2Val, {
+        obrigatorio: false,
+        labelVazio: "Não escalado"
+      });
+    }
+
+    function recalcularFuncoesDaViatura() {
+      const eqId = document.getElementById("selEquipe").value;
+      const membros = membrosPorEquipe.get(eqId) || [];
+      atualizarOpcoesSemDuplicidade(membros, false);
+    }
+
+    document.getElementById("selComandanteVtr").addEventListener("change", recalcularFuncoesDaViatura);
+    document.getElementById("selMotoristaVtr").addEventListener("change", recalcularFuncoesDaViatura);
+    document.getElementById("selPatrulheiro1").addEventListener("change", recalcularFuncoesDaViatura);
+    document.getElementById("selPatrulheiro2").addEventListener("change", recalcularFuncoesDaViatura);
+
     document.getElementById("btnAddPatrulheiro").addEventListener("click", () => {
       if (qtdPatrulheirosVisiveis < 2) {
         qtdPatrulheirosVisiveis += 1;
         atualizarCamposPatrulheiros();
+        recalcularFuncoesDaViatura();
       }
     });
 
@@ -555,6 +656,7 @@
         qtdPatrulheirosVisiveis = 0;
       }
       atualizarCamposPatrulheiros();
+      recalcularFuncoesDaViatura();
     });
 
     async function carregarDadosComandoCentral() {
@@ -596,45 +698,19 @@
       }
 
       atualizarCamposPatrulheiros();
-      sincronizarEscalaEDetalhe();
+      sincronizarEscalaEDetalhe(true);
     }
 
-    function sincronizarEscalaEDetalhe() {
+    function sincronizarEscalaEDetalhe(inicializarPadrao = false) {
       const vtrId = document.getElementById("selViatura").value;
       const eqId = document.getElementById("selEquipe").value;
-      const selCmd = document.getElementById("selComandanteVtr");
-      const selMot = document.getElementById("selMotoristaVtr");
-      const selP1 = document.getElementById("selPatrulheiro1");
-      const selP2 = document.getElementById("selPatrulheiro2");
       const box = document.getElementById("detalheSelecao");
 
       const vtr = viaturasDisponiveis.find(v => v.id === vtrId) || null;
       const eq = equipesDisponiveis.find(e => e.id === eqId) || null;
       const membros = membrosPorEquipe.get(eqId) || [];
 
-      if (!membros.length) {
-        selCmd.innerHTML = `<option value="">Nenhum agente vinculado a esta equipe</option>`;
-        selMot.innerHTML = `<option value="">Nenhum / Não escalado</option>`;
-        selP1.innerHTML = `<option value="">Não escalado</option>`;
-        selP2.innerHTML = `<option value="">Não escalado</option>`;
-      } else {
-        const opcoesAgentes = membros.map(m => {
-          const texto = formatarAgenteCurto(m);
-          return `<option value="${texto}">${texto}</option>`;
-        }).join("");
-
-        selCmd.innerHTML = opcoesAgentes;
-
-        const motoristaPadrao = membros.find(m => (m.funcao_na_equipe || "").toLowerCase().includes("motorista"));
-        selMot.innerHTML = `<option value="">Não escalado</option>` + opcoesAgentes;
-        if (motoristaPadrao) {
-          selMot.value = formatarAgenteCurto(motoristaPadrao);
-        }
-
-        const optVazio = `<option value="">Não escalado</option>`;
-        selP1.innerHTML = optVazio + opcoesAgentes;
-        selP2.innerHTML = optVazio + opcoesAgentes;
-      }
+      atualizarOpcoesSemDuplicidade(membros, inicializarPadrao);
 
       const resumoMembros = membros.length
         ? membros.map(m => formatarAgenteCurto(m)).join(", ")
@@ -647,8 +723,8 @@
       `;
     }
 
-    document.getElementById("selViatura").addEventListener("change", sincronizarEscalaEDetalhe);
-    document.getElementById("selEquipe").addEventListener("change", sincronizarEscalaEDetalhe);
+    document.getElementById("selViatura").addEventListener("change", () => sincronizarEscalaEDetalhe(false));
+    document.getElementById("selEquipe").addEventListener("change", () => sincronizarEscalaEDetalhe(true));
 
     function salvarEstadoLocal() {
       if (estadoLocal) {
@@ -726,6 +802,12 @@
 
       if (!viatura || !equipe || !comandanteVtr || Number.isNaN(kmInicial) || Number.isNaN(combInicial)) {
         mostrarStatus("err", "Selecione viatura, equipe, Comandante da VTR, KM inicial e nível de combustível.");
+        return;
+      }
+
+      const escalados = [comandanteVtr, motoristaVtr, patrulheiro1, patrulheiro2].filter(Boolean);
+      if (new Set(escalados).size !== escalados.length) {
+        mostrarStatus("err", "O mesmo agente não pode ocupar mais de uma função na mesma viatura.");
         return;
       }
 
