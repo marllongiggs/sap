@@ -67,7 +67,7 @@
     }
 
     .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .field { margin-bottom: 12px; }
 
     label {
@@ -99,6 +99,27 @@
     }
 
     .box-info strong { color: var(--text); }
+
+    .patrulheiro-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .btn-mini {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover { background: #334155; }
 
     .check-row {
       display: flex;
@@ -259,11 +280,39 @@
         Selecione viatura e equipe cadastradas no Comando Central.
       </div>
 
-      <div class="field">
-        <label for="selComandante">Comandante / Operador da Ronda (Agente da Equipe)</label>
-        <select id="selComandante">
-          <option value="">Selecione a equipe primeiro</option>
-        </select>
+      <div class="row-2">
+        <div class="field">
+          <label for="selComandanteVtr">Comandante da VTR</label>
+          <select id="selComandanteVtr">
+            <option value="">Selecione a equipe primeiro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selMotoristaVtr">Motorista</label>
+          <select id="selMotoristaVtr">
+            <option value="">Nenhum / Não aplicável</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="patrulheiro-bar">
+        <button type="button" class="btn-mini" id="btnAddPatrulheiro">+ Adicionar Patrulheiro</button>
+        <button type="button" class="btn-mini hidden" id="btnRemoverUltimoPatrulheiro">Remover Último Patrulheiro</button>
+      </div>
+
+      <div class="row-2">
+        <div class="field hidden" id="campoPatrulheiro1">
+          <label for="selPatrulheiro1">Patrulheiro 1</label>
+          <select id="selPatrulheiro1">
+            <option value="">Selecione...</option>
+          </select>
+        </div>
+        <div class="field hidden" id="campoPatrulheiro2">
+          <label for="selPatrulheiro2">Patrulheiro 2</label>
+          <select id="selPatrulheiro2">
+            <option value="">Selecione...</option>
+          </select>
+        </div>
       </div>
 
       <div class="row-2">
@@ -348,6 +397,7 @@
     let viaturasDisponiveis = [];
     let equipesDisponiveis = [];
     let membrosPorEquipe = new Map();
+    let qtdPatrulheirosVisiveis = 0; // 0, 1 ou 2
 
     const CORES_CATEGORIA = {
       unidades_de_ensino: "#3b82f6",
@@ -460,6 +510,53 @@
       statusBox.innerHTML = msg;
     }
 
+    function formatarAgenteCurto(m) {
+      const ag = m.agentes;
+      const chefeTag = (m.funcao_na_equipe || "").toLowerCase().includes("chefe") ? " [CHEFE DE EQUIPE]" : "";
+      return `${ag.graduacao} ${ag.nome_guerra}${ag.matricula ? ` (Mat. ${ag.matricula})` : ""}${chefeTag}`;
+    }
+
+    function atualizarCamposPatrulheiros() {
+      const c1 = document.getElementById("campoPatrulheiro1");
+      const c2 = document.getElementById("campoPatrulheiro2");
+      const btnAdd = document.getElementById("btnAddPatrulheiro");
+      const btnRem = document.getElementById("btnRemoverUltimoPatrulheiro");
+
+      c1.classList.toggle("hidden", qtdPatrulheirosVisiveis < 1);
+      c2.classList.toggle("hidden", qtdPatrulheirosVisiveis < 2);
+
+      if (qtdPatrulheirosVisiveis === 0) {
+        btnAdd.textContent = "+ Adicionar Patrulheiro (Patrulheiro 1)";
+        btnAdd.classList.remove("hidden");
+        btnRem.classList.add("hidden");
+      } else if (qtdPatrulheirosVisiveis === 1) {
+        btnAdd.textContent = "+ Adicionar Patrulheiro (Patrulheiro 2)";
+        btnAdd.classList.remove("hidden");
+        btnRem.classList.remove("hidden");
+      } else {
+        btnAdd.classList.add("hidden");
+        btnRem.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("btnAddPatrulheiro").addEventListener("click", () => {
+      if (qtdPatrulheirosVisiveis < 2) {
+        qtdPatrulheirosVisiveis += 1;
+        atualizarCamposPatrulheiros();
+      }
+    });
+
+    document.getElementById("btnRemoverUltimoPatrulheiro").addEventListener("click", () => {
+      if (qtdPatrulheirosVisiveis === 2) {
+        document.getElementById("selPatrulheiro2").value = "";
+        qtdPatrulheirosVisiveis = 1;
+      } else if (qtdPatrulheirosVisiveis === 1) {
+        document.getElementById("selPatrulheiro1").value = "";
+        qtdPatrulheirosVisiveis = 0;
+      }
+      atualizarCamposPatrulheiros();
+    });
+
     async function carregarDadosComandoCentral() {
       const selVtr = document.getElementById("selViatura");
       const selEq = document.getElementById("selEquipe");
@@ -498,13 +595,17 @@
         membrosPorEquipe.get(m.equipe_id).push(m);
       }
 
-      sincronizarComandanteEDetalhe();
+      atualizarCamposPatrulheiros();
+      sincronizarEscalaEDetalhe();
     }
 
-    function sincronizarComandanteEDetalhe() {
+    function sincronizarEscalaEDetalhe() {
       const vtrId = document.getElementById("selViatura").value;
       const eqId = document.getElementById("selEquipe").value;
-      const selCmd = document.getElementById("selComandante");
+      const selCmd = document.getElementById("selComandanteVtr");
+      const selMot = document.getElementById("selMotoristaVtr");
+      const selP1 = document.getElementById("selPatrulheiro1");
+      const selP2 = document.getElementById("selPatrulheiro2");
       const box = document.getElementById("detalheSelecao");
 
       const vtr = viaturasDisponiveis.find(v => v.id === vtrId) || null;
@@ -513,16 +614,31 @@
 
       if (!membros.length) {
         selCmd.innerHTML = `<option value="">Nenhum agente vinculado a esta equipe</option>`;
+        selMot.innerHTML = `<option value="">Nenhum / Não aplicável</option>`;
+        selP1.innerHTML = `<option value="">Nenhum / Não aplicável</option>`;
+        selP2.innerHTML = `<option value="">Nenhum / Não aplicável</option>`;
       } else {
-        selCmd.innerHTML = membros.map(m => {
-          const ag = m.agentes;
-          const label = `${ag.graduacao} ${ag.nome_guerra}${ag.matricula ? ` (Mat. ${ag.matricula})` : ""} — ${m.funcao_na_equipe || "Integrante"}`;
-          return `<option value="${label}">${label}</option>`;
+        const opcoesAgentes = membros.map(m => {
+          const texto = formatarAgenteCurto(m);
+          return `<option value="${texto}">${texto}</option>`;
         }).join("");
+
+        selCmd.innerHTML = opcoesAgentes;
+
+        // Tenta pré-selecionar alguém com função de motorista se houver
+        const motoristaPadrao = membros.find(m => (m.funcao_na_equipe || "").toLowerCase().includes("motorista"));
+        selMot.innerHTML = `<option value="">Não escalado</option>` + opcoesAgentes;
+        if (motoristaPadrao) {
+          selMot.value = formatarAgenteCurto(motoristaPadrao);
+        }
+
+        const optVazio = `<option value="">Não escalado</option>`;
+        selP1.innerHTML = optVazio + opcoesAgentes;
+        selP2.innerHTML = optVazio + opcoesAgentes;
       }
 
       const resumoMembros = membros.length
-        ? membros.map(m => `${m.agentes.graduacao} ${m.agentes.nome_guerra}${m.agentes.matricula ? ` [Mat. ${m.agentes.matricula}]` : ""}`).join(", ")
+        ? membros.map(m => formatarAgenteCurto(m)).join(", ")
         : "Sem agentes vinculados";
 
       box.innerHTML = `
@@ -532,8 +648,8 @@
       `;
     }
 
-    document.getElementById("selViatura").addEventListener("change", sincronizarComandanteEDetalhe);
-    document.getElementById("selEquipe").addEventListener("change", sincronizarComandanteEDetalhe);
+    document.getElementById("selViatura").addEventListener("change", sincronizarEscalaEDetalhe);
+    document.getElementById("selEquipe").addEventListener("change", sincronizarEscalaEDetalhe);
 
     function salvarEstadoLocal() {
       if (estadoLocal) {
@@ -596,7 +712,11 @@
     document.getElementById("btnIniciarPlantao").addEventListener("click", async () => {
       const vtrId = document.getElementById("selViatura").value;
       const eqId = document.getElementById("selEquipe").value;
-      const comandante = document.getElementById("selComandante").value.trim();
+      const comandanteVtr = document.getElementById("selComandanteVtr").value.trim();
+      const motoristaVtr = document.getElementById("selMotoristaVtr").value.trim();
+      const patrulheiro1 = qtdPatrulheirosVisiveis >= 1 ? document.getElementById("selPatrulheiro1").value.trim() : "";
+      const patrulheiro2 = qtdPatrulheirosVisiveis >= 2 ? document.getElementById("selPatrulheiro2").value.trim() : "";
+
       const kmInicial = parseFloat(document.getElementById("kmInicial").value);
       const combInicial = parseFloat(document.getElementById("combInicial").value);
       const apiJavaUrl = document.getElementById("apiJavaUrl").value.trim().replace(/\/+$/, "");
@@ -604,14 +724,18 @@
 
       const viatura = viaturasDisponiveis.find(v => v.id === vtrId);
       const equipe = equipesDisponiveis.find(e => e.id === eqId);
-      const membros = membrosPorEquipe.get(eqId) || [];
 
-      if (!viatura || !equipe || !comandante || Number.isNaN(kmInicial) || Number.isNaN(combInicial)) {
-        mostrarStatus("err", "Selecione viatura, equipe com agente, comandante, KM inicial e nível de combustível.");
+      if (!viatura || !equipe || !comandanteVtr || Number.isNaN(kmInicial) || Number.isNaN(combInicial)) {
+        mostrarStatus("err", "Selecione viatura, equipe, Comandante da VTR, KM inicial e nível de combustível.");
         return;
       }
 
-      const guarnicaoTexto = `${equipe.nome} — ${membros.map(m => `${m.agentes.graduacao} ${m.agentes.nome_guerra}${m.agentes.matricula ? ` (Mat. ${m.agentes.matricula})` : ""}`).join(", ")}`;
+      const partesEscala = [`Cmd VTR: ${comandanteVtr}`];
+      if (motoristaVtr) partesEscala.push(`Motorista: ${motoristaVtr}`);
+      if (patrulheiro1) partesEscala.push(`Patrulheiro 1: ${patrulheiro1}`);
+      if (patrulheiro2) partesEscala.push(`Patrulheiro 2: ${patrulheiro2}`);
+
+      const guarnicaoTexto = `${equipe.nome} — ${partesEscala.join(" | ")}`;
 
       try {
         mostrarStatus("warn", "Abrindo plantão no Supabase...");
@@ -620,7 +744,7 @@
           .from("plantoes")
           .insert([{
             viatura_id: viatura.id,
-            comandante_identificador: comandante,
+            comandante_identificador: comandanteVtr,
             guarnicao: guarnicaoTexto,
             km_inicial: kmInicial,
             nivel_combustivel_inicial: combInicial,
@@ -637,7 +761,10 @@
           placa: viatura.placa || "",
           tipo: viatura.tipo,
           equipeNome: equipe.nome,
-          comandante,
+          comandante: comandanteVtr,
+          motorista: motoristaVtr || null,
+          patrulheiro1: patrulheiro1 || null,
+          patrulheiro2: patrulheiro2 || null,
           guarnicao: guarnicaoTexto,
           abertoEm: plantao.aberto_em,
           kmInicial,
@@ -818,7 +945,7 @@
               : await processarGpsDiretoSupabase(pos, agoraIso);
 
             document.getElementById("telemetriaBox").innerHTML = `
-              <strong>Viatura:</strong> ${estadoLocal.prefixo} ${estadoLocal.placa ? `(${estadoLocal.placa})` : ""} • <strong>Equipe:</strong> ${estadoLocal.equipeNome || ""}<br/>
+              <strong>Viatura:</strong> ${estadoLocal.prefixo} ${estadoLocal.placa ? `(${estadoLocal.placa})` : ""} • <strong>Guarnição:</strong> ${estadoLocal.guarnicao || ""}<br/>
               <strong>GPS:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy || 0)}m)<br/>
               ${detalhePosto}
             `;
