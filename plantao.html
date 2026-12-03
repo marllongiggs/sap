@@ -164,7 +164,7 @@
     .btn-street { background: #0284c7; }
 
     #mapaRonda {
-      height: 310px;
+      height: 330px;
       width: 100%;
       border-radius: 12px;
       border: 1px solid var(--border);
@@ -449,47 +449,83 @@
         .select("nome, categoria, raio_metros, localizacao")
         .eq("ativo", true);
 
+      const nomesVisitados = new Set((estadoLocal?.visitas || []).map(v => v.orgao_nome));
+
       camadaPerimetrosRonda.clearLayers();
       for (const o of (orgaos || [])) {
         const coords = extrairLatLng(o.localizacao);
         if (!coords) continue;
         const cor = corPorCategoria(o.categoria);
+        const visitada = nomesVisitados.has(o.nome);
 
         L.circle([coords.lat, coords.lng], {
           radius: Number(o.raio_metros) || 50,
           color: cor,
           fillColor: cor,
-          fillOpacity: 0.15,
-          weight: 2
+          fillOpacity: visitada ? 0.24 : 0.14,
+          weight: visitada ? 3 : 2
         }).addTo(camadaPerimetrosRonda);
 
         L.circleMarker([coords.lat, coords.lng], {
-          radius: 7,
+          radius: visitada ? 8 : 7,
           color: "#ffffff",
           weight: 2,
           fillColor: cor,
           fillOpacity: 1
-        }).addTo(camadaPerimetrosRonda).bindTooltip(o.nome, {
-          permanent: true,
-          direction: "top",
-          offset: [0, -7],
-          className: "rotulo-fixo"
-        });
+        })
+          .addTo(camadaPerimetrosRonda)
+          .bindTooltip(`${visitada ? "✓ " : "🏛️ "}${o.nome}`, {
+            permanent: true,
+            direction: "top",
+            offset: [0, -7],
+            className: "rotulo-fixo"
+          })
+          .bindPopup(`
+            <strong>${o.nome}</strong><br/>
+            Categoria: ${o.categoria || "outro"}<br/>
+            Raio: ${Number(o.raio_metros) || 50}m<br/>
+            Status na ronda: ${visitada ? "Visitada" : "Não visitada ainda"}
+          `);
+      }
+
+      if (estadoLocal?.ultimoSinal) {
+        atualizarAgenteNoMapa(
+          estadoLocal.ultimoSinal.lat,
+          estadoLocal.ultimoSinal.lng,
+          estadoLocal.ultimoSinal.accuracy,
+          estadoLocal.ultimoSinal.hora
+        );
       }
     }
 
-    function atualizarAgenteNoMapa(lat, lng, accuracy) {
+    function atualizarAgenteNoMapa(lat, lng, accuracy, horaTexto = null) {
       if (!mapaRonda) return;
       if (marcadorAgenteRonda) mapaRonda.removeLayer(marcadorAgenteRonda);
       if (circuloPrecisaoRonda) mapaRonda.removeLayer(circuloPrecisaoRonda);
 
+      const prefixo = estadoLocal?.prefixo || "VTR";
+      const horaFormatada = horaTexto || new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
       marcadorAgenteRonda = L.circleMarker([lat, lng], {
-        radius: 9,
+        radius: 10,
         color: "#ffffff",
         weight: 3,
         fillColor: "#1d4ed8",
         fillOpacity: 1
-      }).addTo(mapaRonda).bindPopup("<strong>Agente / Viatura</strong>");
+      })
+        .addTo(mapaRonda)
+        .bindTooltip(`🚔 ${prefixo} (${horaFormatada})`, {
+          permanent: true,
+          direction: "bottom",
+          offset: [0, 8],
+          className: "rotulo-fixo"
+        })
+        .bindPopup(`
+          <strong>Último sinal — VTR ${prefixo}</strong><br/>
+          Horário: ${horaFormatada}<br/>
+          Coord.: ${lat.toFixed(6)}, ${lng.toFixed(6)}<br/>
+          <a href="${urlStreetView(lat, lng)}" target="_blank" rel="noopener">Abrir Street View</a>
+        `);
 
       circuloPrecisaoRonda = L.circle([lat, lng], {
         radius: accuracy || 20,
@@ -914,7 +950,8 @@
           apiJavaUrl,
           usarBackendJava,
           visitas: [],
-          visitaAberta: null
+          visitaAberta: null,
+          ultimoSinal: null
         };
 
         salvarEstadoLocal();
@@ -984,6 +1021,7 @@
         estadoLocal.visitaAberta = estadoLocal.visitas.find(v => !v.saida_em) || null;
         salvarEstadoLocal();
         renderVisitas();
+        inicializarMapaRonda();
       }
 
       const json = await resp.json();
@@ -1009,6 +1047,7 @@
       const alvo = (!error && proximos && proximos.length > 0) ? proximos[0] : null;
       const dentroRaioEntrada = alvo && alvo.distancia_metros <= alvo.raio_metros;
       const dentroRaioSaida = alvo && alvo.distancia_metros <= (alvo.raio_metros + 15);
+      let mudouVisitas = false;
 
       if (estadoLocal.visitaAberta) {
         const mesmaOrgao = alvo && alvo.id === estadoLocal.visitaAberta.orgao_id;
@@ -1022,8 +1061,7 @@
           const itemLista = estadoLocal.visitas.find(v => v.id === visitaId);
           if (itemLista) itemLista.saida_em = agoraIso;
           estadoLocal.visitaAberta = null;
-          salvarEstadoLocal();
-          renderVisitas();
+          mudouVisitas = true;
         }
       }
 
@@ -1050,9 +1088,14 @@
           };
           estadoLocal.visitaAberta = novaVisita;
           estadoLocal.visitas.push(novaVisita);
-          salvarEstadoLocal();
-          renderVisitas();
+          mudouVisitas = true;
         }
+      }
+
+      if (mudouVisitas) {
+        salvarEstadoLocal();
+        renderVisitas();
+        inicializarMapaRonda();
       }
 
       if (estadoLocal.visitaAberta) {
@@ -1071,12 +1114,15 @@
         async (pos) => {
           const { latitude: lat, longitude: lng, accuracy } = pos.coords;
           const agoraIso = new Date().toISOString();
+          const horaTexto = new Date(agoraIso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-          atualizarAgenteNoMapa(lat, lng, accuracy);
+          estadoLocal.ultimoSinal = { lat, lng, accuracy, hora: horaTexto };
+          salvarEstadoLocal();
+          atualizarAgenteNoMapa(lat, lng, accuracy, horaTexto);
 
           if (accuracy && accuracy > 50) {
             document.getElementById("telemetriaBox").innerHTML = `
-              <strong>GPS:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy)}m) — <em>Leitura ignorada por baixa precisão</em>
+              <strong>Último sinal (${horaTexto}):</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy)}m) — <em>Leitura ignorada por baixa precisão</em>
             `;
             return;
           }
@@ -1088,7 +1134,7 @@
 
             document.getElementById("telemetriaBox").innerHTML = `
               <strong>Viatura:</strong> ${estadoLocal.prefixo} ${estadoLocal.placa ? `(${estadoLocal.placa})` : ""} • <strong>Guarnição:</strong> ${estadoLocal.guarnicao || ""}<br/>
-              <strong>GPS:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy || 0)}m)<br/>
+              <strong>Último sinal (${horaTexto}):</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(accuracy || 0)}m)<br/>
               ${detalhePosto}
             `;
           } catch (err) {
