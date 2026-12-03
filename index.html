@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Ronda Operacional — GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .grid-acoes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-acoes { grid-template-columns: 1fr; }
+    }
+
+    .acao-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .acao-card h2 {
+      font-size: 1.08rem;
+      margin-bottom: 6px;
+    }
+
+    .acao-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 13px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #fff;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .info-card h3 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .status-line {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .status-line strong { color: var(--text); }
+
+    .badge-ok {
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .badge-warn {
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .passos {
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="tag">Patrulhamento Urbano • GCM</span>
+      <h1>Ronda Operacional em Órgãos Públicos</h1>
+      <p>
+        Abertura de viatura, detecção automática de perímetros por GPS, registro de abastecimento
+        e relatório consolidado ao final do plantão.
+      </p>
+    </header>
+
+    <section class="grid-acoes">
+      <div class="acao-card">
+        <div>
+          <h2>Controle de Plantão</h2>
+          <p>
+            Faça o levantamento da viatura (KM, combustível e guarnição), acompanhe a ronda,
+            registre abastecimentos e emita o relatório final.
+          </p>
+        </div>
+        <a class="btn btn-primary" href="./plantao.html">Abrir Plantão</a>
+      </div>
+
+      <div class="acao-card">
+        <div>
+          <h2>Cadastro de Órgãos</h2>
+          <p>
+            Cadastre escolas, unidades de saúde, praças, secretarias e parques na frente do prédio
+            ou inserindo latitude e longitude manualmente.
+          </p>
+        </div>
+        <a class="btn btn-success" href="./cadastro-orgaos.html">Cadastrar Órgão</a>
+      </div>
+    </section>
+
+    <section class="info-card">
+      <h3>Status da Base Operacional</h3>
+      <div class="status-line" id="statusBase">
+        Verificando conexão com o Supabase...
+      </div>
+
+      <ol class="passos">
+        <li>Cadastre ou confira os perímetros dos órgãos públicos em <strong>Cadastro de Órgãos</strong>.</li>
+        <li>No início do expediente, abra a viatura em <strong>Controle de Plantão</strong> e mantenha o GPS ativo.</li>
+        <li>Lance abastecimentos durante o turno quando ocorrerem e encerre ao final para gerar o relatório (tela, PDF ou CSV).</li>
+      </ol>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function verificarBase() {
+      const box = document.getElementById("statusBase");
+      try {
+        const { count, error } = await db
+          .from("orgaos_publicos")
+          .select("*", { count: "exact", head: true })
+          .eq("ativo", true);
+
+        if (error) {
+          box.innerHTML = `<span class="badge-warn">Atenção na conexão:</span> ${error.message}`;
+          return;
+        }
+
+        const total = count ?? 0;
+        box.innerHTML = `
+          <span class="badge-ok">Supabase conectado</span> •
+          <strong>${total}</strong> ${total === 1 ? "órgão público ativo" : "órgãos públicos ativos"} na base.
+        `;
+      } catch (err) {
+        box.innerHTML = `<span class="badge-warn">Erro ao consultar base:</span> ${err.message}`;
+      }
+    }
+
+    verificarBase();
+  </script>
+</body>
+</html>
