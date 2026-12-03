@@ -1,0 +1,13 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://db.uuhvbyuyckvofxzsliqq.supabase.co:5432/postgres?sslmode=require}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+
+ronda:
+  gps:
+    precisao-maxima-metros: 50.0
+    margem-histerese-metros: 15.0
