@@ -262,8 +262,6 @@
     .btn-primary { background: var(--primary); }
     .btn-save { background: var(--success); }
     .btn-danger { background: var(--danger); }
-    .btn-ghost { background: #334155; }
-    .btn-warn { background: var(--warn); }
     .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
 
     .lista {
@@ -733,27 +731,48 @@
         return;
       }
 
-      const nova = {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        nome, tipo, gestorId, viaturaIds, agenteIds
-      };
+      const { data: inserida, error } = await db
+        .from("regioes_operacionais")
+        .insert([{
+          nome,
+          tipo,
+          gestor_agente_id: gestorId,
+          viatura_ids: viaturaIds,
+          agente_ids: agenteIds
+        }])
+        .select("*")
+        .single();
+
+      const nova = inserida
+        ? {
+            id: inserida.id,
+            nome: inserida.nome,
+            tipo: inserida.tipo,
+            gestorId: inserida.gestor_agente_id,
+            viaturaIds: inserida.viatura_ids || [],
+            agenteIds: inserida.agente_ids || []
+          }
+        : {
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+            nome, tipo, gestorId, viaturaIds, agenteIds
+          };
 
       regioes.push(nova);
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-
-      // Tentativa opcional de sincronizar com tabela no Supabase se existir
-      await db.from("regioes_operacionais").insert([{
-        nome, tipo, gestor_agente_id: gestorId, viatura_ids: viaturaIds, agente_ids: agenteIds
-      }]).catch(() => {});
-
       document.getElementById("regNome").value = "";
       renderChecklistsEListas();
-      mostrarStatus("ok", `Região/Especializada <strong>${nome}</strong> salva com ${viaturaIds.length} viatura(s) e ${agenteIds.length} operador(es).`);
+
+      if (error) {
+        mostrarStatus("err", `Salvo localmente, mas houve erro no Supabase: ${error.message}`);
+      } else {
+        mostrarStatus("ok", `Região/Especializada <strong>${nome}</strong> salva com ${viaturaIds.length} viatura(s) e ${agenteIds.length} operador(es).`);
+      }
     });
 
-    window.excluirRegiao = function(id) {
+    window.excluirRegiao = async function(id) {
       regioes = regioes.filter(r => r.id !== id);
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+      await db.from("regioes_operacionais").update({ ativo: false }).eq("id", id);
       renderChecklistsEListas();
       mostrarStatus("ok", "Região removida.");
     };
@@ -769,25 +788,43 @@
         return;
       }
 
-      const nova = {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        regiaoId, categoria, nome, endereco
-      };
+      const { data: inserida, error } = await db
+        .from("bases_operacionais")
+        .insert([{ regiao_id: regiaoId, categoria, nome, endereco }])
+        .select("*")
+        .single();
+
+      const nova = inserida
+        ? {
+            id: inserida.id,
+            regiaoId: inserida.regiao_id,
+            categoria: inserida.categoria,
+            nome: inserida.nome,
+            endereco: inserida.endereco
+          }
+        : {
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+            regiaoId, categoria, nome, endereco
+          };
 
       bases.push(nova);
       localStorage.setItem(KEY_BASES, JSON.stringify(bases));
-      await db.from("bases_operacionais").insert([{ regiao_id: regiaoId, categoria, nome, endereco }]).catch(() => {});
-
       document.getElementById("baseNome").value = "";
       document.getElementById("baseEndereco").value = "";
       renderBases();
       atualizarKpis();
-      mostrarStatus("ok", `${categoria === "SUB_BASE" ? "Sub-base" : "Base"} <strong>${nome}</strong> salva.`);
+
+      if (error) {
+        mostrarStatus("err", `Salvo localmente, mas houve erro no Supabase: ${error.message}`);
+      } else {
+        mostrarStatus("ok", `${categoria === "SUB_BASE" ? "Sub-base" : "Base"} <strong>${nome}</strong> salva.`);
+      }
     });
 
-    window.excluirBase = function(id) {
+    window.excluirBase = async function(id) {
       bases = bases.filter(b => b.id !== id);
       localStorage.setItem(KEY_BASES, JSON.stringify(bases));
+      await db.from("bases_operacionais").update({ ativo: false }).eq("id", id);
       renderBases();
       atualizarKpis();
       mostrarStatus("ok", "Base/Sub-base removida.");
@@ -797,13 +834,14 @@
       const escopo = document.getElementById("relEscopo").value;
       const regId = document.getElementById("relFiltroRegiao").value;
       const regsAlvo = regId ? regioes.filter(r => r.id === regId) : regioes;
-      const passagens = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
 
-      const { data: rondas } = await db
-        .from("plantoes")
-        .select("id, guarnicao, status, aberto_em, fechado_em, km_inicial, km_final, viaturas(prefixo)")
-        .order("aberto_em", { ascending: false })
-        .limit(30);
+      const [{ data: passagensBanco }, { data: rondas }] = await Promise.all([
+        db.from("passagens_servico").select("*").order("registrado_em", { ascending: false }).limit(30),
+        db.from("plantoes").select("id, guarnicao, status, aberto_em, fechado_em, km_inicial, km_final, viaturas(prefixo)").order("aberto_em", { ascending: false }).limit(30)
+      ]);
+
+      const passagensLocal = JSON.parse(localStorage.getItem(KEY_PASSAGENS) || "[]");
+      const passagens = (passagensBanco && passagensBanco.length) ? passagensBanco : passagensLocal;
 
       let texto = `RELATÓRIO DE GESTÃO GERAL (${new Date().toLocaleString("pt-BR")})\n`;
       texto += `============================================================\n`;
@@ -830,7 +868,14 @@
         }
       } else {
         texto += `ASSUNÇÃO / PASSAGEM DE SERVIÇO:\n`;
-        texto += (passagens.map(p => `- [${p.tipo}] ${p.chefeNome} | Região: ${p.regiaoNome || "—"} | VTRs: ${p.resumoVtrs || "—"} | ${new Date(p.registradoEm).toLocaleString("pt-BR")}`).join("\n") || "Nenhum registro de assunção/passagem.") + "\n\n";
+        texto += (passagens.map(p => {
+          const tipo = p.tipo;
+          const chefe = p.chefe_nome || p.chefeNome || "Chefe";
+          const reg = p.regiao_nome || p.regiaoNome || "—";
+          const vtrs = p.resumo_vtrs || p.resumoVtrs || "—";
+          const dt = p.registrado_em || p.registradoEm;
+          return `- [${tipo}] ${chefe} | Região: ${reg} | VTRs: ${vtrs} | ${dt ? new Date(dt).toLocaleString("pt-BR") : "—"}`;
+        }).join("\n") || "Nenhum registro de assunção/passagem.") + "\n\n";
         texto += `ÚLTIMAS RONDAS / PLANTÕES:\n`;
         texto += ((rondas || []).map(p => `- VTR ${p.viaturas?.prefixo || "—"} [${p.status}] KM ${p.km_inicial ?? "—"}→${p.km_final ?? "—"} | ${p.guarnicao || ""}`).join("\n") || "Sem registros.");
       }
@@ -839,15 +884,41 @@
     });
 
     async function carregarTudo() {
-      const [{ data: vtrs }, { data: ags }, { data: unis }] = await Promise.all([
+      const [{ data: vtrs }, { data: ags }, { data: unis }, { data: regsBanco }, { data: basesBanco }] = await Promise.all([
         db.from("viaturas").select("*").order("prefixo", { ascending: true }),
         db.from("agentes").select("*").eq("ativo", true).order("nome_guerra", { ascending: true }),
-        db.from("orgaos_publicos").select("*").eq("ativo", true).order("nome", { ascending: true })
+        db.from("orgaos_publicos").select("*").eq("ativo", true).order("nome", { ascending: true }),
+        db.from("regioes_operacionais").select("*").eq("ativo", true).order("nome", { ascending: true }),
+        db.from("bases_operacionais").select("*").eq("ativo", true).order("nome", { ascending: true })
       ]);
 
       viaturasAll = vtrs || [];
       agentesAll = ags || [];
       unidadesAll = unis || [];
+
+      if (regsBanco && regsBanco.length) {
+        regioes = regsBanco.map(r => ({
+          id: r.id,
+          nome: r.nome,
+          tipo: r.tipo,
+          gestorId: r.gestor_agente_id,
+          viaturaIds: r.viatura_ids || [],
+          agenteIds: r.agente_ids || []
+        }));
+        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+      }
+
+      if (basesBanco && basesBanco.length) {
+        bases = basesBanco.map(b => ({
+          id: b.id,
+          regiaoId: b.regiao_id,
+          categoria: b.categoria,
+          nome: b.nome,
+          endereco: b.endereco
+        }));
+        localStorage.setItem(KEY_BASES, JSON.stringify(bases));
+      }
+
       renderChecklistsEListas();
     }
 
