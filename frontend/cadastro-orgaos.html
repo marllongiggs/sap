@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadastro de Órgãos Públicos — Ronda GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warn: #d97706;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: none;
+    }
+
+    .card.active {
+      display: block;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .gps-box {
+      background: #0f172a;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .gps-box strong {
+      color: var(--text);
+    }
+
+    button.btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-gps { background: var(--primary); }
+    .btn-gps:hover { background: var(--primary-hover); }
+
+    .btn-save { background: var(--success); }
+    .btn-save:hover { background: var(--success-hover); }
+
+    .btn-secondary {
+      background: #334155;
+      margin-bottom: 10px;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+    .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Cadastro de Órgãos Públicos</h1>
+      <p>Registo rápido de perímetros para ronda operacional</p>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabGps">Estou na frente do prédio</button>
+      <button type="button" class="tab-btn" id="tabManual">Inserir Lat / Lng</button>
+    </div>
+
+    <!-- MODO 1: ESTOU NA FRENTE DO PRÉDIO -->
+    <section class="card active" id="cardGps">
+      <div class="field">
+        <label for="nomeGps">Nome da unidade / órgão público</label>
+        <input type="text" id="nomeGps" placeholder="Ex.: EMEI / UBS / Praça Central" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="catGps">Classificação</label>
+          <select id="catGps">
+            <option value="unidades_de_ensino">Unidades de Ensino</option>
+            <option value="unidades_de_saude">Unidades de Saúde</option>
+            <option value="praca">Praça</option>
+            <option value="secretaria">Secretaria</option>
+            <option value="parque">Parque</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="raioGps">Raio do perímetro (m)</label>
+          <input type="number" id="raioGps" value="50" min="10" max="500" />
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-secondary" id="btnCapturarGps">
+        Capturar localização atual (GPS)
+      </button>
+
+      <div class="gps-box" id="gpsInfo">
+        Coordenadas ainda não capturadas. Clique em <strong>Capturar localização atual</strong> antes de guardar.
+      </div>
+
+      <div class="field">
+        <label for="operadorGps">Identificação do agente / matrícula (opcional)</label>
+        <input type="text" id="operadorGps" placeholder="Ex.: GCM M.Costa" />
+      </div>
+
+      <button type="button" class="btn btn-save" id="btnSalvarGps">
+        Salvar no Supabase
+      </button>
+    </section>
+
+    <!-- MODO 2: INSERÇÃO MANUAL -->
+    <section class="card" id="cardManual">
+      <div class="field">
+        <label for="nomeManual">Nome da unidade / órgão público</label>
+        <input type="text" id="nomeManual" placeholder="Ex.: Escola Municipal / Secretaria" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="catManual">Classificação</label>
+          <select id="catManual">
+            <option value="unidades_de_ensino">Unidades de Ensino</option>
+            <option value="unidades_de_saude">Unidades de Saúde</option>
+            <option value="praca">Praça</option>
+            <option value="secretaria">Secretaria</option>
+            <option value="parque">Parque</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="raioManual">Raio do perímetro (m)</label>
+          <input type="number" id="raioManual" value="50" min="10" max="500" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="colarCoords">Colar par "lat, lng" (opcional)</label>
+        <input type="text" id="colarCoords" placeholder="Ex.: -20.4697, -54.6295" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="latManual">Latitude</label>
+          <input type="number" step="any" id="latManual" placeholder="-20.469700" />
+        </div>
+
+        <div class="field">
+          <label for="lngManual">Longitude</label>
+          <input type="number" step="any" id="lngManual" placeholder="-54.629500" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="operadorManual">Identificação do agente / matrícula (opcional)</label>
+        <input type="text" id="operadorManual" placeholder="Ex.: GCM M.Costa" />
+      </div>
+
+      <button type="button" class="btn btn-save" id="btnSalvarManual">
+        Salvar no Supabase
+      </button>
+    </section>
+
+    <div class="status" id="statusBox"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "SEU_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "SEU_SUPABASE_ANON_KEY";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let gpsCapturado = null;
+
+    // Alternar abas
+    const tabGps = document.getElementById("tabGps");
+    const tabManual = document.getElementById("tabManual");
+    const cardGps = document.getElementById("cardGps");
+    const cardManual = document.getElementById("cardManual");
+    const statusBox = document.getElementById("statusBox");
+
+    function mostrarStatus(tipo, msg) {
+      statusBox.className = `status show ${tipo}`;
+      statusBox.innerHTML = msg;
+    }
+
+    tabGps.addEventListener("click", () => {
+      tabGps.classList.add("active");
+      tabManual.classList.remove("active");
+      cardGps.classList.add("active");
+      cardManual.classList.remove("active");
+      statusBox.className = "status";
+    });
+
+    tabManual.addEventListener("click", () => {
+      tabManual.classList.add("active");
+      tabGps.classList.remove("active");
+      cardManual.classList.add("active");
+      cardGps.classList.remove("active");
+      statusBox.className = "status";
+    });
+
+    // Colar "lat, lng" preenche os campos automaticamente
+    document.getElementById("colarCoords").addEventListener("input", (e) => {
+      const partes = e.target.value.split(",").map(s => s.trim());
+      if (partes.length === 2) {
+        const lat = parseFloat(partes[0].replace(",", "."));
+        const lng = parseFloat(partes[1].replace(",", "."));
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+          document.getElementById("latManual").value = lat;
+          document.getElementById("lngManual").value = lng;
+        }
+      }
+    });
+
+    function validarCoordenadas(lat, lng) {
+      if (Number.isNaN(lat) || Number.isNaN(lng)) return "Coordenadas inválidas.";
+      if (lat < -90 || lat > 90) return "Latitude deve estar entre -90 e 90.";
+      if (lng < -180 || lng > 180) return "Longitude deve estar entre -180 e 180.";
+      if (lat === 0 && lng === 0) return "Coordenadas zeradas (0, 0).";
+      return null;
+    }
+
+    // Capturar GPS atual
+    document.getElementById("btnCapturarGps").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        mostrarStatus("err", "Este dispositivo não suporta geolocalização.");
+        return;
+      }
+
+      mostrarStatus("warn", "A obter sinal de GPS...");
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsCapturado = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          };
+          document.getElementById("gpsInfo").innerHTML = `
+            <strong>Latitude:</strong> ${gpsCapturado.lat.toFixed(6)}<br/>
+            <strong>Longitude:</strong> ${gpsCapturado.lng.toFixed(6)}<br/>
+            <strong>Precisão estimada:</strong> ±${Math.round(gpsCapturado.accuracy)}m
+          `;
+          mostrarStatus("ok", "Localização capturada com sucesso. Confirme os dados e clique em Salvar.");
+        },
+        (err) => {
+          mostrarStatus("err", `Erro ao obter GPS: ${err.message}`);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+    async function salvarOrgao(payload) {
+      const erroCoord = validarCoordenadas(payload.lat, payload.lng);
+      if (erroCoord) {
+        mostrarStatus("err", erroCoord);
+        return;
+      }
+      if (!payload.nome) {
+        mostrarStatus("err", "Informe o nome da unidade / órgão público.");
+        return;
+      }
+
+      // WKT ponto em ordem (longitude latitude) para geography(Point, 4326)
+      const pontoWkt = `POINT(${payload.lng} ${payload.lat})`;
+
+      const { data, error } = await db
+        .from("orgaos_publicos")
+        .insert([{
+          nome: payload.nome,
+          categoria: payload.categoria,
+          raio_metros: payload.raio_metros,
+          localizacao: pontoWkt,
+          origem_cadastro: payload.origem_cadastro,
+          accuracy_metros: payload.accuracy_metros,
+          cadastrado_por: payload.cadastrado_por || null,
+          ativo: true
+        }])
+        .select("id, nome, categoria, raio_metros");
+
+      if (error) {
+        mostrarStatus("err", `Falha ao guardar no Supabase: ${error.message}`);
+        return;
+      }
+
+      mostrarStatus(
+        "ok",
+        `Guardado com sucesso: <strong>${data[0].nome}</strong> (${data[0].raio_metros}m).`
+      );
+
+      if (payload.origem_cadastro === "GPS_ATUAL") {
+        document.getElementById("nomeGps").value = "";
+        gpsCapturado = null;
+        document.getElementById("gpsInfo").innerHTML =
+          'Coordenadas limpas após guardar. Clique em <strong>Capturar localização atual</strong> para novo registo.';
+      } else {
+        document.getElementById("nomeManual").value = "";
+        document.getElementById("colarCoords").value = "";
+      }
+    }
+
+    document.getElementById("btnSalvarGps").addEventListener("click", () => {
+      if (!gpsCapturado) {
+        mostrarStatus("err", "Capture a localização atual antes de guardar.");
+        return;
+      }
+      salvarOrgao({
+        nome: document.getElementById("nomeGps").value.trim(),
+        categoria: document.getElementById("catGps").value,
+        raio_metros: parseInt(document.getElementById("raioGps").value, 10) || 50,
+        lat: gpsCapturado.lat,
+        lng: gpsCapturado.lng,
+        origem_cadastro: "GPS_ATUAL",
+        accuracy_metros: gpsCapturado.accuracy,
+        cadastrado_por: document.getElementById("operadorGps").value.trim()
+      });
+    });
+
+    document.getElementById("btnSalvarManual").addEventListener("click", () => {
+      const lat = parseFloat(document.getElementById("latManual").value);
+      const lng = parseFloat(document.getElementById("lngManual").value);
+
+      salvarOrgao({
+        nome: document.getElementById("nomeManual").value.trim(),
+        categoria: document.getElementById("catManual").value,
+        raio_metros: parseInt(document.getElementById("raioManual").value, 10) || 50,
+        lat,
+        lng,
+        origem_cadastro: "MANUAL",
+        accuracy_metros: null,
+        cadastrado_por: document.getElementById("operadorManual").value.trim()
+      });
+    });
+  </script>
+</body>
+</html>
