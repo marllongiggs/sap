@@ -3,204 +3,306 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Ronda Operacional — GCM</title>
+  <title>Central de Ronda Operacional — GCM</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
+      --bg: #070d19;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: #283652;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --success: #16a34a;
       --success-hover: #15803d;
-      --warn: #d97706;
+      --accent: #0ea5e9;
+      --warn: #f59e0b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 
     body {
-      background: var(--bg);
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
       color: var(--text);
-      padding: 18px;
-      line-height: 1.5;
+      padding: 16px;
+      line-height: 1.45;
     }
 
     .container {
-      max-width: 740px;
+      max-width: 960px;
       margin: 0 auto;
     }
 
-    header {
+    .topbar {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
+      border-radius: 16px;
+      padding: 18px 20px;
       margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
     }
 
-    .tag {
-      display: inline-block;
-      font-size: 0.78rem;
+    .badge-gcm {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
       font-weight: 700;
-      letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #93c5fd;
-      background: rgba(37, 99, 235, 0.18);
-      border: 1px solid rgba(59, 130, 246, 0.4);
+      letter-spacing: 0.05em;
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.35);
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    header h1 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
+    .topbar h1 { font-size: 1.35rem; font-weight: 800; }
+    .topbar p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
 
-    header p {
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    .grid-acoes {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-
-    @media (max-width: 600px) {
-      .grid-acoes { grid-template-columns: 1fr; }
-    }
-
-    .acao-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+    .acoes-topo {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .acao-card h2 {
-      font-size: 1.08rem;
-      margin-bottom: 6px;
-    }
-
-    .acao-card p {
-      color: var(--muted);
-      font-size: 0.88rem;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .btn {
-      display: block;
-      text-align: center;
-      text-decoration: none;
-      padding: 13px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 0.92rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
       color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
+    .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--primary); }
     .btn-primary:hover { background: var(--primary-hover); }
-
     .btn-success { background: var(--success); }
     .btn-success:hover { background: var(--success-hover); }
+    .btn-ghost { background: #1e293b; border: 1px solid var(--border); color: #e2e8f0; }
+    .btn-street { background: #0284c7; }
 
-    .info-card {
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
+      padding: 14px 16px;
     }
 
-    .info-card h3 {
-      font-size: 1rem;
-      margin-bottom: 10px;
+    .kpi span { font-size: 0.78rem; color: var(--muted); display: block; }
+    .kpi strong { font-size: 1.45rem; font-weight: 800; color: #f8fafc; margin-top: 2px; display: block; }
+
+    .grid-mapa {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
-    .status-line {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 10px;
+    @media (max-width: 820px) {
+      .grid-mapa { grid-template-columns: 1fr; }
     }
 
-    .status-line strong { color: var(--text); }
-
-    .badge-ok {
-      color: #86efac;
-      font-weight: 700;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
     }
 
-    .badge-warn {
-      color: #fde68a;
-      font-weight: 700;
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
-    .passos {
-      padding-left: 18px;
-      color: var(--muted);
-      font-size: 0.88rem;
+    .card-header h2 { font-size: 1.05rem; font-weight: 700; }
+
+    #mapaInicial {
+      height: 360px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    .filtros {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .lista-orgaos {
+      list-style: none;
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .orgao-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .orgao-item strong { font-size: 0.92rem; display: block; }
+    .orgao-item small { color: var(--muted); font-size: 0.78rem; }
+
+    .mini-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .status-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ok { color: #86efac; font-weight: 700; }
+    .warn { color: #fde68a; font-weight: 700; }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <span class="tag">Patrulhamento Urbano • GCM</span>
-      <h1>Ronda Operacional em Órgãos Públicos</h1>
-      <p>
-        Abertura de viatura, detecção automática de perímetros por GPS, registro de abastecimento
-        e relatório consolidado ao final do plantão.
-      </p>
+    <header class="topbar">
+      <div>
+        <span class="badge-gcm">Patrulhamento Urbano • GCM</span>
+        <h1>Central de Ronda e Perímetros</h1>
+        <p>Acompanhe os órgãos públicos no mapa, abra o Street View e inicie o plantão</p>
+      </div>
+      <div class="acoes-topo">
+        <a class="btn btn-primary" href="./plantao.html">Abrir Plantão</a>
+        <a class="btn btn-success" href="./cadastro-orgaos.html">+ Cadastrar Órgão</a>
+      </div>
     </header>
 
-    <section class="grid-acoes">
-      <div class="acao-card">
-        <div>
-          <h2>Controle de Plantão</h2>
-          <p>
-            Faça o levantamento da viatura (KM, combustível e guarnição), acompanhe a ronda,
-            registre abastecimentos e emita o relatório final.
-          </p>
-        </div>
-        <a class="btn btn-primary" href="./plantao.html">Abrir Plantão</a>
+    <section class="kpis">
+      <div class="kpi">
+        <span>Órgãos Cadastrados</span>
+        <strong id="kpiTotalOrgaos">—</strong>
       </div>
-
-      <div class="acao-card">
-        <div>
-          <h2>Cadastro de Órgãos</h2>
-          <p>
-            Cadastre escolas, unidades de saúde, praças, secretarias e parques na frente do prédio
-            ou inserindo latitude e longitude manualmente.
-          </p>
-        </div>
-        <a class="btn btn-success" href="./cadastro-orgaos.html">Cadastrar Órgão</a>
+      <div class="kpi">
+        <span>Ensino & Saúde</span>
+        <strong id="kpiEnsinoSaude">—</strong>
+      </div>
+      <div class="kpi">
+        <span>Praças, Parques & Sec.</span>
+        <strong id="kpiOutrosEspacos">—</strong>
+      </div>
+      <div class="kpi">
+        <span>Plantões Abertos</span>
+        <strong id="kpiPlantoesAbertos">—</strong>
       </div>
     </section>
 
-    <section class="info-card">
-      <h3>Status da Base Operacional</h3>
-      <div class="status-line" id="statusBase">
-        Verificando conexão com o Supabase...
+    <section class="grid-mapa">
+      <div class="card">
+        <div class="card-header">
+          <h2>Mapa Operacional e Perímetros</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnMeuGps">
+            Meu GPS no Mapa
+          </button>
+        </div>
+        <div id="mapaInicial"></div>
+        <div class="status-bar">
+          <span id="statusConexao"><span class="warn">Conectando...</span></span>
+          <span id="infoGpsAgente">GPS do agente: não exibido</span>
+        </div>
       </div>
 
-      <ol class="passos">
-        <li>Cadastre ou confira os perímetros dos órgãos públicos em <strong>Cadastro de Órgãos</strong>.</li>
-        <li>No início do expediente, abra a viatura em <strong>Controle de Plantão</strong> e mantenha o GPS ativo.</li>
-        <li>Lance abastecimentos durante o turno quando ocorrerem e encerre ao final para gerar o relatório (tela, PDF ou CSV).</li>
-      </ol>
+      <div class="card">
+        <div class="card-header">
+          <h2>Pontos Cadastrados</h2>
+        </div>
+
+        <div class="filtros">
+          <input type="text" id="buscaOrgao" placeholder="Buscar por nome da unidade..." />
+          <select id="filtroCategoria">
+            <option value="todas">Todas as classificações</option>
+            <option value="unidades_de_ensino">Unidades de Ensino</option>
+            <option value="unidades_de_saude">Unidades de Saúde</option>
+            <option value="praca">Praça</option>
+            <option value="secretaria">Secretaria</option>
+            <option value="parque">Parque</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+
+        <ul class="lista-orgaos" id="listaOrgaos">
+          <li class="orgao-item">
+            <div>
+              <strong>Carregando pontos...</strong>
+              <small>Aguarde um instante</small>
+            </div>
+          </li>
+        </ul>
+      </div>
     </section>
   </div>
 
@@ -209,30 +311,201 @@
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    async function verificarBase() {
-      const box = document.getElementById("statusBase");
-      try {
-        const { count, error } = await db
-          .from("orgaos_publicos")
-          .select("*", { count: "exact", head: true })
-          .eq("ativo", true);
+    // Centro inicial padrão (Campo Grande - MS)
+    const mapa = L.map("mapaInicial").setView([-20.4697, -54.6201], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(mapa);
 
-        if (error) {
-          box.innerHTML = `<span class="badge-warn">Atenção na conexão:</span> ${error.message}`;
-          return;
+    const camadaOrgaos = L.layerGroup().addTo(mapa);
+    let marcadorAgente = null;
+    let circuloPrecisao = null;
+    let orgaosCache = [];
+
+    function urlStreetView(lat, lng) {
+      return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+    }
+
+    function extrairLatLng(localizacao) {
+      if (!localizacao) return null;
+      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
+        return { lng: Number(localizacao.coordinates[0]), lat: Number(localizacao.coordinates[1]) };
+      }
+      if (typeof localizacao === "string") {
+        const match = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (match) {
+          return { lng: Number(match[1]), lat: Number(match[2]) };
+        }
+      }
+      return null;
+    }
+
+    function renderizarOrgaos() {
+      const termo = document.getElementById("buscaOrgao").value.trim().toLowerCase();
+      const cat = document.getElementById("filtroCategoria").value;
+
+      camadaOrgaos.clearLayers();
+
+      const filtrados = orgaosCache.filter(o => {
+        const okCat = cat === "todas" || o.categoria === cat;
+        const okNome = !termo || (o.nome || "").toLowerCase().includes(termo);
+        return okCat && okNome;
+      });
+
+      const ul = document.getElementById("listaOrgaos");
+      if (!filtrados.length) {
+        ul.innerHTML = `<li class="orgao-item"><div><strong>Nenhum órgão encontrado</strong><small>Cadastre ou ajuste o filtro</small></div></li>`;
+        return;
+      }
+
+      const bounds = [];
+      ul.innerHTML = filtrados.map((o, idx) => {
+        const coords = extrairLatLng(o.localizacao);
+        if (coords && !Number.isNaN(coords.lat) && !Number.isNaN(coords.lng)) {
+          bounds.push([coords.lat, coords.lng]);
+
+          const circulo = L.circle([coords.lat, coords.lng], {
+            radius: Number(o.raio_metros) || 50,
+            color: "#38bdf8",
+            fillColor: "#0ea5e9",
+            fillOpacity: 0.16,
+            weight: 2
+          }).addTo(camadaOrgaos);
+
+          const marker = L.circleMarker([coords.lat, coords.lng], {
+            radius: 7,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: "#22c55e",
+            fillOpacity: 1
+          }).addTo(camadaOrgaos);
+
+          marker.bindPopup(`
+            <strong>${o.nome}</strong><br/>
+            Classificação: ${o.categoria}<br/>
+            Perímetro: ${o.raio_metros || 50}m<br/>
+            <a href="${urlStreetView(coords.lat, coords.lng)}" target="_blank" rel="noopener">Abrir Street View</a>
+          `);
+          circulo.bindPopup(marker.getPopup());
         }
 
-        const total = count ?? 0;
-        box.innerHTML = `
-          <span class="badge-ok">Supabase conectado</span> •
-          <strong>${total}</strong> ${total === 1 ? "órgão público ativo" : "órgãos públicos ativos"} na base.
+        const svHref = coords ? urlStreetView(coords.lat, coords.lng) : "#";
+        return `
+          <li class="orgao-item">
+            <div>
+              <strong>${o.nome}</strong>
+              <small>${o.categoria} • Raio: ${o.raio_metros || 50}m</small>
+            </div>
+            <div class="mini-btns">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="focarOrgao(${idx})">Mapa</button>
+              ${coords ? `<a class="btn btn-street btn-sm" href="${svHref}" target="_blank" rel="noopener">Street View</a>` : ""}
+            </div>
+          </li>
         `;
-      } catch (err) {
-        box.innerHTML = `<span class="badge-warn">Erro ao consultar base:</span> ${err.message}`;
+      }).join("");
+
+      if (bounds.length > 0 && !marcadorAgente) {
+        mapa.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
       }
     }
 
-    verificarBase();
+    window.focarOrgao = function(idx) {
+      const termo = document.getElementById("buscaOrgao").value.trim().toLowerCase();
+      const cat = document.getElementById("filtroCategoria").value;
+      const filtrados = orgaosCache.filter(o => {
+        const okCat = cat === "todas" || o.categoria === cat;
+        const okNome = !termo || (o.nome || "").toLowerCase().includes(termo);
+        return okCat && okNome;
+      });
+      const o = filtrados[idx];
+      if (!o) return;
+      const coords = extrairLatLng(o.localizacao);
+      if (coords) {
+        mapa.setView([coords.lat, coords.lng], 17);
+      }
+    };
+
+    document.getElementById("buscaOrgao").addEventListener("input", renderizarOrgaos);
+    document.getElementById("filtroCategoria").addEventListener("change", renderizarOrgaos);
+
+    document.getElementById("btnMeuGps").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        document.getElementById("infoGpsAgente").textContent = "GPS não suportado no navegador";
+        return;
+      }
+      document.getElementById("infoGpsAgente").textContent = "Buscando sinal do GPS...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+          if (marcadorAgente) mapa.removeLayer(marcadorAgente);
+          if (circuloPrecisao) mapa.removeLayer(circuloPrecisao);
+
+          marcadorAgente = L.circleMarker([lat, lng], {
+            radius: 9,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#2563eb",
+            fillOpacity: 1
+          }).addTo(mapa).bindPopup("<strong>Você (Agente / Viatura)</strong>").openPopup();
+
+          circuloPrecisao = L.circle([lat, lng], {
+            radius: accuracy || 20,
+            color: "#60a5fa",
+            fillColor: "#3b82f6",
+            fillOpacity: 0.14,
+            weight: 1
+          }).addTo(mapa);
+
+          mapa.setView([lat, lng], 16);
+          document.getElementById("infoGpsAgente").innerHTML =
+            `GPS do agente: <strong>${lat.toFixed(5)}, ${lng.toFixed(5)}</strong> (±${Math.round(accuracy || 0)}m) • <a href="${urlStreetView(lat, lng)}" target="_blank" rel="noopener" style="color:#7dd3fc">Street View aqui</a>`;
+        },
+        (err) => {
+          document.getElementById("infoGpsAgente").textContent = `GPS indisponível: ${err.message}`;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    });
+
+    async function carregarPainel() {
+      const st = document.getElementById("statusConexao");
+      try {
+        const { data: orgaos, error } = await db
+          .from("orgaos_publicos")
+          .select("id, nome, categoria, raio_metros, localizacao")
+          .eq("ativo", true)
+          .order("nome", { ascending: true });
+
+        if (error) throw error;
+
+        orgaosCache = orgaos || [];
+        const total = orgaosCache.length;
+        const ensinoSaude = orgaosCache.filter(o =>
+          o.categoria === "unidades_de_ensino" || o.categoria === "unidades_de_saude"
+        ).length;
+        const outrosEspacos = total - ensinoSaude;
+
+        document.getElementById("kpiTotalOrgaos").textContent = total;
+        document.getElementById("kpiEnsinoSaude").textContent = ensinoSaude;
+        document.getElementById("kpiOutrosEspacos").textContent = outrosEspacos;
+
+        const { count: abertosCount } = await db
+          .from("plantoes")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "ABERTO");
+
+        document.getElementById("kpiPlantoesAbertos").textContent = abertosCount ?? 0;
+
+        st.innerHTML = `<span class="ok">Supabase online</span> • Base sincronizada`;
+        renderizarOrgaos();
+      } catch (err) {
+        st.innerHTML = `<span class="warn">Aviso de base:</span> ${err.message}`;
+        document.getElementById("listaOrgaos").innerHTML =
+          `<li class="orgao-item"><div><strong>Não foi possível listar órgãos</strong><small>Verifique permissões da tabela orgaos_publicos</small></div></li>`;
+      }
+    }
+
+    carregarPainel();
   </script>
 </body>
 </html>
