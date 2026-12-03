@@ -290,13 +290,13 @@
         <div class="field">
           <label for="selMotoristaVtr">Motorista</label>
           <select id="selMotoristaVtr">
-            <option value="">Nenhum / Não aplicável</option>
+            <option value="">Nenhum / Não escalado</option>
           </select>
         </div>
       </div>
 
       <div class="patrulheiro-bar">
-        <button type="button" class="btn-mini" id="btnAddPatrulheiro">+ Adicionar Patrulheiro</button>
+        <button type="button" class="btn-mini" id="btnAddPatrulheiro">+ Adicionar Patrulheiro (Patrulheiro 1)</button>
         <button type="button" class="btn-mini hidden" id="btnRemoverUltimoPatrulheiro">Remover Último Patrulheiro</button>
       </div>
 
@@ -304,13 +304,13 @@
         <div class="field hidden" id="campoPatrulheiro1">
           <label for="selPatrulheiro1">Patrulheiro 1</label>
           <select id="selPatrulheiro1">
-            <option value="">Selecione...</option>
+            <option value="">Não escalado</option>
           </select>
         </div>
         <div class="field hidden" id="campoPatrulheiro2">
           <label for="selPatrulheiro2">Patrulheiro 2</label>
           <select id="selPatrulheiro2">
-            <option value="">Selecione...</option>
+            <option value="">Não escalado</option>
           </select>
         </div>
       </div>
@@ -397,7 +397,7 @@
     let viaturasDisponiveis = [];
     let equipesDisponiveis = [];
     let membrosPorEquipe = new Map();
-    let qtdPatrulheirosVisiveis = 0; // 0, 1 ou 2
+    let qtdPatrulheirosVisiveis = 0;
 
     const CORES_CATEGORIA = {
       unidades_de_ensino: "#3b82f6",
@@ -614,9 +614,9 @@
 
       if (!membros.length) {
         selCmd.innerHTML = `<option value="">Nenhum agente vinculado a esta equipe</option>`;
-        selMot.innerHTML = `<option value="">Nenhum / Não aplicável</option>`;
-        selP1.innerHTML = `<option value="">Nenhum / Não aplicável</option>`;
-        selP2.innerHTML = `<option value="">Nenhum / Não aplicável</option>`;
+        selMot.innerHTML = `<option value="">Nenhum / Não escalado</option>`;
+        selP1.innerHTML = `<option value="">Não escalado</option>`;
+        selP2.innerHTML = `<option value="">Não escalado</option>`;
       } else {
         const opcoesAgentes = membros.map(m => {
           const texto = formatarAgenteCurto(m);
@@ -625,7 +625,6 @@
 
         selCmd.innerHTML = opcoesAgentes;
 
-        // Tenta pré-selecionar alguém com função de motorista se houver
         const motoristaPadrao = membros.find(m => (m.funcao_na_equipe || "").toLowerCase().includes("motorista"));
         selMot.innerHTML = `<option value="">Não escalado</option>` + opcoesAgentes;
         if (motoristaPadrao) {
