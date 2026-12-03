@@ -63,7 +63,7 @@
     header h1 { font-size: 1.32rem; font-weight: 800; }
     header p { color: var(--muted); font-size: 0.88rem; }
 
-    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .nav-link {
       color: #93c5fd;
@@ -288,12 +288,13 @@
       <div>
         <span class="badge-cmd">Comando Central • Gestão Operacional</span>
         <h1>Painel do Chefe de Equipe e Gestor</h1>
-        <p>Viaturas em tempo real, visitas a órgãos, rondas fechadas, efetivo, viaturas e equipes</p>
+        <p id="subtituloGestor">Viaturas em tempo real, visitas a órgãos, rondas fechadas, efetivo, viaturas e equipes</p>
       </div>
       <div class="nav-group no-print">
         <a class="nav-link" href="./index.html">Central / Mapa</a>
         <a class="nav-link" href="./plantao.html">Abrir Plantão</a>
         <a class="nav-link" href="./cadastro-orgaos.html">+ Órgãos</a>
+        <button type="button" class="btn btn-danger btn-sm" id="btnSairGestor">Sair</button>
       </div>
     </header>
 
@@ -543,9 +544,25 @@
   </div>
 
   <script>
+    const SESSAO_KEY = "ronda_gcm_sessao_v1";
+    const _sessaoCmd = JSON.parse(localStorage.getItem(SESSAO_KEY) || "null");
+    if (!_sessaoCmd || _sessaoCmd.perfil !== "GESTOR") {
+      window.location.href = "./login-gestor.html";
+    }
+
     const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    if (_sessaoCmd?.nome) {
+      document.getElementById("subtituloGestor").textContent =
+        `Sessão: ${_sessaoCmd.nome} • Viaturas em tempo real, visitas a órgãos, rondas fechadas, efetivo, viaturas e equipes`;
+    }
+
+    document.getElementById("btnSairGestor").addEventListener("click", () => {
+      localStorage.removeItem(SESSAO_KEY);
+      window.location.href = "./login-gestor.html";
+    });
 
     const CORES_CATEGORIA = {
       unidades_de_ensino: "#3b82f6",
