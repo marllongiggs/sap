@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Agente / Operador — Ronda GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 65%);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+    p.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+
+    .hidden { display: none !important; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .agente-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .agente-box strong { color: #fff; }
+
+    button.btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    button.btn:hover { background: var(--primary-hover); }
+    button.btn-save { background: var(--success); }
+    button.btn-save:hover { background: var(--success-hover); }
+    button.btn-ghost { background: #334155; margin-top: 8px; }
+
+    .links {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+
+    .links a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+
+    .status {
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">Acesso Exclusivo • Agente / Operador</span>
+    <h1>Plantão e Ronda Operacional</h1>
+    <p class="sub">Informe sua matrícula cadastrada no Comando Central para acessar ou criar sua senha</p>
+
+    <div class="status" id="statusBox"></div>
+
+    <!-- ETAPA 1: MATRÍCULA -->
+    <form id="formMatricula">
+      <div class="field">
+        <label for="matriculaInput">Matrícula do Agente</label>
+        <input type="text" id="matriculaInput" placeholder="Ex.: 427426" required autocomplete="username" />
+      </div>
+      <button type="submit" class="btn" id="btnVerificarMatricula">Continuar com Matrícula</button>
+    </form>
+
+    <!-- ETAPA 2A: SENHA EXISTENTE -->
+    <form id="formSenhaExistente" class="hidden">
+      <div class="agente-box" id="resumoAgenteLogin"></div>
+      <div class="field">
+        <label for="senhaLogin">Senha</label>
+        <input type="password" id="senhaLogin" placeholder="Digite sua senha" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-save">Entrar no Plantão</button>
+      <button type="button" class="btn btn-ghost" id="btnTrocarMatriculaLogin">Trocar Matrícula</button>
+    </form>
+
+    <!-- ETAPA 2B: PRIMEIRO ACESSO — CRIAR SENHA -->
+    <form id="formPrimeiroAcesso" class="hidden">
+      <div class="agente-box" id="resumoAgentePrimeiroAcesso"></div>
+      <div class="field">
+        <label for="novaSenha">Criar Senha (mínimo 6 caracteres)</label>
+        <input type="password" id="novaSenha" minlength="6" placeholder="Crie uma senha segura" required autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label for="confirmarSenha">Confirmar Senha</label>
+        <input type="password" id="confirmarSenha" minlength="6" placeholder="Repita a senha criada" required autocomplete="new-password" />
+      </div>
+      <button type="submit" class="btn btn-save">Salvar Senha e Acessar</button>
+      <button type="button" class="btn btn-ghost" id="btnTrocarMatriculaPrimeiro">Trocar Matrícula</button>
+    </form>
+
+    <div class="links">
+      <a href="./login-gestor.html">Sou Gestor (Comando Central)</a>
+      <a href="./index.html">Central / Mapa</a>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const SESSAO_KEY = "ronda_gcm_sessao_v1";
+    let agenteAtual = null;
+
+    const statusBox = document.getElementById("statusBox");
+    function mostrarStatus(tipo, msg) {
+      statusBox.className = `status show ${tipo}`;
+      statusBox.innerHTML = msg;
+    }
+
+    function limparStatus() {
+      statusBox.className = "status";
+      statusBox.innerHTML = "";
+    }
+
+    async function sha256Hex(texto) {
+      const buf = new TextEncoder().encode(texto);
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function mostrarEtapa(etapa) {
+      document.getElementById("formMatricula").classList.toggle("hidden", etapa !== "matricula");
+      document.getElementById("formSenhaExistente").classList.toggle("hidden", etapa !== "login");
+      document.getElementById("formPrimeiroAcesso").classList.toggle("hidden", etapa !== "primeiro");
+    }
+
+    function voltarParaMatricula() {
+      agenteAtual = null;
+      document.getElementById("senhaLogin").value = "";
+      document.getElementById("novaSenha").value = "";
+      document.getElementById("confirmarSenha").value = "";
+      limparStatus();
+      mostrarEtapa("matricula");
+    }
+
+    document.getElementById("btnTrocarMatriculaLogin").addEventListener("click", voltarParaMatricula);
+    document.getElementById("btnTrocarMatriculaPrimeiro").addEventListener("click", voltarParaMatricula);
+
+    document.getElementById("formMatricula").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const matricula = document.getElementById("matriculaInput").value.trim();
+
+      if (!matricula) {
+        mostrarStatus("err", "Informe sua matrícula.");
+        return;
+      }
+
+      try {
+        mostrarStatus("warn", "Consultando matrícula no banco de dados...");
+
+        const { data: agente, error } = await db
+          .from("agentes")
+          .select("id, nome_completo, nome_guerra, matricula, graduacao, senha_hash, ativo")
+          .eq("matricula", matricula)
+          .eq("ativo", true)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!agente) {
+          mostrarStatus("err", "Acesso negado: matrícula não encontrada ou agente inativo no banco de dados.");
+          return;
+        }
+
+        agenteAtual = agente;
+        const resumoHtml = `
+          <strong>${agente.graduacao} ${agente.nome_guerra}</strong><br/>
+          Nome: ${agente.nome_completo}<br/>
+          Matrícula: <strong>${agente.matricula}</strong>
+        `;
+
+        if (!agente.senha_hash) {
+          document.getElementById("resumoAgentePrimeiroAcesso").innerHTML = resumoHtml;
+          mostrarStatus("warn", "Primeiro acesso identificado. Crie a sua senha para habilitar o acesso.");
+          mostrarEtapa("primeiro");
+        } else {
+          document.getElementById("resumoAgenteLogin").innerHTML = resumoHtml;
+          limparStatus();
+          mostrarEtapa("login");
+        }
+      } catch (err) {
+        mostrarStatus("err", `Erro ao validar matrícula: ${err.message}`);
+      }
+    });
+
+    document.getElementById("formPrimeiroAcesso").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!agenteAtual) return;
+
+      const novaSenha = document.getElementById("novaSenha").value;
+      const confirmarSenha = document.getElementById("confirmarSenha").value;
+
+      if (novaSenha.length < 6) {
+        mostrarStatus("err", "A senha deve ter pelo menos 6 caracteres.");
+        return;
+      }
+
+      if (novaSenha !== confirmarSenha) {
+        mostrarStatus("err", "As senhas informadas não conferem.");
+        return;
+      }
+
+      try {
+        mostrarStatus("warn", "Salvando senha no banco de dados...");
+        const senhaHash = await sha256Hex(novaSenha);
+
+        const { error } = await db
+          .from("agentes")
+          .update({ senha_hash: senhaHash })
+          .eq("id", agenteAtual.id);
+
+        if (error) throw error;
+
+        const sessao = {
+          perfil: "AGENTE",
+          agenteId: agenteAtual.id,
+          nome: `${agenteAtual.graduacao} ${agenteAtual.nome_guerra}`,
+          matricula: agenteAtual.matricula,
+          loginEm: new Date().toISOString()
+        };
+
+        localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
+        mostrarStatus("ok", "Senha criada com sucesso! Redirecionando para o plantão...");
+        setTimeout(() => {
+          window.location.href = "./plantao.html";
+        }, 600);
+      } catch (err) {
+        mostrarStatus("err", `Erro ao criar senha: ${err.message}`);
+      }
+    });
+
+    document.getElementById("formSenhaExistente").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!agenteAtual) return;
+
+      const senha = document.getElementById("senhaLogin").value;
+      if (!senha) {
+        mostrarStatus("err", "Digite sua senha.");
+        return;
+      }
+
+      try {
+        const senhaHash = await sha256Hex(senha);
+        if (senhaHash !== agenteAtual.senha_hash) {
+          mostrarStatus("err", "Senha incorreta.");
+          return;
+        }
+
+        const sessao = {
+          perfil: "AGENTE",
+          agenteId: agenteAtual.id,
+          nome: `${agenteAtual.graduacao} ${agenteAtual.nome_guerra}`,
+          matricula: agenteAtual.matricula,
+          loginEm: new Date().toISOString()
+        };
+
+        localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
+        mostrarStatus("ok", "Autenticado! Redirecionando para o plantão...");
+        setTimeout(() => {
+          window.location.href = "./plantao.html";
+        }, 500);
+      } catch (err) {
+        mostrarStatus("err", `Erro ao autenticar: ${err.message}`);
+      }
+    });
+  </script>
+</body>
+</html>
