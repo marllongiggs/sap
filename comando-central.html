@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -116,10 +115,9 @@
 
     .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 
     @media (max-width: 860px) {
-      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
 
     .field { margin-bottom: 10px; }
@@ -162,6 +160,18 @@
     }
 
     .armas-box input[type="checkbox"] { width: auto; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
 
     button.btn {
       padding: 10px 14px;
@@ -321,10 +331,10 @@
     <!-- ABA 2: AGENTES -->
     <section id="abaAgentes" class="hidden">
       <div class="grid-2">
-        <div class="card form-area">
-          <h2>Adicionar Agente</h2>
+        <div class="card form-area" id="cardFormAgente">
+          <h2 id="tituloFormAgente">Adicionar Agente</h2>
 
-          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+          <div class="grid-3">
             <div class="field">
               <label for="agNomeCompleto">Nome Completo</label>
               <input type="text" id="agNomeCompleto" placeholder="Ex.: Marllon Carmo Costa Evangelista" />
@@ -332,6 +342,10 @@
             <div class="field">
               <label for="agNomeGuerra">Nome de Guerra</label>
               <input type="text" id="agNomeGuerra" placeholder="Ex.: M.Costa" />
+            </div>
+            <div class="field">
+              <label for="agMatricula">Matrícula</label>
+              <input type="text" id="agMatricula" placeholder="Ex.: 12345-6" />
             </div>
           </div>
 
@@ -391,7 +405,10 @@
             <label><input type="checkbox" class="chkArma" value="Fuzil" /> Fuzil</label>
           </div>
 
-          <button type="button" class="btn btn-save" id="btnSalvarAgente">Salvar Agente</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-save" id="btnSalvarAgente">Salvar Agente</button>
+            <button type="button" class="btn btn-ghost hidden" id="btnCancelarEdicaoAgente">Cancelar Edição</button>
+          </div>
         </div>
 
         <div class="card">
@@ -407,10 +424,14 @@
         <div class="card form-area">
           <h2>Adicionar Viatura</h2>
 
-          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+          <div class="grid-3">
             <div class="field">
               <label for="vtrPrefixo">Prefixo</label>
               <input type="text" id="vtrPrefixo" placeholder="Ex.: VTR-04 ou MOTO-02" />
+            </div>
+            <div class="field">
+              <label for="vtrPlaca">Placa</label>
+              <input type="text" id="vtrPlaca" placeholder="Ex.: ABC1D23" />
             </div>
             <div class="field">
               <label for="vtrTipo">Tipo</label>
@@ -507,7 +528,6 @@
       statusBox.innerHTML = msg;
     }
 
-    // Troca de abas
     document.querySelectorAll(".aba-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".aba-btn").forEach(b => b.classList.remove("ativa"));
@@ -582,7 +602,7 @@
 
       const { data: plantoesAbertos } = await db
         .from("plantoes")
-        .select("id, guarnicao, aberto_em, viaturas(prefixo, tipo, modelo)")
+        .select("id, guarnicao, aberto_em, viaturas(prefixo, placa, tipo, modelo)")
         .eq("status", "ABERTO")
         .order("aberto_em", { ascending: false });
 
@@ -627,7 +647,7 @@
         linhasHtml.push(`
           <li class="item-box">
             <div>
-              <strong>${p.viaturas?.prefixo || "VTR"} (${p.viaturas?.tipo || ""})</strong> — ${p.guarnicao || ""}
+              <strong>${p.viaturas?.prefixo || "VTR"} ${p.viaturas?.placa ? `(${p.viaturas.placa})` : ""} — ${p.viaturas?.tipo || ""}</strong> • ${p.guarnicao || ""}
               <small>Último GPS: ${coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : "Sem leitura recente"}</small>
               <small>Unidades visitadas (${nomesVisitas.length}): ${nomesVisitas.length ? nomesVisitas.join(" • ") : "Nenhuma ainda"}</small>
             </div>
@@ -642,14 +662,13 @@
       const dataFiltro = document.getElementById("filtroDataRonda").value;
       const ul = document.getElementById("listaRondasFechadas");
 
-      let query = db
+      const { data: rondas, error } = await db
         .from("plantoes")
-        .select("id, guarnicao, aberto_em, fechado_em, km_inicial, km_final, nivel_combustivel_inicial, nivel_combustivel_final, viaturas(prefixo, tipo, marca, modelo)")
+        .select("id, guarnicao, aberto_em, fechado_em, km_inicial, km_final, nivel_combustivel_inicial, nivel_combustivel_final, viaturas(prefixo, placa, tipo, marca, modelo)")
         .eq("status", "FINALIZADO")
         .order("fechado_em", { ascending: false })
         .limit(40);
 
-      const { data: rondas, error } = await query;
       if (error) {
         ul.innerHTML = `<li class="item-box"><div><strong>Erro ao carregar rondas:</strong> ${error.message}</div></li>`;
         return;
@@ -669,7 +688,7 @@
       ul.innerHTML = filtradas.map(r => `
         <li class="item-box">
           <div>
-            <strong>${r.viaturas?.prefixo || "VTR"} • ${r.guarnicao || ""}</strong>
+            <strong>${r.viaturas?.prefixo || "VTR"} ${r.viaturas?.placa ? `[${r.viaturas.placa}]` : ""} • ${r.guarnicao || ""}</strong>
             <small>Fechada em: ${r.fechado_em ? new Date(r.fechado_em).toLocaleString("pt-BR") : "—"} • KM: ${r.km_inicial ?? "—"} → ${r.km_final ?? "—"}</small>
           </div>
           <button type="button" class="btn btn-primary btn-sm no-print" onclick="verRelatorioRonda('${r.id}')">
@@ -682,7 +701,7 @@
     window.verRelatorioRonda = async function(plantaoId) {
       const { data: p } = await db
         .from("plantoes")
-        .select("*, viaturas(prefixo, tipo, marca, modelo, ano)")
+        .select("*, viaturas(prefixo, placa, tipo, marca, modelo, ano)")
         .eq("id", plantaoId)
         .single();
 
@@ -705,7 +724,7 @@
       const box = document.getElementById("detalheRondaImpressao");
       box.classList.remove("hidden");
       box.innerHTML = `
-        <h3>Relatório da Ronda — ${p.viaturas?.prefixo || ""} (${p.viaturas?.modelo || ""})</h3>
+        <h3>Relatório da Ronda — ${p.viaturas?.prefixo || ""} ${p.viaturas?.placa ? `(${p.viaturas.placa})` : ""} • ${p.viaturas?.modelo || ""}</h3>
         <p><strong>Guarnição:</strong> ${p.guarnicao || ""}</p>
         <p><strong>Abertura:</strong> ${new Date(p.aberto_em).toLocaleString("pt-BR")} | <strong>Encerramento:</strong> ${p.fechado_em ? new Date(p.fechado_em).toLocaleString("pt-BR") : "—"}</p>
         <p><strong>KM:</strong> ${p.km_inicial} → ${p.km_final} (Percorridos: ${kmPerc} km) | <strong>Abastecido:</strong> ${litrosTotal} L</p>
@@ -716,8 +735,57 @@
       `;
     };
 
-    // AGENTES
+    // AGENTES (CADASTRO + EDIÇÃO + EXCLUSÃO)
     let agentesCache = [];
+    let agenteEmEdicaoId = null;
+
+    function resetarFormAgente() {
+      agenteEmEdicaoId = null;
+      document.getElementById("tituloFormAgente").textContent = "Adicionar Agente";
+      document.getElementById("btnSalvarAgente").textContent = "Salvar Agente";
+      document.getElementById("btnCancelarEdicaoAgente").classList.add("hidden");
+
+      document.getElementById("agNomeCompleto").value = "";
+      document.getElementById("agNomeGuerra").value = "";
+      document.getElementById("agMatricula").value = "";
+      document.getElementById("agGraduacao").value = "GCM 3ª Classe";
+      document.getElementById("agSangue").value = "A+";
+      document.getElementById("agNascimento").value = "";
+      document.getElementById("agTelefone").value = "";
+      document.getElementById("agWhatsapp").value = "";
+      document.getElementById("agContatoFamiliar").value = "";
+      document.querySelectorAll(".chkArma").forEach(c => { c.checked = false; });
+    }
+
+    window.iniciarEdicaoAgente = function(id) {
+      const ag = agentesCache.find(item => item.id === id);
+      if (!ag) return;
+
+      agenteEmEdicaoId = ag.id;
+      document.getElementById("tituloFormAgente").textContent = `Editar Agente — ${ag.nome_guerra}`;
+      document.getElementById("btnSalvarAgente").textContent = "Atualizar Agente";
+      document.getElementById("btnCancelarEdicaoAgente").classList.remove("hidden");
+
+      document.getElementById("agNomeCompleto").value = ag.nome_completo || "";
+      document.getElementById("agNomeGuerra").value = ag.nome_guerra || "";
+      document.getElementById("agMatricula").value = ag.matricula || "";
+      document.getElementById("agGraduacao").value = ag.graduacao || "GCM 3ª Classe";
+      document.getElementById("agSangue").value = ag.tipagem_sanguinea || "A+";
+      document.getElementById("agNascimento").value = ag.data_nascimento || "";
+      document.getElementById("agTelefone").value = ag.telefone || "";
+      document.getElementById("agWhatsapp").value = ag.whatsapp || "";
+      document.getElementById("agContatoFamiliar").value = ag.contato_familiar || "";
+
+      const armas = Array.isArray(ag.armamento_autorizado) ? ag.armamento_autorizado : [];
+      document.querySelectorAll(".chkArma").forEach(chk => {
+        chk.checked = armas.includes(chk.value);
+      });
+
+      document.getElementById("cardFormAgente").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    document.getElementById("btnCancelarEdicaoAgente").addEventListener("click", resetarFormAgente);
+
     async function carregarAgentes() {
       const { data, error } = await db
         .from("agentes")
@@ -733,24 +801,28 @@
         ? agentesCache.map(a => `
             <li class="item-box">
               <div>
-                <strong>${a.graduacao} ${a.nome_guerra}</strong> — ${a.nome_completo}
+                <strong>${a.graduacao} ${a.nome_guerra}</strong> — ${a.nome_completo} ${a.matricula ? `• Mat.: ${a.matricula}` : ""}
                 <small>Sangue: ${a.tipagem_sanguinea} • Nasc.: ${a.data_nascimento || "—"} • Tel: ${a.telefone || "—"} • WhatsApp: ${a.whatsapp || "—"}</small>
                 <small>Familiar: ${a.contato_familiar || "—"} • Armas: ${(a.armamento_autorizado || []).join(", ") || "Nenhuma"}</small>
               </div>
-              <button type="button" class="btn btn-danger btn-sm no-print" onclick="excluirAgente('${a.id}')">Excluir</button>
+              <div class="mini-btns no-print">
+                <button type="button" class="btn btn-primary btn-sm" onclick="iniciarEdicaoAgente('${a.id}')">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="excluirAgente('${a.id}')">Excluir</button>
+              </div>
             </li>
           `).join("")
         : `<li class="item-box"><div><strong>Nenhum agente cadastrado</strong></div></li>`;
 
       const selAg = document.getElementById("selAgenteMembro");
       selAg.innerHTML = agentesCache.map(a =>
-        `<option value="${a.id}">${a.graduacao} ${a.nome_guerra} (${a.nome_completo})</option>`
+        `<option value="${a.id}">${a.graduacao} ${a.nome_guerra}${a.matricula ? ` (Mat. ${a.matricula})` : ""}</option>`
       ).join("");
     }
 
     document.getElementById("btnSalvarAgente").addEventListener("click", async () => {
       const nome_completo = document.getElementById("agNomeCompleto").value.trim();
       const nome_guerra = document.getElementById("agNomeGuerra").value.trim();
+      const matricula = document.getElementById("agMatricula").value.trim() || null;
       const graduacao = document.getElementById("agGraduacao").value;
       const tipagem_sanguinea = document.getElementById("agSangue").value;
       const data_nascimento = document.getElementById("agNascimento").value || null;
@@ -764,9 +836,10 @@
         return;
       }
 
-      const { error } = await db.from("agentes").insert([{
+      const dadosAgente = {
         nome_completo,
         nome_guerra,
+        matricula,
         graduacao,
         tipagem_sanguinea,
         data_nascimento,
@@ -774,20 +847,33 @@
         whatsapp,
         contato_familiar,
         armamento_autorizado
-      }]);
+      };
 
+      if (agenteEmEdicaoId) {
+        const { error } = await db
+          .from("agentes")
+          .update(dadosAgente)
+          .eq("id", agenteEmEdicaoId);
+
+        if (error) {
+          mostrarStatus("err", `Erro ao atualizar agente: ${error.message}`);
+          return;
+        }
+
+        resetarFormAgente();
+        mostrarStatus("ok", "Cadastro do agente atualizado com sucesso.");
+        carregarAgentes();
+        carregarEquipes();
+        return;
+      }
+
+      const { error } = await db.from("agentes").insert([dadosAgente]);
       if (error) {
         mostrarStatus("err", `Erro ao cadastrar agente: ${error.message}`);
         return;
       }
 
-      document.getElementById("agNomeCompleto").value = "";
-      document.getElementById("agNomeGuerra").value = "";
-      document.getElementById("agTelefone").value = "";
-      document.getElementById("agWhatsapp").value = "";
-      document.getElementById("agContatoFamiliar").value = "";
-      document.querySelectorAll(".chkArma").forEach(c => { c.checked = false; });
-
+      resetarFormAgente();
       mostrarStatus("ok", "Agente adicionado com sucesso.");
       carregarAgentes();
     });
@@ -798,6 +884,7 @@
         mostrarStatus("err", `Erro ao excluir agente: ${error.message}`);
         return;
       }
+      if (agenteEmEdicaoId === id) resetarFormAgente();
       mostrarStatus("ok", "Agente removido do efetivo.");
       carregarAgentes();
       carregarEquipes();
@@ -815,7 +902,7 @@
         ? data.map(v => `
             <li class="item-box">
               <div>
-                <strong>${v.prefixo}</strong> (${v.tipo})
+                <strong>${v.prefixo}</strong> ${v.placa ? `• Placa: <strong>${v.placa}</strong>` : ""} (${v.tipo})
                 <small>Marca: ${v.marca || "—"} • Modelo: ${v.modelo || "—"} • Ano: ${v.ano || "—"}</small>
               </div>
               <button type="button" class="btn btn-danger btn-sm no-print" onclick="removerViatura('${v.id}')">Remover</button>
@@ -826,6 +913,7 @@
 
     document.getElementById("btnSalvarViatura").addEventListener("click", async () => {
       const prefixo = document.getElementById("vtrPrefixo").value.trim().toUpperCase();
+      const placa = document.getElementById("vtrPlaca").value.trim().toUpperCase() || null;
       const tipo = document.getElementById("vtrTipo").value;
       const marca = document.getElementById("vtrMarca").value.trim() || null;
       const modelo = document.getElementById("vtrModelo").value.trim() || null;
@@ -839,6 +927,7 @@
 
       const { error } = await db.from("viaturas").insert([{
         prefixo,
+        placa,
         tipo,
         marca,
         modelo,
@@ -852,6 +941,7 @@
       }
 
       document.getElementById("vtrPrefixo").value = "";
+      document.getElementById("vtrPlaca").value = "";
       document.getElementById("vtrMarca").value = "";
       document.getElementById("vtrModelo").value = "";
       document.getElementById("vtrAno").value = "";
@@ -879,7 +969,7 @@
 
       const { data: membros } = await db
         .from("equipe_membros")
-        .select("id, equipe_id, funcao_na_equipe, agentes(nome_guerra, graduacao, ativo)");
+        .select("id, equipe_id, funcao_na_equipe, agentes(nome_guerra, matricula, graduacao, ativo)");
 
       const selEq = document.getElementById("selEquipeMembro");
       selEq.innerHTML = (equipes || []).map(e => `<option value="${e.id}">${e.nome}</option>`).join("");
@@ -891,7 +981,7 @@
             const membrosHtml = doGrupo.length
               ? doGrupo.map(m => `
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
-                    <small>• ${m.agentes?.graduacao || ""} <strong>${m.agentes?.nome_guerra || ""}</strong> (${m.funcao_na_equipe || "Integrante"})</small>
+                    <small>• ${m.agentes?.graduacao || ""} <strong>${m.agentes?.nome_guerra || ""}</strong> ${m.agentes?.matricula ? `(Mat. ${m.agentes.matricula})` : ""} — ${m.funcao_na_equipe || "Integrante"}</small>
                     <button type="button" class="btn btn-ghost btn-sm no-print" onclick="removerMembro('${m.id}')">Retirar</button>
                   </div>
                 `).join("")
@@ -984,7 +1074,6 @@
 
     document.getElementById("btnFiltrarRondas").addEventListener("click", carregarRondasFechadas);
 
-    // Carga inicial
     carregarOrgaosNoMapa();
     carregarTempoReal();
     carregarRondasFechadas();
