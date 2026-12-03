@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -137,9 +137,6 @@
       margin-top: 6px;
     }
 
-    .btn-gps { background: var(--primary); }
-    .btn-gps:hover { background: var(--primary-hover); }
-
     .btn-save { background: var(--success); }
     .btn-save:hover { background: var(--success-hover); }
 
@@ -166,7 +163,7 @@
   <div class="container">
     <header>
       <h1>Cadastro de Órgãos Públicos</h1>
-      <p>Registo rápido de perímetros para ronda operacional</p>
+      <p>Registro rápido de perímetros para ronda operacional</p>
     </header>
 
     <div class="tabs">
@@ -205,12 +202,12 @@
       </button>
 
       <div class="gps-box" id="gpsInfo">
-        Coordenadas ainda não capturadas. Clique em <strong>Capturar localização atual</strong> antes de guardar.
+        Coordenadas ainda não capturadas. Clique em <strong>Capturar localização atual (GPS)</strong> antes de salvar.
       </div>
 
       <div class="field">
         <label for="operadorGps">Identificação do agente / matrícula (opcional)</label>
-        <input type="text" id="operadorGps" placeholder="Ex.: GCM M.Costa" />
+        <input type="text" id="operadorGps" placeholder="Ex.: GCM 3ª Classe M.Costa" />
       </div>
 
       <button type="button" class="btn btn-save" id="btnSalvarGps">
@@ -263,7 +260,7 @@
 
       <div class="field">
         <label for="operadorManual">Identificação do agente / matrícula (opcional)</label>
-        <input type="text" id="operadorManual" placeholder="Ex.: GCM M.Costa" />
+        <input type="text" id="operadorManual" placeholder="Ex.: GCM 3ª Classe M.Costa" />
       </div>
 
       <button type="button" class="btn btn-save" id="btnSalvarManual">
@@ -275,13 +272,12 @@
   </div>
 
   <script>
-    const SUPABASE_URL = "SEU_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "SEU_SUPABASE_ANON_KEY";
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let gpsCapturado = null;
 
-    // Alternar abas
     const tabGps = document.getElementById("tabGps");
     const tabManual = document.getElementById("tabManual");
     const cardGps = document.getElementById("cardGps");
@@ -309,7 +305,6 @@
       statusBox.className = "status";
     });
 
-    // Colar "lat, lng" preenche os campos automaticamente
     document.getElementById("colarCoords").addEventListener("input", (e) => {
       const partes = e.target.value.split(",").map(s => s.trim());
       if (partes.length === 2) {
@@ -330,14 +325,13 @@
       return null;
     }
 
-    // Capturar GPS atual
     document.getElementById("btnCapturarGps").addEventListener("click", () => {
       if (!navigator.geolocation) {
         mostrarStatus("err", "Este dispositivo não suporta geolocalização.");
         return;
       }
 
-      mostrarStatus("warn", "A obter sinal de GPS...");
+      mostrarStatus("warn", "Obtendo sinal de GPS...");
 
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -351,7 +345,7 @@
             <strong>Longitude:</strong> ${gpsCapturado.lng.toFixed(6)}<br/>
             <strong>Precisão estimada:</strong> ±${Math.round(gpsCapturado.accuracy)}m
           `;
-          mostrarStatus("ok", "Localização capturada com sucesso. Confirme os dados e clique em Salvar.");
+          mostrarStatus("ok", "Localização capturada com sucesso. Confira os dados e clique em Salvar no Supabase.");
         },
         (err) => {
           mostrarStatus("err", `Erro ao obter GPS: ${err.message}`);
@@ -371,7 +365,6 @@
         return;
       }
 
-      // WKT ponto em ordem (longitude latitude) para geography(Point, 4326)
       const pontoWkt = `POINT(${payload.lng} ${payload.lat})`;
 
       const { data, error } = await db
@@ -389,20 +382,20 @@
         .select("id, nome, categoria, raio_metros");
 
       if (error) {
-        mostrarStatus("err", `Falha ao guardar no Supabase: ${error.message}`);
+        mostrarStatus("err", `Falha ao salvar no Supabase: ${error.message}`);
         return;
       }
 
       mostrarStatus(
         "ok",
-        `Guardado com sucesso: <strong>${data[0].nome}</strong> (${data[0].raio_metros}m).`
+        `Salvo com sucesso: <strong>${data[0].nome}</strong> (${data[0].raio_metros}m).`
       );
 
       if (payload.origem_cadastro === "GPS_ATUAL") {
         document.getElementById("nomeGps").value = "";
         gpsCapturado = null;
         document.getElementById("gpsInfo").innerHTML =
-          'Coordenadas limpas após guardar. Clique em <strong>Capturar localização atual</strong> para novo registo.';
+          'Coordenadas limpas após salvar. Clique em <strong>Capturar localização atual (GPS)</strong> para novo registro.';
       } else {
         document.getElementById("nomeManual").value = "";
         document.getElementById("colarCoords").value = "";
@@ -411,7 +404,7 @@
 
     document.getElementById("btnSalvarGps").addEventListener("click", () => {
       if (!gpsCapturado) {
-        mostrarStatus("err", "Capture a localização atual antes de guardar.");
+        mostrarStatus("err", "Capture a localização atual antes de salvar.");
         return;
       }
       salvarOrgao({
