@@ -1,1 +1,997 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comando Central — Ronda Operacional GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge-cmd {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fca5a5;
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    header h1 { font-size: 1.32rem; font-weight: 800; }
+    header p { color: var(--muted); font-size: 0.88rem; }
+
+    .nav-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .nav-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: var(--panel);
+    }
+
+    .abas {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .aba-btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .aba-btn.ativa {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 { font-size: 1.08rem; margin-bottom: 12px; }
+    .card h3 { font-size: 0.96rem; margin-bottom: 8px; color: #e2e8f0; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 10px; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .armas-box {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .armas-box label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .armas-box input[type="checkbox"] { width: auto; }
+
+    button.btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-save { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: #334155; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    #mapaComando {
+      height: 410px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+
+    .rotulo-fixo {
+      background: rgba(15, 23, 42, 0.92) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(148, 163, 184, 0.45) !important;
+      border-radius: 6px !important;
+      padding: 2px 6px !important;
+      font-size: 0.72rem !important;
+      font-weight: 700 !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    .rotulo-fixo::before { display: none !important; }
+
+    .lista {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .item-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .item-box small { color: var(--muted); display: block; margin-top: 2px; }
+
+    .status {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+
+    .relatorio-print {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .no-print, header, .abas, #statusBox, .form-area { display: none !important; }
+      .card, .relatorio-print, .item-box {
+        background: #fff !important;
+        color: #000 !important;
+        border-color: #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge-cmd">Comando Central • Gestão Operacional</span>
+        <h1>Painel do Chefe de Equipe e Gestor</h1>
+        <p>Viaturas em tempo real, visitas a órgãos, rondas fechadas, efetivo, viaturas e equipes</p>
+      </div>
+      <div class="nav-group no-print">
+        <a class="nav-link" href="./index.html">Central / Mapa</a>
+        <a class="nav-link" href="./plantao.html">Abrir Plantão</a>
+        <a class="nav-link" href="./cadastro-orgaos.html">+ Órgãos</a>
+      </div>
+    </header>
+
+    <div class="status" id="statusBox"></div>
+
+    <nav class="abas no-print">
+      <button type="button" class="aba-btn ativa" data-aba="abaTempoReal">Tempo Real & Rondas</button>
+      <button type="button" class="aba-btn" data-aba="abaAgentes">Agentes</button>
+      <button type="button" class="aba-btn" data-aba="abaViaturas">Viaturas</button>
+      <button type="button" class="aba-btn" data-aba="abaEquipes">Equipes</button>
+    </nav>
+
+    <!-- ABA 1: TEMPO REAL E RONDAS -->
+    <section id="abaTempoReal">
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <h2>Mapa — Viaturas Logadas e Órgãos</h2>
+            <button type="button" class="btn btn-primary btn-sm no-print" id="btnAtualizarTempoReal">
+              Atualizar Agora
+            </button>
+          </div>
+          <div id="mapaComando"></div>
+        </div>
+
+        <div class="card">
+          <h2>Viaturas Ativas e Últimas Visitas</h2>
+          <ul class="lista" id="listaViaturasAtivas">
+            <li class="item-box"><div><strong>Carregando...</strong></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <h2>Rondas Fechadas e Relatórios</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+            <input type="date" id="filtroDataRonda" style="width:auto;" />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnFiltrarRondas">Filtrar</button>
+            <button type="button" class="btn btn-save btn-sm" onclick="window.print()">Imprimir Relatório</button>
+          </div>
+        </div>
+
+        <ul class="lista" id="listaRondasFechadas">
+          <li class="item-box"><div><strong>Carregando rondas fechadas...</strong></div></li>
+        </ul>
+
+        <div id="detalheRondaImpressao" class="relatorio-print hidden"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: AGENTES -->
+    <section id="abaAgentes" class="hidden">
+      <div class="grid-2">
+        <div class="card form-area">
+          <h2>Adicionar Agente</h2>
+
+          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+            <div class="field">
+              <label for="agNomeCompleto">Nome Completo</label>
+              <input type="text" id="agNomeCompleto" placeholder="Ex.: Marllon Carmo Costa Evangelista" />
+            </div>
+            <div class="field">
+              <label for="agNomeGuerra">Nome de Guerra</label>
+              <input type="text" id="agNomeGuerra" placeholder="Ex.: M.Costa" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="agGraduacao">Graduação / Posto</label>
+              <select id="agGraduacao">
+                <option value="GCM 3ª Classe">GCM 3ª Classe</option>
+                <option value="GCM 2ª Classe">GCM 2ª Classe</option>
+                <option value="GCM 1ª Classe">GCM 1ª Classe</option>
+                <option value="GCM Especial">GCM Especial</option>
+                <option value="Insp. 3ª Classe">Insp. 3ª Classe</option>
+                <option value="Insp. 2ª Classe">Insp. 2ª Classe</option>
+                <option value="Insp. 1ª Classe">Insp. 1ª Classe</option>
+                <option value="Insp. Especial">Insp. Especial</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="agSangue">Tipagem Sanguínea</label>
+              <select id="agSangue">
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="agNascimento">Data de Nascimento</label>
+              <input type="date" id="agNascimento" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+            <div class="field">
+              <label for="agTelefone">Telefone</label>
+              <input type="text" id="agTelefone" placeholder="(67) 99999-0000" />
+            </div>
+            <div class="field">
+              <label for="agWhatsapp">WhatsApp</label>
+              <input type="text" id="agWhatsapp" placeholder="(67) 99999-0000" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="agContatoFamiliar">Contato Familiar mais Próximo</label>
+            <input type="text" id="agContatoFamiliar" placeholder="Ex.: Esposa/Mãe — Nome e telefone" />
+          </div>
+
+          <label>Armamento Autorizado</label>
+          <div class="armas-box">
+            <label><input type="checkbox" class="chkArma" value="Pistola" /> Pistola</label>
+            <label><input type="checkbox" class="chkArma" value="Espingarda" /> Espingarda</label>
+            <label><input type="checkbox" class="chkArma" value="Fuzil" /> Fuzil</label>
+          </div>
+
+          <button type="button" class="btn btn-save" id="btnSalvarAgente">Salvar Agente</button>
+        </div>
+
+        <div class="card">
+          <h2>Efetivo Cadastrado</h2>
+          <ul class="lista" id="listaAgentes"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: VIATURAS -->
+    <section id="abaViaturas" class="hidden">
+      <div class="grid-2">
+        <div class="card form-area">
+          <h2>Adicionar Viatura</h2>
+
+          <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+            <div class="field">
+              <label for="vtrPrefixo">Prefixo</label>
+              <input type="text" id="vtrPrefixo" placeholder="Ex.: VTR-04 ou MOTO-02" />
+            </div>
+            <div class="field">
+              <label for="vtrTipo">Tipo</label>
+              <select id="vtrTipo">
+                <option value="automovel">Automóvel</option>
+                <option value="motocicleta">Motocicleta</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="vtrMarca">Marca</label>
+              <input type="text" id="vtrMarca" placeholder="Ex.: Chevrolet / Honda" />
+            </div>
+            <div class="field">
+              <label for="vtrModelo">Modelo</label>
+              <input type="text" id="vtrModelo" placeholder="Ex.: Spin / XRE 300" />
+            </div>
+            <div class="field">
+              <label for="vtrAno">Ano</label>
+              <input type="number" id="vtrAno" placeholder="Ex.: 2024" />
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-save" id="btnSalvarViatura">Salvar Viatura</button>
+        </div>
+
+        <div class="card">
+          <h2>Viaturas Cadastradas</h2>
+          <ul class="lista" id="listaViaturas"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: EQUIPES -->
+    <section id="abaEquipes" class="hidden">
+      <div class="grid-2">
+        <div class="card form-area">
+          <h2>Criar Equipe</h2>
+          <div class="field">
+            <label for="eqNome">Nome da Equipe</label>
+            <input type="text" id="eqNome" placeholder="Ex.: Equipe Alfa — Plantão 24/72" />
+          </div>
+          <div class="field">
+            <label for="eqDescricao">Setor / Observação</label>
+            <input type="text" id="eqDescricao" placeholder="Ex.: Região Central e Unidades de Saúde" />
+          </div>
+          <button type="button" class="btn btn-save" id="btnSalvarEquipe">Criar Equipe</button>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+          <h2>Vincular Agente à Equipe</h2>
+          <div class="field">
+            <label for="selEquipeMembro">Equipe</label>
+            <select id="selEquipeMembro"></select>
+          </div>
+          <div class="field">
+            <label for="selAgenteMembro">Agente</label>
+            <select id="selAgenteMembro"></select>
+          </div>
+          <div class="field">
+            <label for="funcaoMembro">Função na Equipe</label>
+            <input type="text" id="funcaoMembro" placeholder="Ex.: Comandante / Motorista / Patrulheiro" />
+          </div>
+          <button type="button" class="btn btn-primary" id="btnAdicionarMembro">Adicionar Agente na Equipe</button>
+        </div>
+
+        <div class="card">
+          <h2>Equipes e Integrantes</h2>
+          <ul class="lista" id="listaEquipes"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const CORES_CATEGORIA = {
+      unidades_de_ensino: "#3b82f6",
+      unidades_de_saude: "#ef4444",
+      praca: "#22c55e",
+      secretaria: "#f59e0b",
+      parque: "#10b981",
+      outro: "#a855f7"
+    };
+
+    const statusBox = document.getElementById("statusBox");
+    function mostrarStatus(tipo, msg) {
+      statusBox.className = `status show ${tipo}`;
+      statusBox.innerHTML = msg;
+    }
+
+    // Troca de abas
+    document.querySelectorAll(".aba-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".aba-btn").forEach(b => b.classList.remove("ativa"));
+        btn.classList.add("ativa");
+        const alvo = btn.dataset.aba;
+        ["abaTempoReal", "abaAgentes", "abaViaturas", "abaEquipes"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== alvo);
+        });
+        if (alvo === "abaTempoReal" && mapaComando) {
+          setTimeout(() => mapaComando.invalidateSize(), 150);
+        }
+      });
+    });
+
+    const mapaComando = L.map("mapaComando").setView([-20.4697, -54.6201], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(mapaComando);
+    const camadaFixa = L.layerGroup().addTo(mapaComando);
+    const camadaViaturas = L.layerGroup().addTo(mapaComando);
+
+    function extrairLatLng(loc) {
+      if (!loc) return null;
+      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
+        return { lng: Number(loc.coordinates[0]), lat: Number(loc.coordinates[1]) };
+      }
+      if (typeof loc === "string") {
+        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (m) return { lng: Number(m[1]), lat: Number(m[2]) };
+      }
+      return null;
+    }
+
+    async function carregarOrgaosNoMapa() {
+      const { data: orgaos } = await db
+        .from("orgaos_publicos")
+        .select("nome, categoria, raio_metros, localizacao")
+        .eq("ativo", true);
+
+      camadaFixa.clearLayers();
+      for (const o of (orgaos || [])) {
+        const c = extrairLatLng(o.localizacao);
+        if (!c) continue;
+        const cor = CORES_CATEGORIA[o.categoria] || "#a855f7";
+
+        L.circle([c.lat, c.lng], {
+          radius: Number(o.raio_metros) || 50,
+          color: cor,
+          fillColor: cor,
+          fillOpacity: 0.14,
+          weight: 2
+        }).addTo(camadaFixa);
+
+        L.circleMarker([c.lat, c.lng], {
+          radius: 7,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: cor,
+          fillOpacity: 1
+        }).addTo(camadaFixa).bindTooltip(o.nome, {
+          permanent: true,
+          direction: "top",
+          offset: [0, -7],
+          className: "rotulo-fixo"
+        });
+      }
+    }
+
+    async function carregarTempoReal() {
+      camadaViaturas.clearLayers();
+      const ul = document.getElementById("listaViaturasAtivas");
+
+      const { data: plantoesAbertos } = await db
+        .from("plantoes")
+        .select("id, guarnicao, aberto_em, viaturas(prefixo, tipo, modelo)")
+        .eq("status", "ABERTO")
+        .order("aberto_em", { ascending: false });
+
+      if (!plantoesAbertos || !plantoesAbertos.length) {
+        ul.innerHTML = `<li class="item-box"><div><strong>Nenhuma viatura em plantão aberto agora</strong><small>Quando um plantão iniciar, a posição e visitas aparecem aqui</small></div></li>`;
+        return;
+      }
+
+      const linhasHtml = [];
+      for (const p of plantoesAbertos) {
+        const { data: ultPos } = await db
+          .from("posicoes_gps")
+          .select("localizacao, registrado_em, velocidade_kmh")
+          .eq("plantao_id", p.id)
+          .order("registrado_em", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const { data: visitas } = await db
+          .from("visitas_orgaos")
+          .select("entrada_em, saida_em, orgaos_publicos(nome)")
+          .eq("plantao_id", p.id)
+          .order("entrada_em", { ascending: false });
+
+        const coords = ultPos ? extrairLatLng(ultPos.localizacao) : null;
+        if (coords) {
+          L.circleMarker([coords.lat, coords.lng], {
+            radius: 10,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#2563eb",
+            fillOpacity: 1
+          }).addTo(camadaViaturas).bindTooltip(`VTR ${p.viaturas?.prefixo || ""}`, {
+            permanent: true,
+            direction: "bottom",
+            offset: [0, 8],
+            className: "rotulo-fixo"
+          });
+        }
+
+        const nomesVisitas = (visitas || []).map(v => v.orgaos_publicos?.nome).filter(Boolean);
+        linhasHtml.push(`
+          <li class="item-box">
+            <div>
+              <strong>${p.viaturas?.prefixo || "VTR"} (${p.viaturas?.tipo || ""})</strong> — ${p.guarnicao || ""}
+              <small>Último GPS: ${coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : "Sem leitura recente"}</small>
+              <small>Unidades visitadas (${nomesVisitas.length}): ${nomesVisitas.length ? nomesVisitas.join(" • ") : "Nenhuma ainda"}</small>
+            </div>
+          </li>
+        `);
+      }
+
+      ul.innerHTML = linhasHtml.join("");
+    }
+
+    async function carregarRondasFechadas() {
+      const dataFiltro = document.getElementById("filtroDataRonda").value;
+      const ul = document.getElementById("listaRondasFechadas");
+
+      let query = db
+        .from("plantoes")
+        .select("id, guarnicao, aberto_em, fechado_em, km_inicial, km_final, nivel_combustivel_inicial, nivel_combustivel_final, viaturas(prefixo, tipo, marca, modelo)")
+        .eq("status", "FINALIZADO")
+        .order("fechado_em", { ascending: false })
+        .limit(40);
+
+      const { data: rondas, error } = await query;
+      if (error) {
+        ul.innerHTML = `<li class="item-box"><div><strong>Erro ao carregar rondas:</strong> ${error.message}</div></li>`;
+        return;
+      }
+
+      const filtradas = (rondas || []).filter(r => {
+        if (!dataFiltro) return true;
+        const ref = r.fechado_em || r.aberto_em || "";
+        return ref.startsWith(dataFiltro);
+      });
+
+      if (!filtradas.length) {
+        ul.innerHTML = `<li class="item-box"><div><strong>Nenhuma ronda fechada encontrada</strong><small>Ajuste o filtro de data ou encerre um plantão</small></div></li>`;
+        return;
+      }
+
+      ul.innerHTML = filtradas.map(r => `
+        <li class="item-box">
+          <div>
+            <strong>${r.viaturas?.prefixo || "VTR"} • ${r.guarnicao || ""}</strong>
+            <small>Fechada em: ${r.fechado_em ? new Date(r.fechado_em).toLocaleString("pt-BR") : "—"} • KM: ${r.km_inicial ?? "—"} → ${r.km_final ?? "—"}</small>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm no-print" onclick="verRelatorioRonda('${r.id}')">
+            Abrir Relatório
+          </button>
+        </li>
+      `).join("");
+    }
+
+    window.verRelatorioRonda = async function(plantaoId) {
+      const { data: p } = await db
+        .from("plantoes")
+        .select("*, viaturas(prefixo, tipo, marca, modelo, ano)")
+        .eq("id", plantaoId)
+        .single();
+
+      const { data: visitas } = await db
+        .from("visitas_orgaos")
+        .select("entrada_em, saida_em, orgaos_publicos(nome, categoria)")
+        .eq("plantao_id", plantaoId)
+        .order("entrada_em", { ascending: true });
+
+      const { data: abast } = await db
+        .from("abastecimentos")
+        .select("litros, km_abastecimento, tipo_combustivel")
+        .eq("plantao_id", plantaoId);
+
+      const kmPerc = (p.km_final != null && p.km_inicial != null)
+        ? (Number(p.km_final) - Number(p.km_inicial)).toFixed(1)
+        : "—";
+      const litrosTotal = (abast || []).reduce((s, a) => s + Number(a.litros || 0), 0).toFixed(2);
+
+      const box = document.getElementById("detalheRondaImpressao");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <h3>Relatório da Ronda — ${p.viaturas?.prefixo || ""} (${p.viaturas?.modelo || ""})</h3>
+        <p><strong>Guarnição:</strong> ${p.guarnicao || ""}</p>
+        <p><strong>Abertura:</strong> ${new Date(p.aberto_em).toLocaleString("pt-BR")} | <strong>Encerramento:</strong> ${p.fechado_em ? new Date(p.fechado_em).toLocaleString("pt-BR") : "—"}</p>
+        <p><strong>KM:</strong> ${p.km_inicial} → ${p.km_final} (Percorridos: ${kmPerc} km) | <strong>Abastecido:</strong> ${litrosTotal} L</p>
+        <p style="margin-top:8px;"><strong>Órgãos Visitados (${(visitas || []).length}):</strong></p>
+        <ul style="margin-left:18px; margin-top:4px;">
+          ${(visitas || []).map(v => `<li>${v.orgaos_publicos?.nome || "Órgão"} (${v.orgaos_publicos?.categoria || ""}) — ${new Date(v.entrada_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</li>`).join("") || "<li>Nenhum órgão registrado.</li>"}
+        </ul>
+      `;
+    };
+
+    // AGENTES
+    let agentesCache = [];
+    async function carregarAgentes() {
+      const { data, error } = await db
+        .from("agentes")
+        .select("*")
+        .eq("ativo", true)
+        .order("nome_guerra", { ascending: true });
+
+      if (error) return;
+      agentesCache = data || [];
+
+      const ul = document.getElementById("listaAgentes");
+      ul.innerHTML = agentesCache.length
+        ? agentesCache.map(a => `
+            <li class="item-box">
+              <div>
+                <strong>${a.graduacao} ${a.nome_guerra}</strong> — ${a.nome_completo}
+                <small>Sangue: ${a.tipagem_sanguinea} • Nasc.: ${a.data_nascimento || "—"} • Tel: ${a.telefone || "—"} • WhatsApp: ${a.whatsapp || "—"}</small>
+                <small>Familiar: ${a.contato_familiar || "—"} • Armas: ${(a.armamento_autorizado || []).join(", ") || "Nenhuma"}</small>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm no-print" onclick="excluirAgente('${a.id}')">Excluir</button>
+            </li>
+          `).join("")
+        : `<li class="item-box"><div><strong>Nenhum agente cadastrado</strong></div></li>`;
+
+      const selAg = document.getElementById("selAgenteMembro");
+      selAg.innerHTML = agentesCache.map(a =>
+        `<option value="${a.id}">${a.graduacao} ${a.nome_guerra} (${a.nome_completo})</option>`
+      ).join("");
+    }
+
+    document.getElementById("btnSalvarAgente").addEventListener("click", async () => {
+      const nome_completo = document.getElementById("agNomeCompleto").value.trim();
+      const nome_guerra = document.getElementById("agNomeGuerra").value.trim();
+      const graduacao = document.getElementById("agGraduacao").value;
+      const tipagem_sanguinea = document.getElementById("agSangue").value;
+      const data_nascimento = document.getElementById("agNascimento").value || null;
+      const telefone = document.getElementById("agTelefone").value.trim() || null;
+      const whatsapp = document.getElementById("agWhatsapp").value.trim() || null;
+      const contato_familiar = document.getElementById("agContatoFamiliar").value.trim() || null;
+      const armamento_autorizado = Array.from(document.querySelectorAll(".chkArma:checked")).map(c => c.value);
+
+      if (!nome_completo || !nome_guerra) {
+        mostrarStatus("err", "Preencha Nome Completo e Nome de Guerra do agente.");
+        return;
+      }
+
+      const { error } = await db.from("agentes").insert([{
+        nome_completo,
+        nome_guerra,
+        graduacao,
+        tipagem_sanguinea,
+        data_nascimento,
+        telefone,
+        whatsapp,
+        contato_familiar,
+        armamento_autorizado
+      }]);
+
+      if (error) {
+        mostrarStatus("err", `Erro ao cadastrar agente: ${error.message}`);
+        return;
+      }
+
+      document.getElementById("agNomeCompleto").value = "";
+      document.getElementById("agNomeGuerra").value = "";
+      document.getElementById("agTelefone").value = "";
+      document.getElementById("agWhatsapp").value = "";
+      document.getElementById("agContatoFamiliar").value = "";
+      document.querySelectorAll(".chkArma").forEach(c => { c.checked = false; });
+
+      mostrarStatus("ok", "Agente adicionado com sucesso.");
+      carregarAgentes();
+    });
+
+    window.excluirAgente = async function(id) {
+      const { error } = await db.from("agentes").update({ ativo: false }).eq("id", id);
+      if (error) {
+        mostrarStatus("err", `Erro ao excluir agente: ${error.message}`);
+        return;
+      }
+      mostrarStatus("ok", "Agente removido do efetivo.");
+      carregarAgentes();
+      carregarEquipes();
+    };
+
+    // VIATURAS
+    async function carregarViaturas() {
+      const { data } = await db
+        .from("viaturas")
+        .select("*")
+        .order("prefixo", { ascending: true });
+
+      const ul = document.getElementById("listaViaturas");
+      ul.innerHTML = (data && data.length)
+        ? data.map(v => `
+            <li class="item-box">
+              <div>
+                <strong>${v.prefixo}</strong> (${v.tipo})
+                <small>Marca: ${v.marca || "—"} • Modelo: ${v.modelo || "—"} • Ano: ${v.ano || "—"}</small>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm no-print" onclick="removerViatura('${v.id}')">Remover</button>
+            </li>
+          `).join("")
+        : `<li class="item-box"><div><strong>Nenhuma viatura cadastrada</strong></div></li>`;
+    }
+
+    document.getElementById("btnSalvarViatura").addEventListener("click", async () => {
+      const prefixo = document.getElementById("vtrPrefixo").value.trim().toUpperCase();
+      const tipo = document.getElementById("vtrTipo").value;
+      const marca = document.getElementById("vtrMarca").value.trim() || null;
+      const modelo = document.getElementById("vtrModelo").value.trim() || null;
+      const anoRaw = document.getElementById("vtrAno").value;
+      const ano = anoRaw ? parseInt(anoRaw, 10) : null;
+
+      if (!prefixo) {
+        mostrarStatus("err", "Informe o prefixo da viatura.");
+        return;
+      }
+
+      const { error } = await db.from("viaturas").insert([{
+        prefixo,
+        tipo,
+        marca,
+        modelo,
+        ano,
+        combustivel_padrao: "flex"
+      }]);
+
+      if (error) {
+        mostrarStatus("err", `Erro ao salvar viatura: ${error.message}`);
+        return;
+      }
+
+      document.getElementById("vtrPrefixo").value = "";
+      document.getElementById("vtrMarca").value = "";
+      document.getElementById("vtrModelo").value = "";
+      document.getElementById("vtrAno").value = "";
+      mostrarStatus("ok", "Viatura adicionada com sucesso.");
+      carregarViaturas();
+    });
+
+    window.removerViatura = async function(id) {
+      const { error } = await db.from("viaturas").delete().eq("id", id);
+      if (error) {
+        mostrarStatus("err", `Não foi possível remover (pode haver plantões vinculados): ${error.message}`);
+        return;
+      }
+      mostrarStatus("ok", "Viatura removida.");
+      carregarViaturas();
+    };
+
+    // EQUIPES
+    async function carregarEquipes() {
+      const { data: equipes } = await db
+        .from("equipes")
+        .select("*")
+        .eq("ativa", true)
+        .order("nome", { ascending: true });
+
+      const { data: membros } = await db
+        .from("equipe_membros")
+        .select("id, equipe_id, funcao_na_equipe, agentes(nome_guerra, graduacao, ativo)");
+
+      const selEq = document.getElementById("selEquipeMembro");
+      selEq.innerHTML = (equipes || []).map(e => `<option value="${e.id}">${e.nome}</option>`).join("");
+
+      const ul = document.getElementById("listaEquipes");
+      ul.innerHTML = (equipes && equipes.length)
+        ? equipes.map(e => {
+            const doGrupo = (membros || []).filter(m => m.equipe_id === e.id && m.agentes?.ativo !== false);
+            const membrosHtml = doGrupo.length
+              ? doGrupo.map(m => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+                    <small>• ${m.agentes?.graduacao || ""} <strong>${m.agentes?.nome_guerra || ""}</strong> (${m.funcao_na_equipe || "Integrante"})</small>
+                    <button type="button" class="btn btn-ghost btn-sm no-print" onclick="removerMembro('${m.id}')">Retirar</button>
+                  </div>
+                `).join("")
+              : `<small>Sem agentes vinculados.</small>`;
+
+            return `
+              <li class="item-box">
+                <div style="width:100%;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong>${e.nome}</strong>
+                    <button type="button" class="btn btn-danger btn-sm no-print" onclick="removerEquipe('${e.id}')">Excluir Equipe</button>
+                  </div>
+                  <small>${e.descricao || ""}</small>
+                  <div style="margin-top:6px;">${membrosHtml}</div>
+                </div>
+              </li>
+            `;
+          }).join("")
+        : `<li class="item-box"><div><strong>Nenhuma equipe cadastrada</strong></div></li>`;
+    }
+
+    document.getElementById("btnSalvarEquipe").addEventListener("click", async () => {
+      const nome = document.getElementById("eqNome").value.trim();
+      const descricao = document.getElementById("eqDescricao").value.trim() || null;
+      if (!nome) {
+        mostrarStatus("err", "Informe o nome da equipe.");
+        return;
+      }
+      const { error } = await db.from("equipes").insert([{ nome, descricao }]);
+      if (error) {
+        mostrarStatus("err", `Erro ao criar equipe: ${error.message}`);
+        return;
+      }
+      document.getElementById("eqNome").value = "";
+      document.getElementById("eqDescricao").value = "";
+      mostrarStatus("ok", "Equipe criada.");
+      carregarEquipes();
+    });
+
+    document.getElementById("btnAdicionarMembro").addEventListener("click", async () => {
+      const equipe_id = document.getElementById("selEquipeMembro").value;
+      const agente_id = document.getElementById("selAgenteMembro").value;
+      const funcao_na_equipe = document.getElementById("funcaoMembro").value.trim() || "Integrante";
+
+      if (!equipe_id || !agente_id) {
+        mostrarStatus("err", "Selecione uma equipe e um agente.");
+        return;
+      }
+
+      const { error } = await db.from("equipe_membros").upsert([{
+        equipe_id,
+        agente_id,
+        funcao_na_equipe
+      }], { onConflict: "equipe_id,agente_id" });
+
+      if (error) {
+        mostrarStatus("err", `Erro ao adicionar agente na equipe: ${error.message}`);
+        return;
+      }
+
+      document.getElementById("funcaoMembro").value = "";
+      mostrarStatus("ok", "Agente adicionado à equipe.");
+      carregarEquipes();
+    });
+
+    window.removerMembro = async function(membroId) {
+      const { error } = await db.from("equipe_membros").delete().eq("id", membroId);
+      if (error) {
+        mostrarStatus("err", `Erro ao retirar agente da equipe: ${error.message}`);
+        return;
+      }
+      mostrarStatus("ok", "Agente retirado da equipe.");
+      carregarEquipes();
+    };
+
+    window.removerEquipe = async function(equipeId) {
+      const { error } = await db.from("equipes").update({ ativa: false }).eq("id", equipeId);
+      if (error) {
+        mostrarStatus("err", `Erro ao excluir equipe: ${error.message}`);
+        return;
+      }
+      mostrarStatus("ok", "Equipe removida.");
+      carregarEquipes();
+    };
+
+    document.getElementById("btnAtualizarTempoReal").addEventListener("click", () => {
+      carregarOrgaosNoMapa();
+      carregarTempoReal();
+    });
+
+    document.getElementById("btnFiltrarRondas").addEventListener("click", carregarRondasFechadas);
+
+    // Carga inicial
+    carregarOrgaosNoMapa();
+    carregarTempoReal();
+    carregarRondasFechadas();
+    carregarAgentes();
+    carregarViaturas();
+    carregarEquipes();
+    setInterval(carregarTempoReal, 20000);
+  </script>
+</body>
+</html>
