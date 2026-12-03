@@ -37,8 +37,8 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -48,7 +48,7 @@
 
     .badge-cmd {
       display: inline-block;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -60,20 +60,78 @@
       margin-bottom: 6px;
     }
 
-    header h1 { font-size: 1.32rem; font-weight: 800; }
-    header p { color: var(--muted); font-size: 0.88rem; }
+    header h1 { font-size: 1.25rem; font-weight: 800; }
+    header p { color: var(--muted); font-size: 0.86rem; }
 
     .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .nav-link {
       color: #93c5fd;
       text-decoration: none;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 600;
       border: 1px solid var(--border);
       padding: 8px 12px;
       border-radius: 9px;
       background: var(--panel);
+      cursor: pointer;
+    }
+
+    .btn-perfil {
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: #1e293b;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-perfil:hover { background: #334155; }
+
+    .painel-perfil {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .perfil-dados {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 6px 20px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .perfil-dados { grid-template-columns: 1fr; }
+    }
+
+    .perfil-dados strong { color: var(--text); }
+
+    .btn-sair-discreto {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #94a3b8;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: flex-end;
+    }
+
+    .btn-sair-discreto:hover {
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
     }
 
     .abas {
@@ -273,7 +331,7 @@
 
     @media print {
       body { background: #fff; color: #000; padding: 0; }
-      .no-print, header, .abas, #statusBox, .form-area { display: none !important; }
+      .no-print, header, .painel-perfil, .abas, #statusBox, .form-area { display: none !important; }
       .card, .relatorio-print, .item-box {
         background: #fff !important;
         color: #000 !important;
@@ -286,17 +344,26 @@
   <div class="container">
     <header>
       <div>
-        <span class="badge-cmd">Comando Central • Gestão Operacional</span>
-        <h1>Painel do Chefe de Equipe e Gestor</h1>
-        <p id="subtituloGestor">Viaturas em tempo real, visitas a órgãos, rondas fechadas, efetivo, viaturas e equipes</p>
+        <span class="badge-cmd">Comando Central • Acesso Total</span>
+        <h1 id="boasVindasGestor">Bem-vindo ao Comando Central</h1>
+        <p>Gestão total: tempo real, relatórios, efetivo, viaturas, equipes e rondas</p>
       </div>
       <div class="nav-group no-print">
         <a class="nav-link" href="./index.html">Central / Mapa</a>
         <a class="nav-link" href="./plantao.html">Abrir Plantão</a>
         <a class="nav-link" href="./cadastro-orgaos.html">+ Órgãos</a>
-        <button type="button" class="btn btn-danger btn-sm" id="btnSairGestor">Sair</button>
+        <a class="nav-link" href="./abastecimento.html">Abastecimento</a>
+        <a class="nav-link" href="./encerramento.html">Encerramento</a>
+        <button type="button" class="btn-perfil" id="btnTogglePerfilGestor">Meus Dados</button>
       </div>
     </header>
+
+    <section class="painel-perfil hidden no-print" id="painelPerfilGestor">
+      <div class="perfil-dados" id="dadosPerfilGestor">
+        <div><strong>Nome:</strong> Carregando...</div>
+      </div>
+      <button type="button" class="btn-sair-discreto" id="btnSairGestor">Sair</button>
+    </section>
 
     <div class="status" id="statusBox"></div>
 
@@ -555,14 +622,58 @@
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     if (_sessaoCmd?.nome) {
-      document.getElementById("subtituloGestor").textContent =
-        `Sessão: ${_sessaoCmd.nome} • Viaturas em tempo real, visitas a órgãos, rondas fechadas, efetivo, viaturas e equipes`;
+      document.getElementById("boasVindasGestor").textContent = `Bem-vindo, ${_sessaoCmd.nome}`;
     }
+
+    async function carregarPerfilGestor() {
+      const box = document.getElementById("dadosPerfilGestor");
+      let nomeCompleto = _sessaoCmd?.nomeCompleto || _sessaoCmd?.nome || "Gestor";
+      let matricula = _sessaoCmd?.matricula || _sessaoCmd?.identificador || "—";
+      let parente = _sessaoCmd?.contatoFamiliar || "Não informado";
+      let equipeRegiao = "Comando Central (Acesso Total)";
+
+      if (_sessaoCmd?.matricula) {
+        const { data: ag } = await db
+          .from("agentes")
+          .select("id, nome_completo, matricula, contato_familiar")
+          .eq("matricula", _sessaoCmd.matricula)
+          .maybeSingle();
+
+        if (ag) {
+          nomeCompleto = ag.nome_completo || nomeCompleto;
+          matricula = ag.matricula || matricula;
+          parente = ag.contato_familiar || "Não informado";
+
+          const { data: vinculo } = await db
+            .from("equipe_membros")
+            .select("equipes(nome, descricao, ativa)")
+            .eq("agente_id", ag.id);
+
+          const eqAtiva = (vinculo || []).find(v => v.equipes?.ativa !== false)?.equipes;
+          if (eqAtiva) {
+            equipeRegiao = `${eqAtiva.nome}${eqAtiva.descricao ? ` — ${eqAtiva.descricao}` : ""}`;
+          }
+        }
+      }
+
+      box.innerHTML = `
+        <div><strong>Nome:</strong> ${nomeCompleto}</div>
+        <div><strong>Matrícula:</strong> ${matricula}</div>
+        <div><strong>Parente / Contato Familiar:</strong> ${parente}</div>
+        <div><strong>Equipe / Região:</strong> ${equipeRegiao}</div>
+      `;
+    }
+
+    document.getElementById("btnTogglePerfilGestor").addEventListener("click", () => {
+      document.getElementById("painelPerfilGestor").classList.toggle("hidden");
+    });
 
     document.getElementById("btnSairGestor").addEventListener("click", () => {
       localStorage.removeItem(SESSAO_KEY);
       window.location.href = "./login-gestor.html";
     });
+
+    carregarPerfilGestor();
 
     const CORES_CATEGORIA = {
       unidades_de_ensino: "#3b82f6",
@@ -955,6 +1066,7 @@
         mostrarStatus("ok", "Cadastro do agente atualizado com sucesso.");
         carregarAgentes();
         carregarEquipes();
+        carregarPerfilGestor();
         return;
       }
 
@@ -1246,6 +1358,7 @@
         resetarFormEquipe();
         mostrarStatus("ok", "Equipe atualizada.");
         carregarEquipes();
+        carregarPerfilGestor();
         return;
       }
 
@@ -1288,6 +1401,7 @@
       document.getElementById("chkChefeEquipe").checked = false;
       mostrarStatus("ok", "Agente adicionado à equipe e removido da lista de seleção.");
       carregarEquipes();
+      carregarPerfilGestor();
     });
 
     window.removerMembro = async function(membroId) {
@@ -1298,6 +1412,7 @@
       }
       mostrarStatus("ok", "Agente desmembrado da equipe e liberado para nova seleção.");
       carregarEquipes();
+      carregarPerfilGestor();
     };
 
     window.removerEquipe = async function(equipeId) {
@@ -1309,6 +1424,7 @@
       if (equipeEmEdicaoId === equipeId) resetarFormEquipe();
       mostrarStatus("ok", "Equipe removida e integrantes liberados.");
       carregarEquipes();
+      carregarPerfilGestor();
     };
 
     document.getElementById("btnAtualizarTempoReal").addEventListener("click", () => {
