@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Ao Vivo — Órgãos e Viaturas em Ronda</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #162033;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warn: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    .container { max-width: 980px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 800; }
+    header p { color: var(--muted); font-size: 0.85rem; }
+
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .nav-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: #0f172a;
+    }
+    .nav-link.ativo {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .topo-aba {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #86efac;
+      background: rgba(22, 163, 74, 0.18);
+      border: 1px solid rgba(134, 239, 172, 0.4);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: #334155; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 700px) { .row-3 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.83rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .legenda-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot-cor { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; display: inline-block; }
+
+    #mapaRondasAoVivo {
+      height: 430px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      z-index: 1;
+    }
+
+    .rotulo-orgao {
+      background: rgba(15, 23, 42, 0.9) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(148, 163, 184, 0.4) !important;
+      border-radius: 6px !important;
+      padding: 1px 6px !important;
+      font-size: 0.7rem !important;
+      font-weight: 700 !important;
+    }
+    .rotulo-orgao::before { display: none !important; }
+
+    .rotulo-vtr {
+      background: rgba(15, 23, 42, 0.96) !important;
+      color: #86efac !important;
+      border: 1.5px solid #16a34a !important;
+      border-radius: 7px !important;
+      padding: 2px 7px !important;
+      font-size: 0.75rem !important;
+      font-weight: 800 !important;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55) !important;
+    }
+    .rotulo-vtr::before { display: none !important; }
+
+    .grid-listas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 760px) { .grid-listas { grid-template-columns: 1fr; } }
+
+    .subcard {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .subcard h3 { font-size: 0.94rem; margin-bottom: 10px; }
+
+    .lista-itens { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+
+    .item-linha {
+      background: #162033;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .tag { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .tag-ronda { background: rgba(22, 163, 74, 0.22); color: #86efac; border: 1px solid #16a34a; }
+    .vazio { color: var(--muted); font-size: 0.82rem; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Mapa Ao Vivo — Órgãos & Viaturas em Ronda</h1>
+        <p>Pontos coloridos dos órgãos cadastrados e rastreamento em tempo real das viaturas na rua</p>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="./gestao-geral.html">Gestão Geral</a>
+        <a class="nav-link" href="./comando-central.html">Comando Central</a>
+        <a class="nav-link ativo" href="./mapa-rondas.html">Mapa Ao Vivo</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="topo-aba">
+        <span class="badge-live" id="badgeStatusLive">● Tempo Real Ativo</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnEnquadrarTudo">Enquadrar Tudo</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAtualizarAgora">Atualizar Agora</button>
+        </div>
+      </div>
+
+      <div class="row-3">
+        <div>
+          <label for="filtroRegiao">Região / Especializada / Base</label>
+          <select id="filtroRegiao">
+            <option value="TODAS">Todas as Regiões / Bases</option>
+          </select>
+        </div>
+        <div>
+          <label for="filtroCategoria">Categoria do Órgão (Ponto Colorido)</label>
+          <select id="filtroCategoria">
+            <option value="TODAS">Todas as Categorias</option>
+          </select>
+        </div>
+        <div>
+          <label for="filtroBusca">Buscar Viatura ou Órgão</label>
+          <input type="text" id="filtroBusca" placeholder="Ex.: VTR1, Escola, UPA..." />
+        </div>
+      </div>
+
+      <div class="legenda-bar">
+        <span class="leg-item"><i class="dot-cor" style="background:#3b82f6;"></i> Unidades de Ensino</span>
+        <span class="leg-item"><i class="dot-cor" style="background:#ef4444;"></i> Unidades de Saúde</span>
+        <span class="leg-item"><i class="dot-cor" style="background:#22c55e;"></i> Praça</span>
+        <span class="leg-item"><i class="dot-cor" style="background:#f59e0b;"></i> Secretaria</span>
+        <span class="leg-item"><i class="dot-cor" style="background:#10b981;"></i> Parque</span>
+        <span class="leg-item"><i class="dot-cor" style="background:#a855f7;"></i> Outros Órgãos</span>
+        <span class="leg-item"><i class="dot-cor" style="background:#16a34a;"></i> <strong>Viatura em Ronda (Tempo Real)</strong></span>
+      </div>
+
+      <div id="mapaRondasAoVivo"></div>
+
+      <div class="grid-listas">
+        <div class="subcard">
+          <h3 id="tituloViaturasRonda">Viaturas em Ronda (0)</h3>
+          <div class="lista-itens" id="listaViaturasRonda"></div>
+        </div>
+        <div class="subcard">
+          <h3 id="tituloOrgaosMapa">Órgãos Cadastrados no Mapa (0)</h3>
+          <div class="lista-itens" id="listaOrgaosMapa"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
+
+    const CORES_CATEGORIA = {
+      unidades_de_ensino: "#3b82f6",
+      unidades_de_saude: "#ef4444",
+      praca: "#22c55e",
+      secretaria: "#f59e0b",
+      parque: "#10b981",
+      outro: "#a855f7"
+    };
+
+    function corPorCategoria(cat) {
+      return CORES_CATEGORIA[cat] || "#a855f7";
+    }
+
+    function extrairLatLng(localizacao) {
+      if (!localizacao) return null;
+      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
+        return { lng: Number(localizacao.coordinates[0]), lat: Number(localizacao.coordinates[1]) };
+      }
+      if (typeof localizacao === "string") {
+        const m = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (m) return { lng: Number(m[1]), lat: Number(m[2]) };
+      }
+      return null;
+    }
+
+    function formatarHora(iso) {
+      if (!iso) return "Sem sinal";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime())
+        ? String(iso)
+        : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function urlStreetView(lat, lng) {
+      return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+    }
+
+    let orgaosTodos = [];
+    let viaturasTodas = [];
+    let regioesTodas = [];
+    let plantoesAbertos = [];
+    let ultimaPosPorPlantao = new Map();
+
+    let viaturaPorId = new Map();
+    let regiaoPorId = new Map();
+    let regiaoPorViaturaId = new Map();
+    let plantaoPorViaturaId = new Map();
+
+    let mapa = null;
+    let camadaOrgaos = null;
+    let camadaViaturas = null;
+    let primeiroZoomFeito = false;
+
+    function reconstruirIndices() {
+      viaturaPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
+      regiaoPorId = new Map(regioesTodas.map(r => [String(r.id), r]));
+      regiaoPorViaturaId = new Map();
+      plantaoPorViaturaId = new Map();
+
+      for (const r of regioesTodas) {
+        for (const vId of (r.viaturaIds || [])) {
+          regiaoPorViaturaId.set(String(vId), r);
+        }
+      }
+
+      for (const p of plantoesAbertos) {
+        if (p.viatura_id) plantaoPorViaturaId.set(String(p.viatura_id), p);
+      }
+    }
+
+    function popularFiltros() {
+      const selReg = document.getElementById("filtroRegiao");
+      const regAtual = selReg.value;
+      selReg.innerHTML =
+        `<option value="TODAS">Todas as Regiões / Bases</option>` +
+        regioesTodas.map(r => `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`).join("");
+      if (regAtual && Array.from(selReg.options).some(o => o.value === regAtual)) selReg.value = regAtual;
+
+      const selCat = document.getElementById("filtroCategoria");
+      const catAtual = selCat.value;
+      const cats = Array.from(new Set(orgaosTodos.map(o => o.categoria).filter(Boolean)));
+      selCat.innerHTML =
+        `<option value="TODAS">Todas as Categorias</option>` +
+        cats.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (catAtual && Array.from(selCat.options).some(o => o.value === catAtual)) selCat.value = catAtual;
+    }
+
+    window.focarPonto = function(lat, lng) {
+      if (!mapa || lat == null || lng == null) return;
+      mapa.setView([lat, lng], 16);
+      document.getElementById("mapaRondasAoVivo").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    function renderizarMapaEListas() {
+      if (!mapa) {
+        mapa = L.map("mapaRondasAoVivo").setView([-20.4697, -54.6201], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(mapa);
+        camadaOrgaos = L.layerGroup().addTo(mapa);
+        camadaViaturas = L.layerGroup().addTo(mapa);
+      }
+
+      const regFiltro = document.getElementById("filtroRegiao").value;
+      const catFiltro = document.getElementById("filtroCategoria").value;
+      const termo = document.getElementById("filtroBusca").value.trim().toLowerCase();
+
+      const regSelecionada = regFiltro !== "TODAS" ? regiaoPorId.get(String(regFiltro)) : null;
+
+      // 1. Filtra Órgãos (pontos coloridos)
+      const orgaosFiltrados = orgaosTodos.filter(o => {
+        if (catFiltro !== "TODAS" && o.categoria !== catFiltro) return false;
+        if (regSelecionada) {
+          const textoReg = regSelecionada.nome.toLowerCase();
+          const campos = `${o.nome || ""} ${o.regiao || ""} ${o.bairro || ""} ${o.endereco || ""}`.toLowerCase();
+          if (!campos.includes(textoReg)) return false;
+        }
+        if (termo) {
+          const alvo = `${o.nome || ""} ${o.categoria || ""} ${o.endereco || ""}`.toLowerCase();
+          if (!alvo.includes(termo)) return false;
+        }
+        return true;
+      });
+
+      // 2. Filtra Viaturas em Ronda (tempo real)
+      const viaturasRonda = [];
+      for (const p of plantoesAbertos) {
+        const v = viaturaPorId.get(String(p.viatura_id));
+        if (!v) continue;
+        const reg = regiaoPorViaturaId.get(String(v.id)) || null;
+        if (regSelecionada && (!reg || String(reg.id) !== String(regSelecionada.id))) continue;
+        if (termo) {
+          const alvo = `${v.prefixo || ""} ${v.placa || ""} ${p.guarnicao || ""} ${reg?.nome || ""}`.toLowerCase();
+          if (!alvo.includes(termo)) continue;
+        }
+        const pos = ultimaPosPorPlantao.get(String(p.id)) || null;
+        viaturasRonda.push({ viatura: v, plantao: p, regiao: reg, pos });
+      }
+
+      camadaOrgaos.clearLayers();
+      camadaViaturas.clearLayers();
+
+      const boundsOrgaos = [];
+      const boundsViaturas = [];
+
+      // Desenha pontos coloridos dos órgãos
+      for (const o of orgaosFiltrados) {
+        const coords = extrairLatLng(o.localizacao);
+        if (!coords) continue;
+        const cor = corPorCategoria(o.categoria);
+
+        if (o.raio_metros) {
+          L.circle([coords.lat, coords.lng], {
+            radius: Number(o.raio_metros),
+            color: cor,
+            fillColor: cor,
+            fillOpacity: 0.12,
+            weight: 1.5
+          }).addTo(camadaOrgaos);
+        }
+
+        L.circleMarker([coords.lat, coords.lng], {
+          radius: 7,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: cor,
+          fillOpacity: 1
+        })
+          .addTo(camadaOrgaos)
+          .bindTooltip(o.nome, { permanent: true, direction: "top", offset: [0, -6], className: "rotulo-orgao" })
+          .bindPopup(`<strong>${o.nome}</strong><br/>Categoria: ${o.categoria || "outro"}`);
+
+        boundsOrgaos.push([coords.lat, coords.lng]);
+      }
+
+      // Desenha viaturas em ronda em tempo real
+      for (const item of viaturasRonda) {
+        const { viatura, plantao, regiao, pos } = item;
+        if (!pos) continue;
+        const hora = formatarHora(pos.registrado_em);
+
+        L.circleMarker([pos.lat, pos.lng], {
+          radius: 10,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#16a34a",
+          fillOpacity: 1
+        })
+          .addTo(camadaViaturas)
+          .bindTooltip(`🚔 ${viatura.prefixo} (${hora})`, {
+            permanent: true,
+            direction: "bottom",
+            offset: [0, 8],
+            className: "rotulo-vtr"
+          })
+          .bindPopup(`
+            <strong>🚔 ${viatura.prefixo}</strong> ${viatura.placa ? `(${viatura.placa})` : ""}<br/>
+            <strong>Região:</strong> ${regiao ? regiao.nome : "Sem região"}<br/>
+            <strong>Guarnição:</strong> ${plantao.guarnicao || plantao.comandante_identificador || "—"}<br/>
+            <strong>Último GPS:</strong> ${hora}<br/>
+            <a href="${urlStreetView(pos.lat, pos.lng)}" target="_blank" rel="noopener">Abrir Street View</a>
+          `);
+
+        boundsViaturas.push([pos.lat, pos.lng]);
+      }
+
+      if (!primeiroZoomFeito) {
+        const alvo = boundsViaturas.length ? boundsViaturas : boundsOrgaos;
+        if (alvo.length) {
+          mapa.fitBounds(alvo, { padding: [30, 30], maxZoom: 15 });
+          primeiroZoomFeito = true;
+        }
+      }
+      setTimeout(() => mapa.invalidateSize(), 100);
+
+      // Listas laterais
+      document.getElementById("tituloViaturasRonda").textContent = `Viaturas em Ronda (${viaturasRonda.length})`;
+      document.getElementById("listaViaturasRonda").innerHTML = viaturasRonda.length
+        ? viaturasRonda.map(({ viatura, plantao, regiao, pos }) => `
+            <div class="item-linha">
+              <div>
+                <strong>🚔 ${viatura.prefixo}</strong> <span class="tag tag-ronda">EM RONDA</span>
+                <div class="item-meta">
+                  ${regiao ? `${regiao.nome} • ` : ""}${pos ? `GPS às ${formatarHora(pos.registrado_em)}` : "Aguardando sinal GPS"}
+                </div>
+                <div class="item-meta">${plantao.guarnicao || ""}</div>
+              </div>
+              ${pos ? `<button type="button" class="btn btn-primary btn-sm" onclick="focarPonto(${pos.lat}, ${pos.lng})">Localizar</button>` : ""}
+            </div>
+          `).join("")
+        : `<div class="vazio">Nenhuma viatura em ronda para o filtro selecionado.</div>`;
+
+      document.getElementById("tituloOrgaosMapa").textContent = `Órgãos Cadastrados no Mapa (${orgaosFiltrados.length})`;
+      document.getElementById("listaOrgaosMapa").innerHTML = orgaosFiltrados.length
+        ? orgaosFiltrados.map(o => {
+            const coords = extrairLatLng(o.localizacao);
+            const cor = corPorCategoria(o.categoria);
+            return `
+              <div class="item-linha">
+                <div>
+                  <span class="dot-cor" style="background:${cor}; margin-right:6px;"></span>
+                  <strong>${o.nome}</strong>
+                  <div class="item-meta">${o.categoria || "outro"}${o.endereco ? ` • ${o.endereco}` : ""}</div>
+                </div>
+                ${coords ? `<button type="button" class="btn btn-ghost btn-sm" onclick="focarPonto(${coords.lat}, ${coords.lng})">Ver</button>` : ""}
+              </div>
+            `;
+          }).join("")
+        : `<div class="vazio">Nenhum órgão encontrado.</div>`;
+    }
+
+    async function atualizarRondasTempoReal() {
+      const { data: abertos } = await db
+        .from("plantoes")
+        .select("id, viatura_id, comandante_identificador, guarnicao, iniciado_em, status")
+        .eq("status", "ABERTO");
+
+      plantoesAbertos = abertos || [];
+      ultimaPosPorPlantao = new Map();
+
+      if (plantoesAbertos.length) {
+        const ids = plantoesAbertos.map(p => p.id);
+        const { data: posicoes } = await db
+          .from("posicoes_gps")
+          .select("plantao_id, localizacao, registrado_em")
+          .in("plantao_id", ids)
+          .order("registrado_em", { ascending: false })
+          .limit(300);
+
+        for (const pos of (posicoes || [])) {
+          const pid = String(pos.plantao_id);
+          if (ultimaPosPorPlantao.has(pid)) continue;
+          const coords = extrairLatLng(pos.localizacao);
+          if (!coords) continue;
+          ultimaPosPorPlantao.set(pid, { lat: coords.lat, lng: coords.lng, registrado_em: pos.registrado_em });
+        }
+      }
+
+      reconstruirIndices();
+      document.getElementById("badgeStatusLive").textContent =
+        `● Tempo Real (${plantoesAbertos.length} viatura(s) • ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`;
+      renderizarMapaEListas();
+    }
+
+    ["filtroRegiao", "filtroCategoria"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        primeiroZoomFeito = false;
+        renderizarMapaEListas();
+      });
+    });
+
+    let debounceBusca = null;
+    document.getElementById("filtroBusca").addEventListener("input", () => {
+      clearTimeout(debounceBusca);
+      debounceBusca = setTimeout(renderizarMapaEListas, 120);
+    });
+
+    document.getElementById("btnAtualizarAgora").addEventListener("click", atualizarRondasTempoReal);
+    document.getElementById("btnEnquadrarTudo").addEventListener("click", () => {
+      primeiroZoomFeito = false;
+      renderizarMapaEListas();
+    });
+
+    async function inicializar() {
+      const [{ data: orgaos }, { data: vtrs }, { data: regsBanco }] = await Promise.all([
+        db.from("orgaos_publicos").select("id, nome, categoria, raio_metros, endereco, bairro, regiao, localizacao").eq("ativo", true).order("nome", { ascending: true }),
+        db.from("viaturas").select("id, prefixo, placa, tipo").order("prefixo", { ascending: true }),
+        db.from("regioes_operacionais").select("id, nome, tipo, viatura_ids").eq("ativo", true).order("nome", { ascending: true })
+      ]);
+
+      orgaosTodos = orgaos || [];
+      viaturasTodas = vtrs || [];
+
+      if (regsBanco && regsBanco.length) {
+        regioesTodas = regsBanco.map(r => ({
+          id: r.id,
+          nome: r.nome,
+          tipo: r.tipo || "REGIAO",
+          viaturaIds: Array.isArray(r.viatura_ids) ? r.viatura_ids : []
+        }));
+      } else {
+        regioesTodas = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+      }
+
+      reconstruirIndices();
+      popularFiltros();
+      await atualizarRondasTempoReal();
+
+      setInterval(atualizarRondasTempoReal, 10000);
+
+      db.channel("mapa-rondas-live")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "posicoes_gps" }, atualizarRondasTempoReal)
+        .on("postgres_changes", { event: "*", schema: "public", table: "plantoes" }, atualizarRondasTempoReal)
+        .subscribe();
+    }
+
+    inicializar();
+  </script>
+</body>
+</html>
