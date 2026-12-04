@@ -94,6 +94,18 @@
       border-radius: 999px;
     }
 
+    .diagnostico-box {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .diagnostico-box.visivel { display: block; }
+
     .btn {
       padding: 8px 12px;
       border: none;
@@ -199,6 +211,7 @@
     .item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
     .tag { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .tag-ronda { background: rgba(22, 163, 74, 0.22); color: #86efac; border: 1px solid #16a34a; }
+    .tag-semgps { background: rgba(217, 119, 6, 0.22); color: #fcd34d; border: 1px solid #d97706; }
     .vazio { color: var(--muted); font-size: 0.82rem; font-style: italic; }
   </style>
 </head>
@@ -224,6 +237,8 @@
           <button type="button" class="btn btn-primary btn-sm" id="btnAtualizarAgora">Atualizar Agora</button>
         </div>
       </div>
+
+      <div class="diagnostico-box" id="diagnosticoBox"></div>
 
       <div class="row-3">
         <div>
@@ -289,21 +304,39 @@
       return CORES_CATEGORIA[cat] || "#a855f7";
     }
 
-    function extrairLatLng(localizacao) {
-      if (!localizacao) return null;
-      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
-        const lng = Number(localizacao.coordinates[0]);
-        const lat = Number(localizacao.coordinates[1]);
+    function extrairLatLng(registro) {
+      if (!registro) return null;
+
+      // Caso venha lat/lng direto num objeto de posição
+      if (typeof registro === "object" && registro.latitude != null && registro.longitude != null) {
+        const lat = Number(registro.latitude);
+        const lng = Number(registro.longitude);
         if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
       }
-      if (typeof localizacao === "string") {
-        const m = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+      if (typeof registro === "object" && registro.lat != null && registro.lng != null) {
+        const lat = Number(registro.lat);
+        const lng = Number(registro.lng);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+
+      const loc = (typeof registro === "object" && "localizacao" in registro) ? registro.localizacao : registro;
+      if (!loc) return null;
+
+      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
+        const lng = Number(loc.coordinates[0]);
+        const lat = Number(loc.coordinates[1]);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+
+      if (typeof loc === "string") {
+        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
         if (m) {
           const lng = Number(m[1]);
           const lat = Number(m[2]);
           if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
         }
       }
+
       return null;
     }
 
@@ -319,13 +352,25 @@
       return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
     }
 
+    function mostrarDiagnostico(texto) {
+      const box = document.getElementById("diagnosticoBox");
+      if (!texto) {
+        box.classList.remove("visivel");
+        box.textContent = "";
+        return;
+      }
+      box.classList.add("visivel");
+      box.textContent = texto;
+    }
+
     let orgaosTodos = [];
     let viaturasTodas = [];
     let regioesTodas = [];
-    let plantoesAbertos = [];
-    let ultimaPosPorPlantao = new Map();
+    let plantoesAtivos = [];
+    let ultimaPosPorChave = new Map(); // chave: "p:" + plantao_id ou "v:" + viatura_id
 
     let viaturaPorId = new Map();
+    let viaturaPorPrefixo = new Map();
     let regiaoPorId = new Map();
     let regiaoPorViaturaId = new Map();
 
@@ -337,6 +382,11 @@
 
     function reconstruirIndices() {
       viaturaPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
+      viaturaPorPrefixo = new Map(
+        viaturasTodas
+          .filter(v => v.prefixo)
+          .map(v => [String(v.prefixo).trim().toUpperCase(), v])
+      );
       regiaoPorId = new Map(regioesTodas.map(r => [String(r.id), r]));
       regiaoPorViaturaId = new Map();
 
@@ -345,6 +395,30 @@
           regiaoPorViaturaId.set(String(vId), r);
         }
       }
+    }
+
+    function resolverViaturaDoPlantao(plantao) {
+      if (!plantao) return null;
+      if (plantao.viatura_id && viaturaPorId.has(String(plantao.viatura_id))) {
+        return viaturaPorId.get(String(plantao.viatura_id));
+      }
+      if (plantao.viatura_prefixo) {
+        const pref = String(plantao.viatura_prefixo).trim().toUpperCase();
+        if (viaturaPorPrefixo.has(pref)) return viaturaPorPrefixo.get(pref);
+        return {
+          id: `pref-${pref}`,
+          prefixo: plantao.viatura_prefixo,
+          placa: "",
+          tipo: "viatura"
+        };
+      }
+      return null;
+    }
+
+    function ehPlantaoEncerrado(status) {
+      if (!status) return false;
+      const s = String(status).trim().toUpperCase();
+      return ["ENCERRADO", "FECHADO", "FINALIZADO", "CANCELADO", "CONCLUIDO", "CONCLUÍDO"].includes(s);
     }
 
     function popularFiltros() {
@@ -403,16 +477,23 @@
 
       // 2. Filtra Viaturas em Ronda (tempo real)
       const viaturasRonda = [];
-      for (const p of plantoesAbertos) {
-        const v = viaturaPorId.get(String(p.viatura_id));
+      for (const p of plantoesAtivos) {
+        const v = resolverViaturaDoPlantao(p);
         if (!v) continue;
+
         const reg = regiaoPorViaturaId.get(String(v.id)) || null;
         if (regSelecionada && (!reg || String(reg.id) !== String(regSelecionada.id))) continue;
+
         if (termo) {
-          const alvo = `${v.prefixo || ""} ${v.placa || ""} ${p.guarnicao || ""} ${reg?.nome || ""}`.toLowerCase();
+          const alvo = `${v.prefixo || ""} ${v.placa || ""} ${p.guarnicao || ""} ${p.comandante_identificador || ""} ${reg?.nome || ""}`.toLowerCase();
           if (!alvo.includes(termo)) continue;
         }
-        const pos = ultimaPosPorPlantao.get(String(p.id)) || null;
+
+        const pos =
+          ultimaPosPorChave.get("p:" + String(p.id)) ||
+          (p.viatura_id ? ultimaPosPorChave.get("v:" + String(p.viatura_id)) : null) ||
+          null;
+
         viaturasRonda.push({ viatura: v, plantao: p, regiao: reg, pos });
       }
 
@@ -424,7 +505,7 @@
 
       // Desenha pontos coloridos dos órgãos
       for (const o of orgaosFiltrados) {
-        const coords = extrairLatLng(o.localizacao);
+        const coords = extrairLatLng(o);
         if (!coords) continue;
         const cor = corPorCategoria(o.categoria);
 
@@ -490,7 +571,9 @@
           primeiroZoomFeito = true;
         }
       }
-      setTimeout(() => mapa.invalidateSize(), 100);
+      setTimeout(() => {
+        if (mapa) mapa.invalidateSize();
+      }, 100);
 
       // Listas laterais
       document.getElementById("tituloViaturasRonda").textContent = `Viaturas em Ronda (${viaturasRonda.length})`;
@@ -498,21 +581,24 @@
         ? viaturasRonda.map(({ viatura, plantao, regiao, pos }) => `
             <div class="item-linha">
               <div>
-                <strong>🚔 ${viatura.prefixo}</strong> <span class="tag tag-ronda">EM RONDA</span>
+                <strong>🚔 ${viatura.prefixo}</strong>
+                ${pos
+                  ? `<span class="tag tag-ronda">EM RONDA</span>`
+                  : `<span class="tag tag-semgps">SEM SINAL GPS</span>`}
                 <div class="item-meta">
-                  ${regiao ? `${regiao.nome} • ` : ""}${pos ? `GPS às ${formatarHora(pos.registrado_em)}` : "Aguardando sinal GPS"}
+                  ${regiao ? `${regiao.nome} • ` : ""}${pos ? `GPS às ${formatarHora(pos.registrado_em)}` : `Plantão iniciado às ${formatarHora(plantao.iniciado_em || plantao.created_at)}`}
                 </div>
-                <div class="item-meta">${plantao.guarnicao || ""}</div>
+                <div class="item-meta">${plantao.guarnicao || plantao.comandante_identificador || ""}</div>
               </div>
               ${pos ? `<button type="button" class="btn btn-primary btn-sm" onclick="focarPonto(${pos.lat}, ${pos.lng})">Localizar</button>` : ""}
             </div>
           `).join("")
-        : `<div class="vazio">Nenhuma viatura em ronda para o filtro selecionado.</div>`;
+        : `<div class="vazio">Nenhuma viatura em ronda ativa no momento para este filtro.</div>`;
 
       document.getElementById("tituloOrgaosMapa").textContent = `Órgãos Cadastrados no Mapa (${orgaosFiltrados.length})`;
       document.getElementById("listaOrgaosMapa").innerHTML = orgaosFiltrados.length
         ? orgaosFiltrados.map(o => {
-            const coords = extrairLatLng(o.localizacao);
+            const coords = extrairLatLng(o);
             const cor = corPorCategoria(o.categoria);
             return `
               <div class="item-linha">
@@ -533,39 +619,66 @@
       atualizandoEmAndamento = true;
 
       try {
-        const { data: abertos } = await db
+        const avisos = [];
+
+        // Busca plantões recentes e filtra os que não estão encerrados
+        const { data: plantoesBrutos, error: errPlantoes } = await db
           .from("plantoes")
-          .select("id, viatura_id, comandante_identificador, guarnicao, iniciado_em, status")
-          .eq("status", "ABERTO");
+          .select("*")
+          .order("id", { ascending: false })
+          .limit(100);
 
-        plantoesAbertos = abertos || [];
-        ultimaPosPorPlantao = new Map();
+        if (errPlantoes) {
+          avisos.push(`plantoes: ${errPlantoes.message}`);
+          plantoesAtivos = [];
+        } else {
+          plantoesAtivos = (plantoesBrutos || []).filter(p => !ehPlantaoEncerrado(p.status));
+        }
 
-        if (plantoesAbertos.length) {
-          const ids = plantoesAbertos.map(p => p.id);
-          const { data: posicoes } = await db
+        ultimaPosPorChave = new Map();
+
+        if (plantoesAtivos.length) {
+          const { data: posicoesBrutas, error: errPos } = await db
             .from("posicoes_gps")
-            .select("plantao_id, localizacao, registrado_em")
-            .in("plantao_id", ids)
-            .order("registrado_em", { ascending: false })
-            .limit(400);
+            .select("*")
+            .order("id", { ascending: false })
+            .limit(500);
 
-          for (const pos of (posicoes || [])) {
-            const pid = String(pos.plantao_id);
-            if (ultimaPosPorPlantao.has(pid)) continue;
-            const coords = extrairLatLng(pos.localizacao);
-            if (!coords) continue;
-            ultimaPosPorPlantao.set(pid, {
-              lat: coords.lat,
-              lng: coords.lng,
-              registrado_em: pos.registrado_em
-            });
+          if (errPos) {
+            avisos.push(`posicoes_gps: ${errPos.message}`);
+          } else {
+            const idsAtivos = new Set(plantoesAtivos.map(p => String(p.id)));
+            const vtrIdsAtivos = new Set(
+              plantoesAtivos.map(p => p.viatura_id).filter(Boolean).map(String)
+            );
+
+            for (const pos of (posicoesBrutas || [])) {
+              const coords = extrairLatLng(pos);
+              if (!coords) continue;
+
+              const ts = pos.registrado_em || pos.created_at || pos.criado_em || null;
+
+              if (pos.plantao_id && idsAtivos.has(String(pos.plantao_id))) {
+                const chaveP = "p:" + String(pos.plantao_id);
+                if (!ultimaPosPorChave.has(chaveP)) {
+                  ultimaPosPorChave.set(chaveP, { lat: coords.lat, lng: coords.lng, registrado_em: ts });
+                }
+              }
+
+              if (pos.viatura_id && vtrIdsAtivos.has(String(pos.viatura_id))) {
+                const chaveV = "v:" + String(pos.viatura_id);
+                if (!ultimaPosPorChave.has(chaveV)) {
+                  ultimaPosPorChave.set(chaveV, { lat: coords.lat, lng: coords.lng, registrado_em: ts });
+                }
+              }
+            }
           }
         }
 
+        mostrarDiagnostico(avisos.length ? `Aviso de consulta: ${avisos.join(" | ")}` : "");
         reconstruirIndices();
         document.getElementById("badgeStatusLive").textContent =
-          `● Tempo Real (${plantoesAbertos.length} viatura(s) • ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`;
+          `● Tempo Real (${plantoesAtivos.length} viatura(s) • ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`;
         renderizarMapaEListas();
       } finally {
         atualizandoEmAndamento = false;
@@ -616,7 +729,7 @@
       popularFiltros();
       await atualizarRondasTempoReal();
 
-      setInterval(atualizarRondasTempoReal, 10000);
+      setInterval(atualizarRondasTempoReal, 8000);
 
       db.channel("mapa-rondas-live")
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "posicoes_gps" }, atualizarRondasTempoReal)
