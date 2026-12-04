@@ -29,7 +29,7 @@
       line-height: 1.4;
     }
 
-    .container { max-width: 940px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
 
     header {
       background: var(--card);
@@ -96,6 +96,17 @@
     }
     .btn-link:hover { background: var(--primary-hover); }
 
+    .btn-sm {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     @media (max-width: 680px) { .row-3 { grid-template-columns: 1fr; } }
 
@@ -114,11 +125,11 @@
 
     .resumo-bar {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       margin-bottom: 14px;
     }
-    @media (max-width: 640px) { .resumo-bar { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .resumo-bar { grid-template-columns: repeat(2, 1fr); } }
 
     .resumo-box {
       background: #0f172a;
@@ -130,13 +141,24 @@
     .resumo-box strong { font-size: 1.15rem; color: #93c5fd; }
 
     #mapaComando {
-      height: 320px;
+      height: 340px;
       width: 100%;
       border-radius: 12px;
       border: 1px solid var(--border);
       margin-bottom: 14px;
       z-index: 1;
     }
+
+    .rotulo-vtr {
+      background: rgba(15, 23, 42, 0.95) !important;
+      color: #86efac !important;
+      border: 1px solid #16a34a !important;
+      border-radius: 7px !important;
+      padding: 2px 7px !important;
+      font-size: 0.74rem !important;
+      font-weight: 800 !important;
+    }
+    .rotulo-vtr::before { display: none !important; }
 
     .lista-itens { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 
@@ -165,9 +187,15 @@
     }
 
     .pill-ok {
-      background: rgba(22, 163, 74, 0.18);
+      background: rgba(22, 163, 74, 0.2);
       color: #86efac;
-      border-color: rgba(134, 239, 172, 0.35);
+      border-color: #16a34a;
+    }
+
+    .pill-parada {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.3);
     }
 
     .vazio { color: var(--muted); font-size: 0.84rem; font-style: italic; }
@@ -178,7 +206,7 @@
     <header>
       <div>
         <h1>Comando Central</h1>
-        <p>Visão otimizada e filtrável de Viaturas, Regiões / Bases e Postos</p>
+        <p>Visão integrada de Viaturas em Ronda, Regiões / Bases e Postos Públicos</p>
       </div>
       <div class="nav-links">
         <a class="nav-link destaque" href="./mapa-rondas.html">Mapa Ao Vivo</a>
@@ -217,15 +245,19 @@
 
       <div class="resumo-bar">
         <div class="resumo-box">
+          <span>Em Ronda Agora</span>
+          <strong id="countRonda">0</strong>
+        </div>
+        <div class="resumo-box">
           <span>Viaturas Filtradas</span>
           <strong id="countViaturas">0</strong>
         </div>
         <div class="resumo-box">
-          <span>Regiões / Bases Filtradas</span>
+          <span>Regiões / Bases</span>
           <strong id="countRegioes">0</strong>
         </div>
         <div class="resumo-box">
-          <span>Postos / Unidades Filtrados</span>
+          <span>Postos / Unidades</span>
           <strong id="countPostos">0</strong>
         </div>
       </div>
@@ -253,22 +285,42 @@
     let viaturasTodas = [];
     let regioesTodas = [];
     let postosTodos = [];
+    let plantoesAtivos = [];
+    let ultimaPosPorChave = new Map();
 
     let regiaoPorId = new Map();
     let regiaoPorViaturaId = new Map();
+    let viaturaPorId = new Map();
+    let viaturaPorPrefixo = new Map();
+    let plantaoAtivoPorViaturaId = new Map();
 
     let mapaComando = null;
     let camadaPostos = null;
+    let camadaViaturas = null;
 
-    function extrairLatLng(localizacao) {
-      if (!localizacao) return null;
-      if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
-        const lng = Number(localizacao.coordinates[0]);
-        const lat = Number(localizacao.coordinates[1]);
+    function extrairLatLng(registro) {
+      if (!registro) return null;
+      if (typeof registro === "object" && registro.latitude != null && registro.longitude != null) {
+        const lat = Number(registro.latitude);
+        const lng = Number(registro.longitude);
         if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
       }
-      if (typeof localizacao === "string") {
-        const m = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+      if (typeof registro === "object" && registro.lat != null && registro.lng != null) {
+        const lat = Number(registro.lat);
+        const lng = Number(registro.lng);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+
+      const loc = (typeof registro === "object" && "localizacao" in registro) ? registro.localizacao : registro;
+      if (!loc) return null;
+
+      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
+        const lng = Number(loc.coordinates[0]);
+        const lat = Number(loc.coordinates[1]);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+      if (typeof loc === "string") {
+        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
         if (m) {
           const lng = Number(m[1]);
           const lat = Number(m[2]);
@@ -278,13 +330,51 @@
       return null;
     }
 
+    function ehPlantaoEncerrado(status) {
+      if (!status) return false;
+      const s = String(status).trim().toUpperCase();
+      return ["ENCERRADO", "FECHADO", "FINALIZADO", "CANCELADO", "CONCLUIDO", "CONCLUÍDO"].includes(s);
+    }
+
+    function resolverViaturaDoPlantao(plantao) {
+      if (!plantao) return null;
+      if (plantao.viatura_id && viaturaPorId.has(String(plantao.viatura_id))) {
+        return viaturaPorId.get(String(plantao.viatura_id));
+      }
+      if (plantao.viatura_prefixo) {
+        const pref = String(plantao.viatura_prefixo).trim().toUpperCase();
+        if (viaturaPorPrefixo.has(pref)) return viaturaPorPrefixo.get(pref);
+      }
+      return null;
+    }
+
+    function obterPosicaoDoPlantao(plantao) {
+      if (!plantao) return null;
+      return (
+        ultimaPosPorChave.get("p:" + String(plantao.id)) ||
+        (plantao.viatura_id ? ultimaPosPorChave.get("v:" + String(plantao.viatura_id)) : null) ||
+        null
+      );
+    }
+
     function construirIndices() {
+      viaturaPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
+      viaturaPorPrefixo = new Map(
+        viaturasTodas.filter(v => v.prefixo).map(v => [String(v.prefixo).trim().toUpperCase(), v])
+      );
       regiaoPorId = new Map(regioesTodas.map(r => [String(r.id), r]));
       regiaoPorViaturaId = new Map();
+      plantaoAtivoPorViaturaId = new Map();
+
       for (const reg of regioesTodas) {
         for (const vId of (reg.viaturaIds || [])) {
           regiaoPorViaturaId.set(String(vId), reg);
         }
+      }
+
+      for (const p of plantoesAtivos) {
+        const v = resolverViaturaDoPlantao(p);
+        if (v) plantaoAtivoPorViaturaId.set(String(v.id), p);
       }
     }
 
@@ -306,20 +396,28 @@
       if (catAtual && Array.from(selCat.options).some(o => o.value === catAtual)) selCat.value = catAtual;
     }
 
-    function atualizarMapa(postosFiltrados) {
+    window.focarNoComando = function(lat, lng) {
+      if (!mapaComando || lat == null || lng == null) return;
+      mapaComando.setView([lat, lng], 16);
+      document.getElementById("mapaComando").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    function atualizarMapa(postosFiltrados, viaturasRonda) {
       if (!mapaComando) {
         mapaComando = L.map("mapaComando").setView([-20.4697, -54.6201], 12);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution: "&copy; OpenStreetMap"
         }).addTo(mapaComando);
         camadaPostos = L.layerGroup().addTo(mapaComando);
+        camadaViaturas = L.layerGroup().addTo(mapaComando);
       }
 
       camadaPostos.clearLayers();
+      camadaViaturas.clearLayers();
       const bounds = [];
 
       for (const p of postosFiltrados) {
-        const coords = extrairLatLng(p.localizacao);
+        const coords = extrairLatLng(p);
         if (!coords) continue;
         L.circleMarker([coords.lat, coords.lng], {
           radius: 7,
@@ -331,6 +429,21 @@
           .addTo(camadaPostos)
           .bindPopup(`<strong>${p.nome}</strong><br/>${p.categoria || "Unidade Pública"}`);
         bounds.push([coords.lat, coords.lng]);
+      }
+
+      for (const item of viaturasRonda) {
+        if (!item.pos) continue;
+        L.circleMarker([item.pos.lat, item.pos.lng], {
+          radius: 9,
+          color: "#ffffff",
+          weight: 2.5,
+          fillColor: "#16a34a",
+          fillOpacity: 1
+        })
+          .addTo(camadaViaturas)
+          .bindTooltip(`🚔 ${item.viatura.prefixo}`, { permanent: true, direction: "top", offset: [0, -7], className: "rotulo-vtr" })
+          .bindPopup(`<strong>🚔 ${item.viatura.prefixo}</strong><br/>Em ronda`);
+        bounds.push([item.pos.lat, item.pos.lng]);
       }
 
       if (bounds.length) {
@@ -371,6 +484,13 @@
         return true;
       });
 
+      const viaturasRonda = vtrsFiltradas
+        .filter(v => plantaoAtivoPorViaturaId.has(String(v.id)))
+        .map(v => {
+          const p = plantaoAtivoPorViaturaId.get(String(v.id));
+          return { viatura: v, plantao: p, pos: obterPosicaoDoPlantao(p) };
+        });
+
       const postosFiltrados = postosTodos.filter(p => {
         if (catFiltro !== "TODAS" && p.categoria !== catFiltro) return false;
         if (regSelecionada) {
@@ -385,6 +505,7 @@
         return true;
       });
 
+      document.getElementById("countRonda").textContent = viaturasRonda.length;
       document.getElementById("countViaturas").textContent = vtrsFiltradas.length;
       document.getElementById("countRegioes").textContent = regsFiltradas.length;
       document.getElementById("countPostos").textContent = postosFiltrados.length;
@@ -404,31 +525,43 @@
       document.getElementById("listaViaturas").innerHTML = vtrsFiltradas.length
         ? vtrsFiltradas.map(v => {
             const reg = regiaoPorViaturaId.get(String(v.id));
+            const p = plantaoAtivoPorViaturaId.get(String(v.id));
+            const pos = p ? obterPosicaoDoPlantao(p) : null;
             return `
               <div class="item-card">
                 <div>
                   <strong>${v.prefixo}</strong>
                   <div class="item-sub">${v.tipo || "viatura"}${v.placa ? ` • Placa ${v.placa}` : ""}</div>
                 </div>
-                <span class="pill">${reg ? `${reg.nome} [${reg.tipo || "REGIAO"}]` : "Sem região"}</span>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <span class="pill">${reg ? `${reg.nome} [${reg.tipo || "REGIAO"}]` : "Sem região"}</span>
+                  <span class="pill ${p ? "pill-ok" : "pill-parada"}">${p ? "Em Ronda" : "Parada"}</span>
+                  ${pos ? `<button type="button" class="btn-sm" onclick="focarNoComando(${pos.lat}, ${pos.lng})">Ver no Mapa</button>` : ""}
+                </div>
               </div>
             `;
           }).join("")
         : `<div class="vazio">Nenhuma viatura corresponde ao filtro.</div>`;
 
       document.getElementById("listaPostos").innerHTML = postosFiltrados.length
-        ? postosFiltrados.map(p => `
-            <div class="item-card">
-              <div>
-                <strong>${p.nome}</strong>
-                <div class="item-sub">${p.categoria || "Unidade"}${p.endereco ? ` • ${p.endereco}` : ""}</div>
+        ? postosFiltrados.map(p => {
+            const coords = extrairLatLng(p);
+            return `
+              <div class="item-card">
+                <div>
+                  <strong>${p.nome}</strong>
+                  <div class="item-sub">${p.categoria || "Unidade"}${p.endereco ? ` • ${p.endereco}` : ""}</div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <span class="pill">${p.categoria || "Posto"}</span>
+                  ${coords ? `<button type="button" class="btn-sm" onclick="focarNoComando(${coords.lat}, ${coords.lng})">Ver</button>` : ""}
+                </div>
               </div>
-              <span class="pill">${p.categoria || "Posto"}</span>
-            </div>
-          `).join("")
+            `;
+          }).join("")
         : `<div class="vazio">Nenhum posto corresponde ao filtro.</div>`;
 
-      atualizarMapa(postosFiltrados);
+      atualizarMapa(postosFiltrados, viaturasRonda);
     }
 
     ["filtroRegiao", "filtroCategoriaPosto"].forEach(id => {
@@ -440,6 +573,45 @@
       clearTimeout(timerBusca);
       timerBusca = setTimeout(aplicarFiltros, 120);
     });
+
+    async function carregarRondasEPosicoes() {
+      const { data: plantoesBrutos } = await db
+        .from("plantoes")
+        .select("*")
+        .order("id", { ascending: false })
+        .limit(120);
+
+      plantoesAtivos = (plantoesBrutos || []).filter(p => !ehPlantaoEncerrado(p.status));
+      const mapaPos = new Map();
+
+      if (plantoesAtivos.length) {
+        const { data: posicoes } = await db
+          .from("posicoes_gps")
+          .select("*")
+          .order("id", { ascending: false })
+          .limit(500);
+
+        const idsAtivos = new Set(plantoesAtivos.map(p => String(p.id)));
+        const vtrIdsAtivos = new Set(plantoesAtivos.map(p => p.viatura_id).filter(Boolean).map(String));
+
+        for (const pos of (posicoes || [])) {
+          const coords = extrairLatLng(pos);
+          if (!coords) continue;
+          if (pos.plantao_id && idsAtivos.has(String(pos.plantao_id))) {
+            const k = "p:" + String(pos.plantao_id);
+            if (!mapaPos.has(k)) mapaPos.set(k, coords);
+          }
+          if (pos.viatura_id && vtrIdsAtivos.has(String(pos.viatura_id))) {
+            const k = "v:" + String(pos.viatura_id);
+            if (!mapaPos.has(k)) mapaPos.set(k, coords);
+          }
+        }
+      }
+
+      ultimaPosPorChave = mapaPos;
+      construirIndices();
+      aplicarFiltros();
+    }
 
     async function carregarDados() {
       const [{ data: vtrs }, { data: regsBanco }, { data: postos }] = await Promise.all([
@@ -464,7 +636,8 @@
 
       construirIndices();
       popularSelects();
-      aplicarFiltros();
+      await carregarRondasEPosicoes();
+      setInterval(carregarRondasEPosicoes, 10000);
     }
 
     carregarDados();
