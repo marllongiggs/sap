@@ -306,8 +306,6 @@
 
     function extrairLatLng(registro) {
       if (!registro) return null;
-
-      // Caso venha lat/lng direto num objeto de posição
       if (typeof registro === "object" && registro.latitude != null && registro.longitude != null) {
         const lat = Number(registro.latitude);
         const lng = Number(registro.longitude);
@@ -327,7 +325,6 @@
         const lat = Number(loc.coordinates[1]);
         if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
       }
-
       if (typeof loc === "string") {
         const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
         if (m) {
@@ -336,7 +333,6 @@
           if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
         }
       }
-
       return null;
     }
 
@@ -367,7 +363,7 @@
     let viaturasTodas = [];
     let regioesTodas = [];
     let plantoesAtivos = [];
-    let ultimaPosPorChave = new Map(); // chave: "p:" + plantao_id ou "v:" + viatura_id
+    let ultimaPosPorChave = new Map();
 
     let viaturaPorId = new Map();
     let viaturaPorPrefixo = new Map();
@@ -383,9 +379,7 @@
     function reconstruirIndices() {
       viaturaPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
       viaturaPorPrefixo = new Map(
-        viaturasTodas
-          .filter(v => v.prefixo)
-          .map(v => [String(v.prefixo).trim().toUpperCase(), v])
+        viaturasTodas.filter(v => v.prefixo).map(v => [String(v.prefixo).trim().toUpperCase(), v])
       );
       regiaoPorId = new Map(regioesTodas.map(r => [String(r.id), r]));
       regiaoPorViaturaId = new Map();
@@ -405,12 +399,7 @@
       if (plantao.viatura_prefixo) {
         const pref = String(plantao.viatura_prefixo).trim().toUpperCase();
         if (viaturaPorPrefixo.has(pref)) return viaturaPorPrefixo.get(pref);
-        return {
-          id: `pref-${pref}`,
-          prefixo: plantao.viatura_prefixo,
-          placa: "",
-          tipo: "viatura"
-        };
+        return { id: `pref-${pref}`, prefixo: plantao.viatura_prefixo, placa: "", tipo: "viatura" };
       }
       return null;
     }
@@ -460,7 +449,6 @@
 
       const regSelecionada = regFiltro !== "TODAS" ? regiaoPorId.get(String(regFiltro)) : null;
 
-      // 1. Filtra Órgãos (pontos coloridos)
       const orgaosFiltrados = orgaosTodos.filter(o => {
         if (catFiltro !== "TODAS" && o.categoria !== catFiltro) return false;
         if (regSelecionada) {
@@ -475,7 +463,6 @@
         return true;
       });
 
-      // 2. Filtra Viaturas em Ronda (tempo real)
       const viaturasRonda = [];
       for (const p of plantoesAtivos) {
         const v = resolverViaturaDoPlantao(p);
@@ -503,7 +490,6 @@
       const boundsOrgaos = [];
       const boundsViaturas = [];
 
-      // Desenha pontos coloridos dos órgãos
       for (const o of orgaosFiltrados) {
         const coords = extrairLatLng(o);
         if (!coords) continue;
@@ -533,7 +519,6 @@
         boundsOrgaos.push([coords.lat, coords.lng]);
       }
 
-      // Desenha viaturas em ronda em tempo real
       for (const item of viaturasRonda) {
         const { viatura, plantao, regiao, pos } = item;
         if (!pos) continue;
@@ -575,7 +560,6 @@
         if (mapa) mapa.invalidateSize();
       }, 100);
 
-      // Listas laterais
       document.getElementById("tituloViaturasRonda").textContent = `Viaturas em Ronda (${viaturasRonda.length})`;
       document.getElementById("listaViaturasRonda").innerHTML = viaturasRonda.length
         ? viaturasRonda.map(({ viatura, plantao, regiao, pos }) => `
@@ -620,8 +604,6 @@
 
       try {
         const avisos = [];
-
-        // Busca plantões recentes e filtra os que não estão encerrados
         const { data: plantoesBrutos, error: errPlantoes } = await db
           .from("plantoes")
           .select("*")
@@ -648,28 +630,20 @@
             avisos.push(`posicoes_gps: ${errPos.message}`);
           } else {
             const idsAtivos = new Set(plantoesAtivos.map(p => String(p.id)));
-            const vtrIdsAtivos = new Set(
-              plantoesAtivos.map(p => p.viatura_id).filter(Boolean).map(String)
-            );
+            const vtrIdsAtivos = new Set(plantoesAtivos.map(p => p.viatura_id).filter(Boolean).map(String));
 
             for (const pos of (posicoesBrutas || [])) {
               const coords = extrairLatLng(pos);
               if (!coords) continue;
-
               const ts = pos.registrado_em || pos.created_at || pos.criado_em || null;
 
               if (pos.plantao_id && idsAtivos.has(String(pos.plantao_id))) {
-                const chaveP = "p:" + String(pos.plantao_id);
-                if (!ultimaPosPorChave.has(chaveP)) {
-                  ultimaPosPorChave.set(chaveP, { lat: coords.lat, lng: coords.lng, registrado_em: ts });
-                }
+                const k = "p:" + String(pos.plantao_id);
+                if (!ultimaPosPorChave.has(k)) ultimaPosPorChave.set(k, { lat: coords.lat, lng: coords.lng, registrado_em: ts });
               }
-
               if (pos.viatura_id && vtrIdsAtivos.has(String(pos.viatura_id))) {
-                const chaveV = "v:" + String(pos.viatura_id);
-                if (!ultimaPosPorChave.has(chaveV)) {
-                  ultimaPosPorChave.set(chaveV, { lat: coords.lat, lng: coords.lng, registrado_em: ts });
-                }
+                const k = "v:" + String(pos.viatura_id);
+                if (!ultimaPosPorChave.has(k)) ultimaPosPorChave.set(k, { lat: coords.lat, lng: coords.lng, registrado_em: ts });
               }
             }
           }
