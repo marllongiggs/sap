@@ -207,7 +207,7 @@
     <header>
       <div>
         <h1>Mapa Ao Vivo — Órgãos & Viaturas em Ronda</h1>
-        <p>Pontos coloridos dos órgãos cadastrados e rastreamento em tempo real das viaturas na rua</p>
+        <p>Pontos coloridos dos órgãos cadastrados e localização em tempo real das viaturas em ronda</p>
       </div>
       <div class="nav-links">
         <a class="nav-link" href="./gestao-geral.html">Gestão Geral</a>
@@ -292,11 +292,17 @@
     function extrairLatLng(localizacao) {
       if (!localizacao) return null;
       if (typeof localizacao === "object" && Array.isArray(localizacao.coordinates)) {
-        return { lng: Number(localizacao.coordinates[0]), lat: Number(localizacao.coordinates[1]) };
+        const lng = Number(localizacao.coordinates[0]);
+        const lat = Number(localizacao.coordinates[1]);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
       }
       if (typeof localizacao === "string") {
         const m = localizacao.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
-        if (m) return { lng: Number(m[1]), lat: Number(m[2]) };
+        if (m) {
+          const lng = Number(m[1]);
+          const lat = Number(m[2]);
+          if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+        }
       }
       return null;
     }
@@ -322,27 +328,22 @@
     let viaturaPorId = new Map();
     let regiaoPorId = new Map();
     let regiaoPorViaturaId = new Map();
-    let plantaoPorViaturaId = new Map();
 
     let mapa = null;
     let camadaOrgaos = null;
     let camadaViaturas = null;
     let primeiroZoomFeito = false;
+    let atualizandoEmAndamento = false;
 
     function reconstruirIndices() {
       viaturaPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
       regiaoPorId = new Map(regioesTodas.map(r => [String(r.id), r]));
       regiaoPorViaturaId = new Map();
-      plantaoPorViaturaId = new Map();
 
       for (const r of regioesTodas) {
         for (const vId of (r.viaturaIds || [])) {
           regiaoPorViaturaId.set(String(vId), r);
         }
-      }
-
-      for (const p of plantoesAbertos) {
-        if (p.viatura_id) plantaoPorViaturaId.set(String(p.viatura_id), p);
       }
     }
 
@@ -528,36 +529,47 @@
     }
 
     async function atualizarRondasTempoReal() {
-      const { data: abertos } = await db
-        .from("plantoes")
-        .select("id, viatura_id, comandante_identificador, guarnicao, iniciado_em, status")
-        .eq("status", "ABERTO");
+      if (atualizandoEmAndamento) return;
+      atualizandoEmAndamento = true;
 
-      plantoesAbertos = abertos || [];
-      ultimaPosPorPlantao = new Map();
+      try {
+        const { data: abertos } = await db
+          .from("plantoes")
+          .select("id, viatura_id, comandante_identificador, guarnicao, iniciado_em, status")
+          .eq("status", "ABERTO");
 
-      if (plantoesAbertos.length) {
-        const ids = plantoesAbertos.map(p => p.id);
-        const { data: posicoes } = await db
-          .from("posicoes_gps")
-          .select("plantao_id, localizacao, registrado_em")
-          .in("plantao_id", ids)
-          .order("registrado_em", { ascending: false })
-          .limit(300);
+        plantoesAbertos = abertos || [];
+        ultimaPosPorPlantao = new Map();
 
-        for (const pos of (posicoes || [])) {
-          const pid = String(pos.plantao_id);
-          if (ultimaPosPorPlantao.has(pid)) continue;
-          const coords = extrairLatLng(pos.localizacao);
-          if (!coords) continue;
-          ultimaPosPorPlantao.set(pid, { lat: coords.lat, lng: coords.lng, registrado_em: pos.registrado_em });
+        if (plantoesAbertos.length) {
+          const ids = plantoesAbertos.map(p => p.id);
+          const { data: posicoes } = await db
+            .from("posicoes_gps")
+            .select("plantao_id, localizacao, registrado_em")
+            .in("plantao_id", ids)
+            .order("registrado_em", { ascending: false })
+            .limit(400);
+
+          for (const pos of (posicoes || [])) {
+            const pid = String(pos.plantao_id);
+            if (ultimaPosPorPlantao.has(pid)) continue;
+            const coords = extrairLatLng(pos.localizacao);
+            if (!coords) continue;
+            ultimaPosPorPlantao.set(pid, {
+              lat: coords.lat,
+              lng: coords.lng,
+              registrado_em: pos.registrado_em
+            });
+          }
         }
-      }
 
-      reconstruirIndices();
-      document.getElementById("badgeStatusLive").textContent =
-        `● Tempo Real (${plantoesAbertos.length} viatura(s) • ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`;
-      renderizarMapaEListas();
+        reconstruirIndices();
+        document.getElementById("badgeStatusLive").textContent =
+          `● Tempo Real (${plantoesAbertos.length} viatura(s) • ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })})`;
+        renderizarMapaEListas();
+      } finally {
+        atualizandoEmAndamento = false;
+      }
     }
 
     ["filtroRegiao", "filtroCategoria"].forEach(id => {
