@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Comando Central — Filtro de Viaturas, Regiões e Postos</title>
+  <title>Comando Central — Equipes, Órgãos Visitados e Relatórios da Região</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #070d19;
@@ -17,7 +15,9 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --success: #16a34a;
+      --success-hover: #15803d;
       --warn: #d97706;
+      --danger: #dc2626;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -29,14 +29,14 @@
       line-height: 1.4;
     }
 
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 1040px; margin: 0 auto; }
 
     header {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px 18px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -65,6 +65,37 @@
       color: #86efac;
     }
 
+    .abas-barra {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin-bottom: 14px;
+    }
+
+    .aba-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .aba-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .aba-btn.ativa {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    .aba-painel { display: none; }
+    .aba-painel.ativa { display: block; }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -76,42 +107,12 @@
     .card h2 { font-size: 1.08rem; margin-bottom: 12px; }
     .card h3 { font-size: 0.96rem; margin-bottom: 8px; }
 
-    .topo-secao {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .btn-link {
-      background: var(--primary);
-      color: #fff;
-      text-decoration: none;
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 7px 12px;
-      border-radius: 9px;
-    }
-    .btn-link:hover { background: var(--primary-hover); }
-
-    .btn-sm {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    @media (max-width: 680px) { .row-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
 
     .field { margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
 
     input, select {
       width: 100%;
@@ -123,58 +124,88 @@
       font-size: 0.9rem;
     }
 
-    .resumo-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 720px) { .resumo-bar { grid-template-columns: repeat(2, 1fr); } }
-
-    .resumo-box {
+    .lista-selecao {
       background: #0f172a;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 13px;
-    }
-    .resumo-box span { display: block; font-size: 0.76rem; color: var(--muted); }
-    .resumo-box strong { font-size: 1.15rem; color: #93c5fd; }
-
-    #mapaComando {
-      height: 340px;
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-      z-index: 1;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 190px;
+      overflow-y: auto;
     }
 
-    .rotulo-vtr {
-      background: rgba(15, 23, 42, 0.95) !important;
-      color: #86efac !important;
-      border: 1px solid #16a34a !important;
-      border-radius: 7px !important;
-      padding: 2px 7px !important;
-      font-size: 0.74rem !important;
-      font-weight: 800 !important;
+    .item-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: #f1f5f9;
+      cursor: pointer;
     }
-    .rotulo-vtr::before { display: none !important; }
+    .item-check input { width: auto; }
 
-    .lista-itens { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-warn { background: var(--warn); }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: #334155; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .hidden { display: none !important; }
+
+    .lista-itens { display: flex; flex-direction: column; gap: 10px; }
 
     .item-card {
       background: #0f172a;
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 11px 13px;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .item-flex {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
       flex-wrap: wrap;
     }
 
+    .item-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .item-meta { margin-top: 6px; font-size: 0.84rem; color: var(--muted); }
+    .item-meta div { margin-top: 4px; }
+    .item-meta strong { color: #e2e8f0; }
     .item-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      background: #162033;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      color: #f8fafc;
+    }
 
     .pill {
       font-size: 0.75rem;
@@ -186,17 +217,86 @@
       border: 1px solid rgba(147, 197, 253, 0.35);
     }
 
-    .pill-ok {
-      background: rgba(22, 163, 74, 0.2);
+    .pill-qtd {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.22);
       color: #86efac;
-      border-color: #16a34a;
+      border: 1px solid #16a34a;
     }
 
-    .pill-parada {
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.3);
+    /* Tabela Geral de Órgãos Visitados */
+    .tabela-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
     }
+
+    table.tabela-orgaos {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    table.tabela-orgaos th,
+    table.tabela-orgaos td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.tabela-orgaos th {
+      background: #111b2e;
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    table.tabela-orgaos tr.linha-orgao {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    table.tabela-orgaos tr.linha-orgao:hover {
+      background: rgba(37, 99, 235, 0.14);
+    }
+
+    table.tabela-orgaos tr.linha-detalhe td {
+      background: #121d32;
+      padding: 12px 16px;
+    }
+
+    .horarios-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .horario-badge {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+    }
+
+    .status {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
 
     .vazio { color: var(--muted); font-size: 0.84rem; font-style: italic; }
   </style>
@@ -206,73 +306,169 @@
     <header>
       <div>
         <h1>Comando Central</h1>
-        <p>Visão integrada de Viaturas em Ronda, Regiões / Bases e Postos Públicos</p>
+        <p>Equipes da região/especializada, chefes de equipe, órgãos visitados e relatório da região</p>
       </div>
       <div class="nav-links">
-        <a class="nav-link destaque" href="./mapa-rondas.html">Mapa Ao Vivo</a>
-        <a class="nav-link" href="./plantao.html">Plantão</a>
-        <a class="nav-link" href="./gestao-geral.html">Gestão Geral</a>
+        <a class="nav-link destaque" href="./plantao.html">Plantão</a>
+        <a class="nav-link" href="./gestao-geral.html">Gestor Geral</a>
+        <a class="nav-link" href="./mapa-rondas.html">Mapa Ao Vivo</a>
       </div>
     </header>
 
-    <section class="card">
-      <div class="topo-secao">
-        <h2 style="margin-bottom:0;">Filtros Operacionais</h2>
-        <a class="btn-link" href="./mapa-rondas.html">Abrir Mapa Ao Vivo (Órgãos & Viaturas)</a>
-      </div>
-
-      <div class="row-3">
-        <div class="field">
-          <label for="filtroRegiao">Região / Especializada / Base</label>
-          <select id="filtroRegiao">
-            <option value="TODAS">Todas as Regiões / Bases</option>
-            <option value="SEM_REGIAO">Sem Região Destinada</option>
+    <section class="card" style="padding:14px 18px;">
+      <div class="row-2" style="margin-bottom:0;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="selRegiaoAtiva">Região / Especializada Ativa</label>
+          <select id="selRegiaoAtiva">
+            <option value="">Carregando regiões...</option>
           </select>
         </div>
-
-        <div class="field">
-          <label for="filtroCategoriaPosto">Categoria do Posto</label>
-          <select id="filtroCategoriaPosto">
-            <option value="TODAS">Todas as Categorias</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="filtroBusca">Busca Rápida</label>
-          <input type="text" id="filtroBusca" placeholder="Prefixo, placa, região ou posto..." />
+        <div class="field" style="margin-bottom:0;">
+          <label>Gestor Responsável pela Região</label>
+          <div id="infoGestorRegiao" class="item-card" style="padding:9px 12px; font-size:0.86rem; color:#cbd5e1;">
+            Carregando...
+          </div>
         </div>
       </div>
-
-      <div class="resumo-bar">
-        <div class="resumo-box">
-          <span>Em Ronda Agora</span>
-          <strong id="countRonda">0</strong>
-        </div>
-        <div class="resumo-box">
-          <span>Viaturas Filtradas</span>
-          <strong id="countViaturas">0</strong>
-        </div>
-        <div class="resumo-box">
-          <span>Regiões / Bases</span>
-          <strong id="countRegioes">0</strong>
-        </div>
-        <div class="resumo-box">
-          <span>Postos / Unidades</span>
-          <strong id="countPostos">0</strong>
-        </div>
-      </div>
-
-      <div id="mapaComando"></div>
-
-      <h3>Regiões / Especializadas / Bases</h3>
-      <div class="lista-itens" id="listaRegioes"></div>
-
-      <h3>Viaturas</h3>
-      <div class="lista-itens" id="listaViaturas"></div>
-
-      <h3>Postos / Unidades Públicas</h3>
-      <div class="lista-itens" id="listaPostos"></div>
     </section>
+
+    <nav class="abas-barra" aria-label="Abas do Comando Central">
+      <button type="button" class="aba-btn ativa" data-aba="aba-equipes">Equipes & Chefes</button>
+      <button type="button" class="aba-btn" data-aba="aba-orgaos-visitados">Órgãos Visitados (Tabela)</button>
+      <button type="button" class="aba-btn" data-aba="aba-relatorio-regiao">Relatório da Região</button>
+      <button type="button" class="aba-btn" data-aba="aba-add-orgao">Adicionar Órgão Público</button>
+    </nav>
+
+    <div class="status" id="statusBox"></div>
+
+    <!-- ABA 1: CRIAR / EDITAR / EXCLUIR EQUIPES (ALFA, BRAVO, DELTA, ECHO...) E CHEFE DE EQUIPE -->
+    <div class="aba-painel ativa" id="aba-equipes">
+      <section class="card">
+        <h2 id="tituloFormEquipe">Criar / Editar Equipe da Região</h2>
+        <input type="hidden" id="equipeEditandoId" value="" />
+
+        <div class="row-2">
+          <div class="field">
+            <label for="nomeEquipe">Nome / Identificação da Equipe</label>
+            <input type="text" id="nomeEquipe" placeholder="Ex.: Equipe Alfa, Bravo, Delta, Echo..." />
+          </div>
+          <div class="field">
+            <label for="selChefeEquipe">Chefe de Equipe</label>
+            <select id="selChefeEquipe">
+              <option value="">Selecione entre os agentes designados...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Integrantes da Equipe (somente agentes designados pelo Gestor Geral para esta região)</label>
+          <div class="lista-selecao" id="listaIntegrantesEquipe">Carregando agentes designados...</div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" id="btnSalvarEquipe">Salvar Equipe</button>
+          <button type="button" class="btn btn-ghost hidden" id="btnCancelarEquipe">Cancelar Edição</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Equipes Cadastradas na Região</h2>
+        <div class="lista-itens" id="listaEquipesCadastradas">Carregando equipes...</div>
+      </section>
+    </div>
+
+    <!-- ABA 2: TABELA GERAL DE ÓRGÃOS DA REGIÃO VISITADOS (CLICAR ABRE HORÁRIOS) -->
+    <div class="aba-painel" id="aba-orgaos-visitados">
+      <section class="card">
+        <div class="item-flex" style="margin-bottom:10px;">
+          <div>
+            <h2 style="margin-bottom:2px;">Órgãos da Região Visitados — Passagens pelo Perímetro</h2>
+            <p class="item-sub">Clique em qualquer órgão da tabela para visualizar os horários das passagens.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAtualizarPassagens">Atualizar Contagem</button>
+        </div>
+
+        <div class="field">
+          <label for="filtroTabelaOrgaos">Filtrar Órgão ou Categoria</label>
+          <input type="text" id="filtroTabelaOrgaos" placeholder="Ex.: Escola, UPA, Praça..." />
+        </div>
+
+        <div class="tabela-wrap">
+          <table class="tabela-orgaos">
+            <thead>
+              <tr>
+                <th>Órgão Público</th>
+                <th>Categoria</th>
+                <th>Passagens no Perímetro</th>
+                <th>Última Passagem</th>
+              </tr>
+            </thead>
+            <tbody id="corpoTabelaOrgaosVisitados">
+              <tr><td colspan="4" class="vazio">Carregando passagens...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ABA 3: RELATÓRIO DA REGIÃO / ESPECIALIZADA -->
+    <div class="aba-painel" id="aba-relatorio-regiao">
+      <section class="card">
+        <h2>Relatório da Região / Especializada</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button type="button" class="btn btn-primary" id="btnGerarRelatorioRegiao">Gerar Relatório da Região</button>
+          <button type="button" class="btn btn-success" id="btnExportarCsvRegiao">Exportar CSV</button>
+          <button type="button" class="btn btn-ghost" id="btnImprimirRelatorioRegiao">Imprimir / PDF</button>
+        </div>
+        <div class="lista-itens" id="saidaRelatorioRegiao">Clique em "Gerar Relatório da Região" para montar o relatório.</div>
+      </section>
+    </div>
+
+    <!-- ABA 4: ADICIONAR ÓRGÃO PÚBLICO NO BANCO DE DADOS -->
+    <div class="aba-painel" id="aba-add-orgao">
+      <section class="card">
+        <h2>Adicionar Órgão Público no Banco de Dados</h2>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="orgaoNome">Nome do Órgão / Unidade Pública</label>
+            <input type="text" id="orgaoNome" placeholder="Ex.: EMEI Aero Rancho ou UPA Leblon" />
+          </div>
+          <div class="field">
+            <label for="orgaoCategoria">Categoria</label>
+            <select id="orgaoCategoria">
+              <option value="unidades_de_ensino">Unidades de Ensino</option>
+              <option value="unidades_de_saude">Unidades de Saúde</option>
+              <option value="praca">Praça</option>
+              <option value="secretaria">Secretaria</option>
+              <option value="parque">Parque</option>
+              <option value="outro">Outros Órgãos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="orgaoRaio">Raio do Perímetro (metros)</label>
+            <input type="number" id="orgaoRaio" value="80" min="10" max="2000" />
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="orgaoLat">Latitude</label>
+            <input type="text" id="orgaoLat" placeholder="-20.4697" />
+          </div>
+          <div class="field">
+            <label for="orgaoLng">Longitude</label>
+            <input type="text" id="orgaoLng" placeholder="-54.6201" />
+          </div>
+          <div class="field">
+            <label for="orgaoEndereco">Endereço / Bairro / Região</label>
+            <input type="text" id="orgaoEndereco" placeholder="Ex.: Av. Bandeirantes, 500" />
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-success" id="btnSalvarOrgaoCC">Adicionar Órgão Público</button>
+      </section>
+    </div>
   </div>
 
   <script>
@@ -281,366 +477,513 @@
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
+    const KEY_EQUIPES = "ronda_gcm_cc_equipes_v1";
 
-    let viaturasTodas = [];
-    let regioesTodas = [];
-    let postosTodos = [];
-    let plantoesAtivos = [];
-    let ultimaPosPorChave = new Map();
+    let agentes = [];
+    let viaturas = [];
+    let regioes = [];
+    let orgaos = [];
+    let equipes = [];
+    let passagens = [];
 
-    let regiaoPorId = new Map();
-    let regiaoPorViaturaId = new Map();
+    let agentePorId = new Map();
     let viaturaPorId = new Map();
-    let viaturaPorPrefixo = new Map();
-    let plantaoAtivoPorViaturaId = new Map();
+    let regiaoPorId = new Map();
+    let orgaoExpandidoId = null;
+    let ultimasLinhasRelatorio = [];
 
-    let mapaComando = null;
-    let camadaPostos = null;
-    let camadaViaturas = null;
+    document.querySelectorAll(".aba-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const alvo = btn.dataset.aba;
+        document.querySelectorAll(".aba-btn").forEach(b => b.classList.toggle("ativa", b === btn));
+        document.querySelectorAll(".aba-painel").forEach(p => p.classList.toggle("ativa", p.id === alvo));
+      });
+    });
 
-    function extrairLatLng(registro) {
-      if (!registro) return null;
-      if (typeof registro === "object" && registro.latitude != null && registro.longitude != null) {
-        const lat = Number(registro.latitude);
-        const lng = Number(registro.longitude);
-        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-      }
-      if (typeof registro === "object" && registro.lat != null && registro.lng != null) {
-        const lat = Number(registro.lat);
-        const lng = Number(registro.lng);
-        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-      }
-
-      const loc = (typeof registro === "object" && "localizacao" in registro) ? registro.localizacao : registro;
-      if (!loc) return null;
-
-      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
-        const lng = Number(loc.coordinates[0]);
-        const lat = Number(loc.coordinates[1]);
-        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-      }
-      if (typeof loc === "string") {
-        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
-        if (m) {
-          const lng = Number(m[1]);
-          const lat = Number(m[2]);
-          if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-        }
-      }
-      return null;
+    function mostrarStatus(tipo, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
     }
 
-    function ehPlantaoEncerrado(status) {
-      if (!status) return false;
-      const s = String(status).trim().toUpperCase();
-      return ["ENCERRADO", "FECHADO", "FINALIZADO", "CANCELADO", "CONCLUIDO", "CONCLUÍDO"].includes(s);
+    function nomeAgente(a) {
+      if (!a) return "Não definido";
+      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
+      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
     }
 
-    function resolverViaturaDoPlantao(plantao) {
-      if (!plantao) return null;
-      if (plantao.viatura_id && viaturaPorId.has(String(plantao.viatura_id))) {
-        return viaturaPorId.get(String(plantao.viatura_id));
+    function formatarDataHora(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime())
+        ? String(iso)
+        : d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function formatarHoraSomente(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime())
+        ? String(iso)
+        : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function reconstruirIndices() {
+      agentePorId = new Map(agentes.map(a => [String(a.id), a]));
+      viaturaPorId = new Map(viaturas.map(v => [String(v.id), v]));
+      regiaoPorId = new Map(regioes.map(r => [String(r.id), r]));
+    }
+
+    function getRegiaoAtiva() {
+      const id = document.getElementById("selRegiaoAtiva").value;
+      return regiaoPorId.get(String(id)) || regioes[0] || null;
+    }
+
+    function getAgentesDesignadosRegiao(regiao) {
+      if (!regiao) return [];
+      const ids = new Set((regiao.operadorIds || []).map(String));
+      return agentes.filter(a => a.ativo !== false && ids.has(String(a.id)));
+    }
+
+    function renderSeletorRegiao() {
+      const sel = document.getElementById("selRegiaoAtiva");
+      const atual = sel.value;
+      if (!regioes.length) {
+        sel.innerHTML = `<option value="">Nenhuma região cadastrada no Gestor Geral</option>`;
+        document.getElementById("infoGestorRegiao").textContent = "Cadastre uma região no Gestor Geral.";
+        return;
       }
-      if (plantao.viatura_prefixo) {
-        const pref = String(plantao.viatura_prefixo).trim().toUpperCase();
-        if (viaturaPorPrefixo.has(pref)) return viaturaPorPrefixo.get(pref);
-      }
-      return null;
-    }
 
-    function obterPosicaoDoPlantao(plantao) {
-      if (!plantao) return null;
-      return (
-        ultimaPosPorChave.get("p:" + String(plantao.id)) ||
-        (plantao.viatura_id ? ultimaPosPorChave.get("v:" + String(plantao.viatura_id)) : null) ||
-        null
-      );
-    }
+      sel.innerHTML = regioes.map(r =>
+        `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`
+      ).join("");
 
-    function construirIndices() {
-      viaturaPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
-      viaturaPorPrefixo = new Map(
-        viaturasTodas.filter(v => v.prefixo).map(v => [String(v.prefixo).trim().toUpperCase(), v])
-      );
-      regiaoPorId = new Map(regioesTodas.map(r => [String(r.id), r]));
-      regiaoPorViaturaId = new Map();
-      plantaoAtivoPorViaturaId = new Map();
-
-      for (const reg of regioesTodas) {
-        for (const vId of (reg.viaturaIds || [])) {
-          regiaoPorViaturaId.set(String(vId), reg);
-        }
+      if (atual && regioes.some(r => String(r.id) === String(atual))) {
+        sel.value = atual;
       }
 
-      for (const p of plantoesAtivos) {
-        const v = resolverViaturaDoPlantao(p);
-        if (v) plantaoAtivoPorViaturaId.set(String(v.id), p);
+      atualizarCabecalhoRegiao();
+    }
+
+    function atualizarCabecalhoRegiao() {
+      const reg = getRegiaoAtiva();
+      if (!reg) return;
+      const gestor = reg.gestorId ? agentePorId.get(String(reg.gestorId)) : null;
+      document.getElementById("infoGestorRegiao").innerHTML =
+        `<strong>${gestor ? nomeAgente(gestor) : "Gestor não definido"}</strong> • ${(reg.operadorIds || []).length} agente(s) designado(s) • ${(reg.viaturaIds || []).length} viatura(s)`;
+    }
+
+    // --- EQUIPES DA REGIÃO (SOMENTE AGENTES DESIGNADOS PELO GESTOR GERAL) ---
+    function renderFormularioEquipe(integrantesMarcados = [], chefeSelecionado = "") {
+      const reg = getRegiaoAtiva();
+      const designados = getAgentesDesignadosRegiao(reg);
+
+      const selChefe = document.getElementById("selChefeEquipe");
+      selChefe.innerHTML =
+        `<option value="">Selecione o chefe de equipe...</option>` +
+        designados.map(a => {
+          const isSel = String(a.id) === String(chefeSelecionado) ? "selected" : "";
+          return `<option value="${a.id}" ${isSel}>${nomeAgente(a)}</option>`;
+        }).join("");
+
+      const boxIntegrantes = document.getElementById("listaIntegrantesEquipe");
+      const marcadosSet = new Set((integrantesMarcados || []).map(String));
+
+      if (!designados.length) {
+        boxIntegrantes.innerHTML = `<div class="vazio">Nenhum agente designado pelo Gestor Geral para esta região.</div>`;
+        return;
       }
+
+      boxIntegrantes.innerHTML = designados.map(a => {
+        const checked = marcadosSet.has(String(a.id)) ? "checked" : "";
+        return `
+          <label class="item-check">
+            <input type="checkbox" class="chk-int-eq" value="${a.id}" ${checked} />
+            <span>${nomeAgente(a)}</span>
+          </label>
+        `;
+      }).join("");
     }
 
-    function popularSelects() {
-      const selReg = document.getElementById("filtroRegiao");
-      const regAtual = selReg.value;
-      selReg.innerHTML =
-        `<option value="TODAS">Todas as Regiões / Bases</option>` +
-        `<option value="SEM_REGIAO">Sem Região Destinada</option>` +
-        regioesTodas.map(r => `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`).join("");
-      if (regAtual && Array.from(selReg.options).some(o => o.value === regAtual)) selReg.value = regAtual;
+    function renderEquipesDaRegiao() {
+      const reg = getRegiaoAtiva();
+      const box = document.getElementById("listaEquipesCadastradas");
+      if (!reg) {
+        box.innerHTML = `<div class="vazio">Selecione uma região.</div>`;
+        return;
+      }
 
-      const selCat = document.getElementById("filtroCategoriaPosto");
-      const catAtual = selCat.value;
-      const cats = Array.from(new Set(postosTodos.map(p => p.categoria).filter(Boolean)));
-      selCat.innerHTML =
-        `<option value="TODAS">Todas as Categorias</option>` +
-        cats.map(c => `<option value="${c}">${c}</option>`).join("");
-      if (catAtual && Array.from(selCat.options).some(o => o.value === catAtual)) selCat.value = catAtual;
+      const eqsRegiao = equipes.filter(eq => String(eq.regiaoId) === String(reg.id));
+      if (!eqsRegiao.length) {
+        box.innerHTML = `<div class="vazio">Nenhuma equipe criada para ${reg.nome}.</div>`;
+        return;
+      }
+
+      box.innerHTML = eqsRegiao.map(eq => {
+        const chefe = eq.chefeId ? agentePorId.get(String(eq.chefeId)) : null;
+        const membros = (eq.membroIds || []).map(mId => agentePorId.get(String(mId))).filter(Boolean);
+
+        return `
+          <div class="item-card">
+            <div class="item-flex">
+              <div>
+                <strong>${eq.nome}</strong>
+                <span class="pill" style="margin-left:6px;">${reg.nome}</span>
+              </div>
+              <div class="item-acoes">
+                <button type="button" class="btn btn-warn btn-sm" onclick="editarEquipe('${eq.id}')">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="excluirEquipe('${eq.id}')">Excluir</button>
+              </div>
+            </div>
+            <div class="item-meta">
+              <div><strong>Chefe de Equipe:</strong> ${chefe ? nomeAgente(chefe) : "Não definido"}</div>
+              <div><strong>Integrantes (${membros.length}):</strong>
+                ${membros.length
+                  ? `<div class="chips">${membros.map(m => `<span class="chip">${nomeAgente(m)}</span>`).join("")}</div>`
+                  : `<span class="vazio">Nenhum integrante</span>`}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
-    window.focarNoComando = function(lat, lng) {
-      if (!mapaComando || lat == null || lng == null) return;
-      mapaComando.setView([lat, lng], 16);
-      document.getElementById("mapaComando").scrollIntoView({ behavior: "smooth", block: "center" });
+    function resetarFormEquipe() {
+      document.getElementById("equipeEditandoId").value = "";
+      document.getElementById("nomeEquipe").value = "";
+      document.getElementById("tituloFormEquipe").textContent = "Criar / Editar Equipe da Região";
+      document.getElementById("btnSalvarEquipe").textContent = "Salvar Equipe";
+      document.getElementById("btnCancelarEquipe").classList.add("hidden");
+      renderFormularioEquipe([], "");
+    }
+
+    window.editarEquipe = function(id) {
+      const eq = equipes.find(e => String(e.id) === String(id));
+      if (!eq) return;
+      document.getElementById("equipeEditandoId").value = eq.id;
+      document.getElementById("nomeEquipe").value = eq.nome;
+      document.getElementById("tituloFormEquipe").textContent = `Editando Equipe: ${eq.nome}`;
+      document.getElementById("btnSalvarEquipe").textContent = "Salvar Alterações";
+      document.getElementById("btnCancelarEquipe").classList.remove("hidden");
+      renderFormularioEquipe(eq.membroIds || [], eq.chefeId || "");
+      document.getElementById("nomeEquipe").scrollIntoView({ behavior: "smooth", block: "center" });
     };
 
-    function atualizarMapa(postosFiltrados, viaturasRonda) {
-      if (!mapaComando) {
-        mapaComando = L.map("mapaComando").setView([-20.4697, -54.6201], 12);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap"
-        }).addTo(mapaComando);
-        camadaPostos = L.layerGroup().addTo(mapaComando);
-        camadaViaturas = L.layerGroup().addTo(mapaComando);
+    window.excluirEquipe = function(id) {
+      equipes = equipes.filter(e => String(e.id) !== String(id));
+      localStorage.setItem(KEY_EQUIPES, JSON.stringify(equipes));
+      if (document.getElementById("equipeEditandoId").value === String(id)) resetarFormEquipe();
+      renderEquipesDaRegiao();
+      mostrarStatus("ok", "Equipe excluída.");
+    };
+
+    document.getElementById("btnCancelarEquipe").addEventListener("click", resetarFormEquipe);
+
+    document.getElementById("btnSalvarEquipe").addEventListener("click", () => {
+      const reg = getRegiaoAtiva();
+      if (!reg) {
+        mostrarStatus("err", "Selecione uma região válida.");
+        return;
       }
 
-      camadaPostos.clearLayers();
-      camadaViaturas.clearLayers();
-      const bounds = [];
+      const editId = document.getElementById("equipeEditandoId").value.trim();
+      const nome = document.getElementById("nomeEquipe").value.trim();
+      const chefeId = document.getElementById("selChefeEquipe").value;
+      const designadosSet = new Set(getAgentesDesignadosRegiao(reg).map(a => String(a.id)));
 
-      for (const p of postosFiltrados) {
-        const coords = extrairLatLng(p);
-        if (!coords) continue;
-        L.circleMarker([coords.lat, coords.lng], {
-          radius: 7,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: "#2563eb",
-          fillOpacity: 1
-        })
-          .addTo(camadaPostos)
-          .bindPopup(`<strong>${p.nome}</strong><br/>${p.categoria || "Unidade Pública"}`);
-        bounds.push([coords.lat, coords.lng]);
+      const membroIds = Array.from(document.querySelectorAll(".chk-int-eq:checked"))
+        .map(c => c.value)
+        .filter(id => designadosSet.has(String(id)));
+
+      if (chefeId && !membroIds.map(String).includes(String(chefeId))) {
+        membroIds.unshift(chefeId);
       }
 
-      for (const item of viaturasRonda) {
-        if (!item.pos) continue;
-        L.circleMarker([item.pos.lat, item.pos.lng], {
-          radius: 9,
-          color: "#ffffff",
-          weight: 2.5,
-          fillColor: "#16a34a",
-          fillOpacity: 1
-        })
-          .addTo(camadaViaturas)
-          .bindTooltip(`🚔 ${item.viatura.prefixo}`, { permanent: true, direction: "top", offset: [0, -7], className: "rotulo-vtr" })
-          .bindPopup(`<strong>🚔 ${item.viatura.prefixo}</strong><br/>Em ronda`);
-        bounds.push([item.pos.lat, item.pos.lng]);
+      if (!nome) {
+        mostrarStatus("err", "Informe o nome da equipe (ex.: Alfa, Bravo, Delta, Echo).");
+        return;
       }
 
-      if (bounds.length) {
-        mapaComando.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 });
-      }
-      setTimeout(() => {
-        if (mapaComando) mapaComando.invalidateSize();
-      }, 120);
-    }
-
-    function aplicarFiltros() {
-      const regFiltro = document.getElementById("filtroRegiao").value;
-      const catFiltro = document.getElementById("filtroCategoriaPosto").value;
-      const termo = document.getElementById("filtroBusca").value.trim().toLowerCase();
-
-      const regSelecionada = (regFiltro !== "TODAS" && regFiltro !== "SEM_REGIAO")
-        ? regiaoPorId.get(String(regFiltro))
-        : null;
-
-      const regsFiltradas = regioesTodas.filter(r => {
-        if (regSelecionada && String(r.id) !== String(regSelecionada.id)) return false;
-        if (regFiltro === "SEM_REGIAO") return false;
-        if (termo) {
-          const alvo = `${r.nome || ""} ${r.tipo || ""}`.toLowerCase();
-          if (!alvo.includes(termo)) return false;
-        }
-        return true;
-      });
-
-      const vtrsFiltradas = viaturasTodas.filter(v => {
-        const reg = regiaoPorViaturaId.get(String(v.id)) || null;
-        if (regFiltro === "SEM_REGIAO" && reg) return false;
-        if (regSelecionada && (!reg || String(reg.id) !== String(regSelecionada.id))) return false;
-        if (termo) {
-          const alvo = `${v.prefixo || ""} ${v.placa || ""} ${v.tipo || ""} ${reg?.nome || ""}`.toLowerCase();
-          if (!alvo.includes(termo)) return false;
-        }
-        return true;
-      });
-
-      const viaturasRonda = vtrsFiltradas
-        .filter(v => plantaoAtivoPorViaturaId.has(String(v.id)))
-        .map(v => {
-          const p = plantaoAtivoPorViaturaId.get(String(v.id));
-          return { viatura: v, plantao: p, pos: obterPosicaoDoPlantao(p) };
+      if (editId) {
+        equipes = equipes.map(eq =>
+          String(eq.id) === String(editId) ? { ...eq, nome, chefeId: chefeId || "", membroIds } : eq
+        );
+        mostrarStatus("ok", `Equipe <strong>${nome}</strong> atualizada.`);
+      } else {
+        equipes.push({
+          id: (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+          regiaoId: reg.id,
+          nome,
+          chefeId: chefeId || "",
+          membroIds
         });
+        mostrarStatus("ok", `Equipe <strong>${nome}</strong> criada na região <strong>${reg.nome}</strong>.`);
+      }
 
-      const postosFiltrados = postosTodos.filter(p => {
-        if (catFiltro !== "TODAS" && p.categoria !== catFiltro) return false;
-        if (regSelecionada) {
-          const textoReg = regSelecionada.nome.toLowerCase();
-          const campos = `${p.nome || ""} ${p.regiao || ""} ${p.bairro || ""} ${p.endereco || ""}`.toLowerCase();
-          if (!campos.includes(textoReg)) return false;
+      localStorage.setItem(KEY_EQUIPES, JSON.stringify(equipes));
+      resetarFormEquipe();
+      renderEquipesDaRegiao();
+    });
+
+    // --- TABELA GERAL DE ÓRGÃOS VISITADOS (SOMATÓRIA + HORÁRIOS AO CLICAR) ---
+    function obterPassagensPorOrgao() {
+      const reg = getRegiaoAtiva();
+      const porOrgao = new Map();
+
+      for (const o of orgaos) {
+        if (reg) {
+          const textoReg = String(reg.nome || "").toLowerCase();
+          const camposReg = `${o.regiao || ""} ${o.bairro || ""} ${o.endereco || ""}`.toLowerCase();
+          // Se o órgão tiver região/endereço explícito de outra região conhecida, ignora
+          const outraRegiao = regioes.find(r =>
+            String(r.id) !== String(reg.id) &&
+            r.nome &&
+            camposReg.includes(String(r.nome).toLowerCase()) &&
+            !camposReg.includes(textoReg)
+          );
+          if (outraRegiao) continue;
         }
-        if (termo) {
-          const alvo = `${p.nome || ""} ${p.categoria || ""} ${p.bairro || ""} ${p.endereco || ""}`.toLowerCase();
-          if (!alvo.includes(termo)) return false;
-        }
-        return true;
-      });
+        porOrgao.set(String(o.id), { orgao: o, registros: [] });
+      }
 
-      document.getElementById("countRonda").textContent = viaturasRonda.length;
-      document.getElementById("countViaturas").textContent = vtrsFiltradas.length;
-      document.getElementById("countRegioes").textContent = regsFiltradas.length;
-      document.getElementById("countPostos").textContent = postosFiltrados.length;
+      for (const p of passagens) {
+        const oId = p.orgao_id || p.orgaoId;
+        if (!oId) continue;
+        const chave = String(oId);
+        if (!porOrgao.has(chave)) continue;
+        const ts = p.passou_em || p.registrado_em || p.created_at || p.horario || null;
+        const vtr = p.viatura_prefixo || (p.viatura_id ? viaturaPorId.get(String(p.viatura_id))?.prefixo : "") || "";
+        porOrgao.get(chave).registros.push({ ts, viatura: vtr });
+      }
 
-      document.getElementById("listaRegioes").innerHTML = regsFiltradas.length
-        ? regsFiltradas.map(r => `
-            <div class="item-card">
-              <div>
-                <strong>${r.nome}</strong>
-                <div class="item-sub">${r.tipo || "REGIAO"} • ${(r.viaturaIds || []).length} viatura(s)</div>
-              </div>
-              <span class="pill pill-ok">Ativa</span>
-            </div>
-          `).join("")
-        : `<div class="vazio">Nenhuma região/base corresponde ao filtro.</div>`;
-
-      document.getElementById("listaViaturas").innerHTML = vtrsFiltradas.length
-        ? vtrsFiltradas.map(v => {
-            const reg = regiaoPorViaturaId.get(String(v.id));
-            const p = plantaoAtivoPorViaturaId.get(String(v.id));
-            const pos = p ? obterPosicaoDoPlantao(p) : null;
-            return `
-              <div class="item-card">
-                <div>
-                  <strong>${v.prefixo}</strong>
-                  <div class="item-sub">${v.tipo || "viatura"}${v.placa ? ` • Placa ${v.placa}` : ""}</div>
-                </div>
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                  <span class="pill">${reg ? `${reg.nome} [${reg.tipo || "REGIAO"}]` : "Sem região"}</span>
-                  <span class="pill ${p ? "pill-ok" : "pill-parada"}">${p ? "Em Ronda" : "Parada"}</span>
-                  ${pos ? `<button type="button" class="btn-sm" onclick="focarNoComando(${pos.lat}, ${pos.lng})">Ver no Mapa</button>` : ""}
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="vazio">Nenhuma viatura corresponde ao filtro.</div>`;
-
-      document.getElementById("listaPostos").innerHTML = postosFiltrados.length
-        ? postosFiltrados.map(p => {
-            const coords = extrairLatLng(p);
-            return `
-              <div class="item-card">
-                <div>
-                  <strong>${p.nome}</strong>
-                  <div class="item-sub">${p.categoria || "Unidade"}${p.endereco ? ` • ${p.endereco}` : ""}</div>
-                </div>
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <span class="pill">${p.categoria || "Posto"}</span>
-                  ${coords ? `<button type="button" class="btn-sm" onclick="focarNoComando(${coords.lat}, ${coords.lng})">Ver</button>` : ""}
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="vazio">Nenhum posto corresponde ao filtro.</div>`;
-
-      atualizarMapa(postosFiltrados, viaturasRonda);
+      return Array.from(porOrgao.values()).sort((a, b) => b.registros.length - a.registros.length);
     }
 
-    ["filtroRegiao", "filtroCategoriaPosto"].forEach(id => {
-      document.getElementById(id).addEventListener("change", aplicarFiltros);
+    window.alternarDetalheOrgao = function(orgaoId) {
+      orgaoExpandidoId = (String(orgaoExpandidoId) === String(orgaoId)) ? null : String(orgaoId);
+      renderTabelaOrgaosVisitados();
+    };
+
+    function renderTabelaOrgaosVisitados() {
+      const tbody = document.getElementById("corpoTabelaOrgaosVisitados");
+      const termo = document.getElementById("filtroTabelaOrgaos").value.trim().toLowerCase();
+
+      const linhas = obterPassagensPorOrgao().filter(({ orgao }) => {
+        if (!termo) return true;
+        return `${orgao.nome || ""} ${orgao.categoria || ""} ${orgao.endereco || ""}`.toLowerCase().includes(termo);
+      });
+
+      if (!linhas.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="vazio">Nenhum órgão encontrado para este filtro.</td></tr>`;
+        return;
+      }
+
+      const htmlRows = [];
+      for (const { orgao, registros } of linhas) {
+        const total = registros.length;
+        const ultima = total ? formatarDataHora(registros[0].ts) : "Sem passagem";
+        const expandido = String(orgaoExpandidoId) === String(orgao.id);
+
+        htmlRows.push(`
+          <tr class="linha-orgao" onclick="alternarDetalheOrgao('${orgao.id}')">
+            <td><strong>${orgao.nome}</strong> <span class="item-sub" style="margin-left:6px;">${expandido ? "▲ fechar horários" : "▼ ver horários"}</span></td>
+            <td><span class="pill">${orgao.categoria || "outro"}</span></td>
+            <td><span class="pill-qtd">${total} passagem(ns)</span></td>
+            <td>${ultima}</td>
+          </tr>
+        `);
+
+        if (expandido) {
+          const horariosHtml = total
+            ? `<div class="horarios-lista">${registros.map(r => `
+                <span class="horario-badge">🕒 <strong>${formatarDataHora(r.ts)}</strong> (${formatarHoraSomente(r.ts)})${r.viatura ? ` • VTR: ${r.viatura}` : ""}</span>
+              `).join("")}</div>`
+            : `<div class="vazio" style="margin-top:6px;">Nenhuma passagem registrada pelo perímetro até o momento.</div>`;
+
+          htmlRows.push(`
+            <tr class="linha-detalhe">
+              <td colspan="4">
+                <strong>Horários de Passagem — ${orgao.nome}</strong>
+                ${horariosHtml}
+              </td>
+            </tr>
+          `);
+        }
+      }
+
+      tbody.innerHTML = htmlRows.join("");
+    }
+
+    document.getElementById("filtroTabelaOrgaos").addEventListener("input", renderTabelaOrgaosVisitados);
+    document.getElementById("btnAtualizarPassagens").addEventListener("click", async () => {
+      await carregarPassagens();
+      renderTabelaOrgaosVisitados();
+      mostrarStatus("ok", "Contagem de passagens atualizada.");
     });
 
-    let timerBusca = null;
-    document.getElementById("filtroBusca").addEventListener("input", () => {
-      clearTimeout(timerBusca);
-      timerBusca = setTimeout(aplicarFiltros, 120);
+    // --- RELATÓRIO DA REGIÃO / ESPECIALIZADA ---
+    function gerarRelatorioRegiao() {
+      const reg = getRegiaoAtiva();
+      if (!reg) return;
+
+      const gestor = reg.gestorId ? agentePorId.get(String(reg.gestorId)) : null;
+      const eqs = equipes.filter(e => String(e.regiaoId) === String(reg.id));
+      const vtrs = (reg.viaturaIds || []).map(id => viaturaPorId.get(String(id))?.prefixo || id);
+      const ags = (reg.operadorIds || []).map(id => nomeAgente(agentePorId.get(String(id))));
+      const dadosOrgaos = obterPassagensPorOrgao();
+      const totalPassagensRegiao = dadosOrgaos.reduce((acc, item) => acc + item.registros.length, 0);
+
+      const linhas = [
+        {
+          titulo: `Região / Especializada: ${reg.nome} [${reg.tipo || "REGIAO"}]`,
+          detalhe: `Gestor: ${gestor ? nomeAgente(gestor) : "Não definido"} | Total de Passagens em Órgãos: ${totalPassagensRegiao}`
+        },
+        {
+          titulo: `Equipes Configuradas (${eqs.length})`,
+          detalhe: eqs.length
+            ? eqs.map(e => `${e.nome} (Chefe: ${nomeAgente(agentePorId.get(String(e.chefeId)))}; Integrantes: ${(e.membroIds || []).length})`).join(" | ")
+            : "Nenhuma equipe cadastrada"
+        },
+        {
+          titulo: `Agentes Designados (${ags.length})`,
+          detalhe: ags.length ? ags.join(", ") : "Nenhum"
+        },
+        {
+          titulo: `Viaturas Destinadas (${vtrs.length})`,
+          detalhe: vtrs.length ? vtrs.join(", ") : "Nenhuma"
+        },
+        ...dadosOrgaos
+          .filter(d => d.registros.length > 0)
+          .map(d => ({
+            titulo: `Órgão Visitado: ${d.orgao.nome} (${d.registros.length}x)`,
+            detalhe: `Horários: ${d.registros.map(r => formatarDataHora(r.ts)).join(" | ")}`
+          }))
+      ];
+
+      ultimasLinhasRelatorio = linhas;
+      document.getElementById("saidaRelatorioRegiao").innerHTML = linhas.map(l => `
+        <div class="item-card">
+          <strong>${l.titulo}</strong>
+          <div class="item-sub">${l.detalhe}</div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btnGerarRelatorioRegiao").addEventListener("click", gerarRelatorioRegiao);
+
+    document.getElementById("btnExportarCsvRegiao").addEventListener("click", () => {
+      if (!ultimasLinhasRelatorio.length) gerarRelatorioRegiao();
+      if (!ultimasLinhasRelatorio.length) return;
+      const csv = ["Item,Detalhes"]
+        .concat(ultimasLinhasRelatorio.map(l => `"${String(l.titulo).replace(/"/g, '""')}","${String(l.detalhe).replace(/"/g, '""')}"`))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `relatorio-comando-central.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     });
 
-    async function carregarRondasEPosicoes() {
-      const { data: plantoesBrutos } = await db
-        .from("plantoes")
+    document.getElementById("btnImprimirRelatorioRegiao").addEventListener("click", () => {
+      if (!ultimasLinhasRelatorio.length) gerarRelatorioRegiao();
+      window.print();
+    });
+
+    // --- ADICIONAR ÓRGÃO PÚBLICO ---
+    document.getElementById("btnSalvarOrgaoCC").addEventListener("click", async () => {
+      const nome = document.getElementById("orgaoNome").value.trim();
+      const categoria = document.getElementById("orgaoCategoria").value;
+      const raio_metros = Number(document.getElementById("orgaoRaio").value) || 80;
+      const lat = Number(document.getElementById("orgaoLat").value.trim().replace(",", "."));
+      const lng = Number(document.getElementById("orgaoLng").value.trim().replace(",", "."));
+      const endereco = document.getElementById("orgaoEndereco").value.trim();
+
+      if (!nome || Number.isNaN(lat) || Number.isNaN(lng)) {
+        mostrarStatus("err", "Informe o nome do órgão e latitude/longitude válidas.");
+        return;
+      }
+
+      const { data: inserido, error } = await db
+        .from("orgaos_publicos")
+        .insert([{
+          nome,
+          categoria,
+          raio_metros,
+          endereco: endereco || null,
+          localizacao: `SRID=4326;POINT(${lng} ${lat})`,
+          ativo: true
+        }])
+        .select("*")
+        .maybeSingle();
+
+      if (error) {
+        mostrarStatus("err", `Erro ao adicionar órgão: ${error.message}`);
+        return;
+      }
+
+      orgaos.push(inserido || { id: String(Date.now()), nome, categoria, raio_metros, endereco });
+      document.getElementById("orgaoNome").value = "";
+      document.getElementById("orgaoEndereco").value = "";
+      renderTabelaOrgaosVisitados();
+      mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.`);
+    });
+
+    // --- CARREGAMENTO ---
+    async function carregarPassagens() {
+      const { data } = await db
+        .from("passagens_perimetro")
         .select("*")
         .order("id", { ascending: false })
-        .limit(120);
-
-      plantoesAtivos = (plantoesBrutos || []).filter(p => !ehPlantaoEncerrado(p.status));
-      const mapaPos = new Map();
-
-      if (plantoesAtivos.length) {
-        const { data: posicoes } = await db
-          .from("posicoes_gps")
-          .select("*")
-          .order("id", { ascending: false })
-          .limit(500);
-
-        const idsAtivos = new Set(plantoesAtivos.map(p => String(p.id)));
-        const vtrIdsAtivos = new Set(plantoesAtivos.map(p => p.viatura_id).filter(Boolean).map(String));
-
-        for (const pos of (posicoes || [])) {
-          const coords = extrairLatLng(pos);
-          if (!coords) continue;
-          if (pos.plantao_id && idsAtivos.has(String(pos.plantao_id))) {
-            const k = "p:" + String(pos.plantao_id);
-            if (!mapaPos.has(k)) mapaPos.set(k, coords);
-          }
-          if (pos.viatura_id && vtrIdsAtivos.has(String(pos.viatura_id))) {
-            const k = "v:" + String(pos.viatura_id);
-            if (!mapaPos.has(k)) mapaPos.set(k, coords);
-          }
-        }
-      }
-
-      ultimaPosPorChave = mapaPos;
-      construirIndices();
-      aplicarFiltros();
+        .limit(1000);
+      passagens = data || [];
     }
 
-    async function carregarDados() {
-      const [{ data: vtrs }, { data: regsBanco }, { data: postos }] = await Promise.all([
+    document.getElementById("selRegiaoAtiva").addEventListener("change", () => {
+      orgaoExpandidoId = null;
+      atualizarCabecalhoRegiao();
+      resetarFormEquipe();
+      renderEquipesDaRegiao();
+      renderTabelaOrgaosVisitados();
+    });
+
+    async function inicializar() {
+      equipes = JSON.parse(localStorage.getItem(KEY_EQUIPES) || "[]");
+
+      const [{ data: ags }, { data: vtrs }, { data: regsBanco }, { data: orgs }] = await Promise.all([
+        db.from("agentes").select("*").order("nome_guerra", { ascending: true }),
         db.from("viaturas").select("*").order("prefixo", { ascending: true }),
         db.from("regioes_operacionais").select("*").eq("ativo", true).order("nome", { ascending: true }),
-        db.from("orgaos_publicos").select("id, nome, categoria, endereco, bairro, regiao, localizacao").eq("ativo", true).order("nome", { ascending: true })
+        db.from("orgaos_publicos").select("*").eq("ativo", true).order("nome", { ascending: true })
       ]);
 
-      viaturasTodas = vtrs || [];
-      postosTodos = postos || [];
+      agentes = ags || [];
+      viaturas = vtrs || [];
+      orgaos = orgs || [];
 
       if (regsBanco && regsBanco.length) {
-        regioesTodas = regsBanco.map(r => ({
+        regioes = regsBanco.map(r => ({
           id: r.id,
           nome: r.nome,
           tipo: r.tipo || "REGIAO",
-          viaturaIds: Array.isArray(r.viatura_ids) ? r.viatura_ids : []
+          gestorId: r.gestor_id || "",
+          viaturaIds: Array.isArray(r.viatura_ids) ? r.viatura_ids : [],
+          operadorIds: Array.isArray(r.operador_ids) ? r.operador_ids : []
         }));
       } else {
-        regioesTodas = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+        regioes = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
       }
 
-      construirIndices();
-      popularSelects();
-      await carregarRondasEPosicoes();
-      setInterval(carregarRondasEPosicoes, 10000);
+      reconstruirIndices();
+      await carregarPassagens();
+      renderSeletorRegiao();
+      renderFormularioEquipe([], "");
+      renderEquipesDaRegiao();
+      renderTabelaOrgaosVisitados();
     }
 
-    carregarDados();
+    inicializar();
   </script>
 </body>
 </html>
