@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Acesso Gestão Geral — GCM</title>
+  <title>Gestão Geral — Controle de Regiões, Acessos e Lotação</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #070d19;
-      --panel: #0f172a;
       --card: #162033;
       --border: #283652;
       --text: #f8fafc;
@@ -16,195 +15,625 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --success: #16a34a;
-      --danger: #dc2626;
+      --success-hover: #15803d;
       --warn: #d97706;
+      --danger: #dc2626;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 
     body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 65%);
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
       color: var(--text);
       padding: 16px;
+      line-height: 1.4;
     }
 
-    .card {
-      width: 100%;
-      max-width: 440px;
+    .container { max-width: 920px; margin: 0 auto; }
+
+    header {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 24px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
-    .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #fde68a;
-      background: rgba(217, 119, 6, 0.18);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      padding: 4px 10px;
-      border-radius: 999px;
+    header h1 { font-size: 1.25rem; font-weight: 800; }
+    header p { color: var(--muted); font-size: 0.86rem; }
+
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: #0f172a;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 680px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+    }
+    .check-item input { width: auto; }
+
+    button.btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-warn { background: var(--warn); }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: #334155; }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .lista-regioes { display: flex; flex-direction: column; gap: 10px; }
+
+    .regiao-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .regiao-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
 
-    h1 { font-size: 1.32rem; font-weight: 800; margin-bottom: 4px; }
-    p.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+    .regiao-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .field { margin-bottom: 14px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+    .sub-bloco {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(40, 54, 82, 0.75);
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
 
-    input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
+    .chips-vinculados {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #162033;
       border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      font-size: 0.95rem;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      color: #f8fafc;
     }
 
-    button.btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
+    .btn-remover-chip {
+      background: rgba(220, 38, 38, 0.25);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
       font-weight: 700;
-      font-size: 0.95rem;
       cursor: pointer;
-      margin-top: 4px;
     }
 
-    button.btn:hover { background: var(--primary-hover); }
+    .btn-remover-chip:hover { background: var(--danger); color: #fff; }
 
     .status {
-      padding: 11px 12px;
+      padding: 11px 14px;
       border-radius: 10px;
       font-size: 0.88rem;
       margin-bottom: 14px;
       display: none;
     }
-
     .status.show { display: block; }
-    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
     .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
-    .status.warn { background: rgba(217, 119, 6, 0.2); border: 1px solid var(--warn); color: #fde68a; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+
+    .vazio { color: var(--muted); font-size: 0.84rem; font-style: italic; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <span class="badge">Acesso Exclusivo • Gestão Geral</span>
-    <h1>Painel de Gestão Geral</h1>
-    <p class="sub">Acesso restrito ao Comando Geral</p>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Gestão Geral</h1>
+        <p>Níveis de acesso (Gestor / Operador), lotação por região e edição de regiões</p>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="./plantao.html">Plantão</a>
+        <a class="nav-link" href="./comando-central.html">Comando Central</a>
+      </div>
+    </header>
 
     <div class="status" id="statusBox"></div>
 
-    <form id="formGestaoGeral">
-      <div class="field">
-        <label for="matriculaGestaoGeral">Matrícula</label>
-        <input type="text" id="matriculaGestaoGeral" placeholder="Ex.: 518394" required autocomplete="username" />
+    <!-- 1. LIBERAR NÍVEL DE ACESSO E DESIGNAR OPERADOR/GESTOR À REGIÃO -->
+    <section class="card">
+      <h2>1. Nível de Acesso e Designação de Operador / Gestor</h2>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
+        Operadores ou gestores já designados a uma região saem da lista de disponíveis e só retornam se forem removidos da região.
+      </p>
+
+      <div class="row-3">
+        <div class="field">
+          <label for="selOperadorDisponivel">Operador / Agente Disponível</label>
+          <select id="selOperadorDisponivel"><option value="">Carregando...</option></select>
+        </div>
+
+        <div class="field">
+          <label for="selNivelAcesso">Nível de Acesso</label>
+          <select id="selNivelAcesso">
+            <option value="OPERADOR">OPERADOR</option>
+            <option value="GESTOR">GESTOR (Comando Central / Base)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="selRegiaoDesignacao">Região de Lotação</label>
+          <select id="selRegiaoDesignacao"><option value="">Selecione a região...</option></select>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnDesignarOperador">Designar Operador à Região</button>
+    </section>
+
+    <!-- 2. CADASTRAR OU EDITAR REGIÃO E DESIGNAR VIATURAS -->
+    <section class="card">
+      <h2 id="tituloFormRegiao">2. Cadastrar Região e Designar Viaturas</h2>
+
+      <input type="hidden" id="regiaoEditandoId" value="" />
+
+      <div class="row-2">
+        <div class="field">
+          <label for="nomeRegiao">Nome da Região / Especializada</label>
+          <input type="text" id="nomeRegiao" placeholder="Ex.: Região Central / Área 01" />
+        </div>
+        <div class="field">
+          <label for="tipoRegiao">Tipo</label>
+          <select id="tipoRegiao">
+            <option value="REGIAO">Região</option>
+            <option value="ESPECIALIZADA">Especializada</option>
+          </select>
+        </div>
       </div>
 
       <div class="field">
-        <label for="senhaGestaoGeral">Senha</label>
-        <input type="password" id="senhaGestaoGeral" placeholder="Digite sua senha" required autocomplete="current-password" />
+        <label>Viaturas Disponíveis para Designar</label>
+        <div class="check-grid" id="listaViaturasDisponiveis">Carregando viaturas...</div>
       </div>
 
-      <button type="submit" class="btn">Entrar</button>
-    </form>
-  </main>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-success" id="btnSalvarRegiao">Salvar Região</button>
+        <button type="button" class="btn btn-ghost hidden" id="btnCancelarEdicaoRegiao">Cancelar Edição</button>
+      </div>
+    </section>
+
+    <!-- 3. REGIÕES CADASTRADAS (EDITAR, EXCLUIR E REMOVER VINCULADOS) -->
+    <section class="card">
+      <h2>3. Regiões Cadastradas</h2>
+      <div class="lista-regioes" id="listaRegioesCadastradas">Carregando regiões...</div>
+    </section>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const SESSAO_KEY = "ronda_gcm_sessao_v1";
-    const MATRICULAS_GESTAO_GERAL = new Set(["427426"]);
-    const SENHA_CONTINGENCIA = "GestaoGeral@2026";
+    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
 
-    const statusBox = document.getElementById("statusBox");
+    let agentesTodos = [];
+    let viaturasTodas = [];
+    let regioesTodas = [];
+
     function mostrarStatus(tipo, msg) {
-      statusBox.className = `status show ${tipo}`;
-      statusBox.innerHTML = msg;
+      const box = document.getElementById("statusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
     }
 
-    async function sha256Hex(texto) {
-      const buf = new TextEncoder().encode(texto);
-      const hash = await crypto.subtle.digest("SHA-256", buf);
-      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    function obterIdsViaturasJaDesignadas(excluirRegiaoId = null) {
+      const usados = new Set();
+      for (const r of regioesTodas) {
+        if (excluirRegiaoId && r.id === excluirRegiaoId) continue;
+        for (const vId of (r.viaturaIds || [])) {
+          usados.add(String(vId));
+        }
+      }
+      return usados;
     }
 
-    document.getElementById("formGestaoGeral").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const matricula = document.getElementById("matriculaGestaoGeral").value.trim();
-      const senha = document.getElementById("senhaGestaoGeral").value;
+    function renderOperadoresDisponiveis() {
+      const sel = document.getElementById("selOperadorDisponivel");
+      // Operadores/agentes disponíveis = aqueles que ainda NÃO têm região designada (ou nível GESTOR_GERAL não entra como operador disponível)
+      const disponiveis = agentesTodos.filter(
+        a => a.ativo !== false && a.nivel_acesso !== "GESTOR_GERAL" && !a.regiao_id
+      );
 
-      if (!matricula || !senha) {
-        mostrarStatus("err", "Preencha a matrícula e a senha.");
+      if (!disponiveis.length) {
+        sel.innerHTML = `<option value="">Nenhum operador disponível (todos designados)</option>`;
         return;
       }
 
-      try {
-        mostrarStatus("warn", "Verificando credenciais...");
+      sel.innerHTML = disponiveis.map(a => {
+        const rotulo = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo}${a.matricula ? ` • Mat. ${a.matricula}` : ""}`;
+        return `<option value="${a.id}">${rotulo}</option>`;
+      }).join("");
+    }
 
-        const { data: agente, error } = await db
-          .from("agentes")
-          .select("id, nome_guerra, nome_completo, matricula, graduacao, contato_familiar, senha_hash, ativo")
-          .eq("matricula", matricula)
-          .eq("ativo", true)
+    function renderSelectRegioesDesignacao() {
+      const sel = document.getElementById("selRegiaoDesignacao");
+      const atual = sel.value;
+      if (!regioesTodas.length) {
+        sel.innerHTML = `<option value="">Nenhuma região cadastrada</option>`;
+        return;
+      }
+      sel.innerHTML = regioesTodas.map(r => `<option value="${r.id}">${r.nome} (${r.tipo})</option>`).join("");
+      if (atual && regioesTodas.some(r => String(r.id) === String(atual))) {
+        sel.value = atual;
+      }
+    }
+
+    function renderViaturasDisponiveis(idsMantidosDaEdicao = []) {
+      const box = document.getElementById("listaViaturasDisponiveis");
+      const editandoId = document.getElementById("regiaoEditandoId").value || null;
+      const jaDesignadasOutras = obterIdsViaturasJaDesignadas(editandoId);
+      const mantidasSet = new Set((idsMantidosDaEdicao || []).map(String));
+
+      const disponiveis = viaturasTodas.filter(v => !jaDesignadasOutras.has(String(v.id)));
+
+      if (!disponiveis.length) {
+        box.innerHTML = `<div class="vazio">Nenhuma viatura disponível para designar (todas já estão em alguma região).</div>`;
+        return;
+      }
+
+      box.innerHTML = disponiveis.map(v => {
+        const checked = mantidasSet.has(String(v.id)) ? "checked" : "";
+        return `
+          <label class="check-item">
+            <input type="checkbox" class="chk-vtr-regiao" value="${v.id}" ${checked} />
+            <span><strong>${v.prefixo}</strong> ${v.placa ? `• ${v.placa}` : ""} (${v.tipo || "VTR"})</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function renderRegioesCadastradas() {
+      const listaEl = document.getElementById("listaRegioesCadastradas");
+
+      if (!regioesTodas.length) {
+        listaEl.innerHTML = `<div class="vazio">Nenhuma região cadastrada até o momento.</div>`;
+        return;
+      }
+
+      const agentesPorId = new Map(agentesTodos.map(a => [String(a.id), a]));
+      const viaturasPorId = new Map(viaturasTodas.map(v => [String(v.id), v]));
+
+      listaEl.innerHTML = regioesTodas.map(r => {
+        const vinculados = agentesTodos.filter(
+          a => a.ativo !== false && String(a.regiao_id) === String(r.id)
+        );
+
+        const vtrIds = r.viaturaIds || [];
+
+        const chipsAgentesHtml = vinculados.length
+          ? vinculados.map(a => {
+              const nome = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo}`;
+              const nivel = a.nivel_acesso || "OPERADOR";
+              return `
+                <span class="chip-item">
+                  <span>${nome} <strong>[${nivel}]</strong></span>
+                  <button type="button" class="btn-remover-chip" onclick="removerAgenteDaRegiao('${a.id}')" title="Remover da região">×</button>
+                </span>
+              `;
+            }).join("")
+          : `<span class="vazio">Nenhum operador ou gestor designado.</span>`;
+
+        const chipsViaturasHtml = vtrIds.length
+          ? vtrIds.map(vId => {
+              const v = viaturasPorId.get(String(vId));
+              const labelVtr = v ? `${v.prefixo}${v.placa ? ` • ${v.placa}` : ""}` : `VTR ${vId}`;
+              return `
+                <span class="chip-item">
+                  <span>${labelVtr}</span>
+                  <button type="button" class="btn-remover-chip" onclick="removerViaturaDaRegiao('${r.id}', '${vId}')" title="Remover da região">×</button>
+                </span>
+              `;
+            }).join("")
+          : `<span class="vazio">Nenhuma viatura designada.</span>`;
+
+        return `
+          <div class="regiao-box">
+            <div class="regiao-topo">
+              <div>
+                <strong>${r.nome}</strong>
+                <span style="color:var(--muted); font-size:0.82rem; margin-left:8px;">(${r.tipo})</span>
+              </div>
+              <div class="regiao-acoes">
+                <button type="button" class="btn btn-warn btn-sm" onclick="iniciarEdicaoRegiao('${r.id}')">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="excluirRegiao('${r.id}')">Excluir</button>
+              </div>
+            </div>
+
+            <div class="sub-bloco">
+              <strong>Operadores / Gestores Designados:</strong>
+              <div class="chips-vinculados">${chipsAgentesHtml}</div>
+            </div>
+
+            <div class="sub-bloco">
+              <strong>Viaturas Designadas:</strong>
+              <div class="chips-vinculados">${chipsViaturasHtml}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function carregarTudo() {
+      const [{ data: ags }, { data: vtrs }, { data: regsBanco }] = await Promise.all([
+        db.from("agentes").select("*").order("nome_guerra", { ascending: true }),
+        db.from("viaturas").select("*").order("prefixo", { ascending: true }),
+        db.from("regioes_operacionais").select("*").eq("ativo", true).order("nome", { ascending: true })
+      ]);
+
+      agentesTodos = ags || [];
+      viaturasTodas = vtrs || [];
+
+      if (regsBanco && regsBanco.length) {
+        regioesTodas = regsBanco.map(r => ({
+          id: r.id,
+          nome: r.nome,
+          tipo: r.tipo || "REGIAO",
+          viaturaIds: Array.isArray(r.viatura_ids) ? r.viatura_ids : []
+        }));
+        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioesTodas));
+      } else {
+        regioesTodas = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+      }
+
+      const editandoId = document.getElementById("regiaoEditandoId").value || null;
+      const regEdit = editandoId ? regioesTodas.find(r => String(r.id) === String(editandoId)) : null;
+
+      renderOperadoresDisponiveis();
+      renderSelectRegioesDesignacao();
+      renderViaturasDisponiveis(regEdit?.viaturaIds || []);
+      renderRegioesCadastradas();
+    }
+
+    // Designar operador/gestor à região
+    document.getElementById("btnDesignarOperador").addEventListener("click", async () => {
+      const agenteId = document.getElementById("selOperadorDisponivel").value;
+      const nivelAcesso = document.getElementById("selNivelAcesso").value;
+      const regiaoId = document.getElementById("selRegiaoDesignacao").value;
+
+      if (!agenteId) {
+        mostrarStatus("err", "Selecione um operador disponível.");
+        return;
+      }
+      if (!regiaoId) {
+        mostrarStatus("err", "Selecione uma região de lotação.");
+        return;
+      }
+
+      const { error } = await db
+        .from("agentes")
+        .update({
+          nivel_acesso: nivelAcesso,
+          regiao_id: regiaoId
+        })
+        .eq("id", agenteId);
+
+      if (error) {
+        mostrarStatus("err", `Erro ao designar operador: ${error.message}`);
+        return;
+      }
+
+      mostrarStatus("ok", `Operador designado como <strong>${nivelAcesso}</strong> e removido da lista de disponíveis.`);
+      await carregarTudo();
+    });
+
+    // Remover operador da região -> volta para lista de disponíveis
+    window.removerAgenteDaRegiao = async function(agenteId) {
+      const { error } = await db
+        .from("agentes")
+        .update({ regiao_id: null })
+        .eq("id", agenteId);
+
+      if (error) {
+        mostrarStatus("err", `Erro ao remover operador da região: ${error.message}`);
+        return;
+      }
+
+      mostrarStatus("ok", "Operador removido da região e retornado para a lista de disponíveis.");
+      await carregarTudo();
+    };
+
+    // Remover viatura da região -> volta para lista de disponíveis
+    window.removerViaturaDaRegiao = async function(regiaoId, viaturaId) {
+      const reg = regioesTodas.find(r => String(r.id) === String(regiaoId));
+      if (!reg) return;
+
+      const novasVtrs = (reg.viaturaIds || []).filter(id => String(id) !== String(viaturaId));
+      reg.viaturaIds = novasVtrs;
+
+      await db.from("regioes_operacionais").update({ viatura_ids: novasVtrs }).eq("id", regiaoId);
+      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioesTodas));
+
+      mostrarStatus("ok", "Viatura removida da região e retornada para a lista de disponíveis.");
+      await carregarTudo();
+    };
+
+    // Iniciar edição de região
+    window.iniciarEdicaoRegiao = function(regiaoId) {
+      const reg = regioesTodas.find(r => String(r.id) === String(regiaoId));
+      if (!reg) return;
+
+      document.getElementById("regiaoEditandoId").value = reg.id;
+      document.getElementById("nomeRegiao").value = reg.nome;
+      document.getElementById("tipoRegiao").value = reg.tipo || "REGIAO";
+      document.getElementById("tituloFormRegiao").textContent = `2. Editando Região: ${reg.nome}`;
+      document.getElementById("btnSalvarRegiao").textContent = "Salvar Alterações da Região";
+      document.getElementById("btnCancelarEdicaoRegiao").classList.remove("hidden");
+
+      renderViaturasDisponiveis(reg.viaturaIds || []);
+      document.getElementById("nomeRegiao").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    function limparFormularioRegiao() {
+      document.getElementById("regiaoEditandoId").value = "";
+      document.getElementById("nomeRegiao").value = "";
+      document.getElementById("tipoRegiao").value = "REGIAO";
+      document.getElementById("tituloFormRegiao").textContent = "2. Cadastrar Região e Designar Viaturas";
+      document.getElementById("btnSalvarRegiao").textContent = "Salvar Região";
+      document.getElementById("btnCancelarEdicaoRegiao").classList.add("hidden");
+      renderViaturasDisponiveis([]);
+    }
+
+    document.getElementById("btnCancelarEdicaoRegiao").addEventListener("click", limparFormularioRegiao);
+
+    // Salvar (criar ou editar) região
+    document.getElementById("btnSalvarRegiao").addEventListener("click", async () => {
+      const editandoId = document.getElementById("regiaoEditandoId").value.trim();
+      const nome = document.getElementById("nomeRegiao").value.trim();
+      const tipo = document.getElementById("tipoRegiao").value;
+
+      if (!nome) {
+        mostrarStatus("err", "Informe o nome da região.");
+        return;
+      }
+
+      const selecionadas = Array.from(document.querySelectorAll(".chk-vtr-regiao:checked")).map(cb => cb.value);
+
+      if (editandoId) {
+        const { error } = await db
+          .from("regioes_operacionais")
+          .update({ nome, tipo, viatura_ids: selecionadas })
+          .eq("id", editandoId);
+
+        regioesTodas = regioesTodas.map(r =>
+          String(r.id) === String(editandoId) ? { ...r, nome, tipo, viaturaIds: selecionadas } : r
+        );
+        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioesTodas));
+
+        if (error) {
+          mostrarStatus("err", `Atualizado localmente; erro no Supabase: ${error.message}`);
+        } else {
+          mostrarStatus("ok", `Região <strong>${nome}</strong> atualizada com sucesso.`);
+        }
+        limparFormularioRegiao();
+      } else {
+        const novoId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
+        const { data: inserida, error } = await db
+          .from("regioes_operacionais")
+          .insert([{ nome, tipo, viatura_ids: selecionadas, ativo: true }])
+          .select("*")
           .maybeSingle();
 
-        if (error) throw error;
+        const idFinal = inserida?.id || novoId;
+        regioesTodas.push({ id: idFinal, nome, tipo, viaturaIds: selecionadas });
+        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioesTodas));
 
-        const senhaHash = await sha256Hex(senha);
-        const autorizada = MATRICULAS_GESTAO_GERAL.has(matricula);
-
-        let autenticado = false;
-        if (autorizada && agente) {
-          if (agente.senha_hash && agente.senha_hash === senhaHash) {
-            autenticado = true;
-          } else if (!agente.senha_hash && (senha === SENHA_CONTINGENCIA || senha === "CmdCentral@2026")) {
-            autenticado = true;
-          }
-        } else if (autorizada && senha === SENHA_CONTINGENCIA) {
-          autenticado = true;
+        if (error) {
+          mostrarStatus("err", `Salvo localmente; erro no Supabase: ${error.message}`);
+        } else {
+          mostrarStatus("ok", `Região <strong>${nome}</strong> cadastrada com sucesso.`);
         }
-
-        if (!autenticado) {
-          mostrarStatus("err", "Acesso negado: matrícula não autorizada ou senha incorreta.");
-          return;
-        }
-
-        const sessao = {
-          perfil: "GESTAO_GERAL",
-          agenteId: agente?.id || null,
-          identificador: matricula,
-          nome: agente ? `${agente.graduacao} ${agente.nome_guerra}` : `Gestor Geral (${matricula})`,
-          nomeCompleto: agente?.nome_completo || `Gestor Geral (${matricula})`,
-          matricula: agente?.matricula || matricula,
-          contatoFamiliar: agente?.contato_familiar || "Não informado",
-          loginEm: new Date().toISOString()
-        };
-
-        localStorage.setItem(SESSAO_KEY, JSON.stringify(sessao));
-        mostrarStatus("ok", "Acesso liberado. Redirecionando...");
-        setTimeout(() => {
-          window.location.href = "./gestao-geral.html";
-        }, 450);
-      } catch (err) {
-        mostrarStatus("err", `Erro ao validar acesso: ${err.message}`);
+        limparFormularioRegiao();
       }
+
+      await carregarTudo();
     });
+
+    // Excluir região (liberando operadores e viaturas de volta para disponíveis)
+    window.excluirRegiao = async function(regiaoId) {
+      await db.from("agentes").update({ regiao_id: null }).eq("regiao_id", regiaoId);
+      await db.from("regioes_operacionais").update({ ativo: false }).eq("id", regiaoId);
+
+      regioesTodas = regioesTodas.filter(r => String(r.id) !== String(regiaoId));
+      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioesTodas));
+
+      if (document.getElementById("regiaoEditandoId").value === String(regiaoId)) {
+        limparFormularioRegiao();
+      }
+
+      mostrarStatus("ok", "Região removida; operadores e viaturas vinculados voltaram para disponíveis.");
+      await carregarTudo();
+    };
+
+    carregarTudo();
   </script>
 </body>
 </html>
