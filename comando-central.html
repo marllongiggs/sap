@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Comando Central — Equipes, Órgãos Visitados e Relatórios da Região</title>
+  <title>Comando Central — Painel Regional Isolado</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -27,9 +27,22 @@
       color: var(--text);
       padding: 16px;
       line-height: 1.4;
+      min-height: 100vh;
     }
 
     .container { max-width: 1040px; margin: 0 auto; }
+
+    .login-wrap {
+      max-width: 430px;
+      margin: 48px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .login-wrap h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+    .login-wrap p { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
 
     header {
       background: var(--card);
@@ -47,22 +60,15 @@
     header h1 { font-size: 1.25rem; font-weight: 800; }
     header p { color: var(--muted); font-size: 0.85rem; }
 
-    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .nav-link {
+    .sessao-info { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge-sessao {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(147, 197, 253, 0.4);
       color: #93c5fd;
-      text-decoration: none;
-      font-size: 0.84rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      padding: 7px 12px;
-      border-radius: 9px;
-      background: #0f172a;
-    }
-    .nav-link:hover { border-color: #60a5fa; color: #fff; }
-    .nav-link.destaque {
-      background: rgba(22, 163, 74, 0.16);
-      border-color: rgba(134, 239, 172, 0.45);
-      color: #86efac;
     }
 
     .abas-barra {
@@ -158,7 +164,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      text-decoration: none;
     }
 
     .btn-primary { background: var(--primary); }
@@ -169,6 +174,7 @@
     .btn-danger { background: var(--danger); }
     .btn-ghost { background: #334155; }
     .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-full { width: 100%; }
 
     .hidden { display: none !important; }
 
@@ -302,30 +308,50 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- TELA DE AUTENTICAÇÃO ISOLADA DO COMANDO CENTRAL -->
+  <div id="telaLoginCC" class="login-wrap">
+    <h1>Comando Central</h1>
+    <p>Acesso restrito ao Gestor da Região / Especializada. Painel isolado sem acesso a outras telas.</p>
+
+    <div class="status" id="loginStatusBox"></div>
+
+    <div class="field">
+      <label for="loginMatriculaCC">Matrícula do Gestor</label>
+      <input type="text" id="loginMatriculaCC" placeholder="Digite sua matrícula" />
+    </div>
+
+    <div class="field">
+      <label for="loginSenhaCC">Senha</label>
+      <input type="password" id="loginSenhaCC" placeholder="Digite sua senha" />
+    </div>
+
+    <button type="button" class="btn btn-primary btn-full" id="btnEntrarCC">Entrar no Comando Central</button>
+  </div>
+
+  <!-- PAINEL PRINCIPAL DO COMANDO CENTRAL -->
+  <div id="painelCC" class="container hidden">
     <header>
       <div>
         <h1>Comando Central</h1>
         <p>Equipes da região/especializada, chefes de equipe, órgãos visitados e relatório da região</p>
       </div>
-      <div class="nav-links">
-        <a class="nav-link destaque" href="./plantao.html">Plantão</a>
-        <a class="nav-link" href="./gestao-geral.html">Gestor Geral</a>
-        <a class="nav-link" href="./mapa-rondas.html">Mapa Ao Vivo</a>
+      <div class="sessao-info">
+        <span class="badge-sessao" id="badgeGestorCC">● Gestor</span>
+        <button type="button" class="btn btn-danger btn-sm" id="btnSairCC">Sair</button>
       </div>
     </header>
 
     <section class="card" style="padding:14px 18px;">
       <div class="row-2" style="margin-bottom:0;">
         <div class="field" style="margin-bottom:0;">
-          <label for="selRegiaoAtiva">Região / Especializada Ativa</label>
+          <label for="selRegiaoAtiva">Região / Especializada sob Gestão</label>
           <select id="selRegiaoAtiva">
             <option value="">Carregando regiões...</option>
           </select>
         </div>
         <div class="field" style="margin-bottom:0;">
-          <label>Gestor Responsável pela Região</label>
-          <div id="infoGestorRegiao" class="item-card" style="padding:9px 12px; font-size:0.86rem; color:#cbd5e1;">
+          <label>Resumo da Região</label>
+          <div id="infoResumoRegiao" class="item-card" style="padding:9px 12px; font-size:0.86rem; color:#cbd5e1;">
             Carregando...
           </div>
         </div>
@@ -478,10 +504,13 @@
 
     const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
     const KEY_EQUIPES = "ronda_gcm_cc_equipes_v1";
+    const KEY_SESSAO_CC = "ronda_gcm_sessao_cc_isolada_v1";
 
+    let sessaoGestor = null;
     let agentes = [];
     let viaturas = [];
     let regioes = [];
+    let regioesPermitidas = [];
     let orgaos = [];
     let equipes = [];
     let passagens = [];
@@ -491,6 +520,103 @@
     let regiaoPorId = new Map();
     let orgaoExpandidoId = null;
     let ultimasLinhasRelatorio = [];
+
+    function mostrarLoginMsg(tipo, msg) {
+      const box = document.getElementById("loginStatusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
+    }
+
+    function nomeAgente(a) {
+      if (!a) return "Não definido";
+      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
+      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
+    }
+
+    async function autenticarGestorRegiao() {
+      const matricula = document.getElementById("loginMatriculaCC").value.trim();
+      const senha = document.getElementById("loginSenhaCC").value;
+
+      if (!matricula || !senha) {
+        mostrarLoginMsg("err", "Informe matrícula e senha.");
+        return;
+      }
+
+      const { data: ag, error } = await db
+        .from("agentes")
+        .select("*")
+        .eq("matricula", matricula)
+        .eq("ativo", true)
+        .maybeSingle();
+
+      if (error || !ag) {
+        mostrarLoginMsg("err", "Matrícula não encontrada ou inativa.");
+        return;
+      }
+
+      const senhaEsperada = ag.senha || "123456";
+      if (senha !== senhaEsperada) {
+        mostrarLoginMsg("err", "Senha incorreta.");
+        return;
+      }
+
+      await carregarDadosBase();
+
+      const nivel = String(ag.nivel_acesso || "").toUpperCase();
+      const eGestorGeral = ["GESTOR_GERAL", "ADMIN", "MASTER"].includes(nivel);
+      const permitidas = eGestorGeral
+        ? regioes
+        : regioes.filter(r => String(r.gestorId) === String(ag.id));
+
+      if (!permitidas.length && nivel !== "GESTOR") {
+        mostrarLoginMsg("err", "Acesso negado: você não está designado como Gestor de Região.");
+        return;
+      }
+
+      sessaoGestor = {
+        id: ag.id,
+        nome: nomeAgente(ag),
+        eGestorGeral,
+        permitidasIds: permitidas.map(r => String(r.id))
+      };
+
+      sessionStorage.setItem(KEY_SESSAO_CC, JSON.stringify(sessaoGestor));
+      abrirPainelCC(sessaoGestor);
+    }
+
+    async function abrirPainelCC(sessao) {
+      sessaoGestor = sessao;
+      document.getElementById("telaLoginCC").classList.add("hidden");
+      document.getElementById("painelCC").classList.remove("hidden");
+      document.getElementById("badgeGestorCC").textContent = `● ${sessao.nome}`;
+
+      if (!agentes.length) {
+        await carregarDadosBase();
+      }
+
+      regioesPermitidas = sessao.eGestorGeral
+        ? regioes
+        : regioes.filter(r =>
+            (sessao.permitidasIds || []).includes(String(r.id)) ||
+            String(r.gestorId) === String(sessao.id)
+          );
+
+      await carregarPassagens();
+      renderSeletorRegiao();
+      renderFormularioEquipe([], "");
+      renderEquipesDaRegiao();
+      renderTabelaOrgaosVisitados();
+    }
+
+    document.getElementById("btnEntrarCC").addEventListener("click", autenticarGestorRegiao);
+    document.getElementById("loginSenhaCC").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") autenticarGestorRegiao();
+    });
+
+    document.getElementById("btnSairCC").addEventListener("click", () => {
+      sessionStorage.removeItem(KEY_SESSAO_CC);
+      location.reload();
+    });
 
     document.querySelectorAll(".aba-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -504,12 +630,6 @@
       const box = document.getElementById("statusBox");
       box.className = `status show ${tipo}`;
       box.innerHTML = msg;
-    }
-
-    function nomeAgente(a) {
-      if (!a) return "Não definido";
-      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
-      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
     }
 
     function formatarDataHora(iso) {
@@ -536,7 +656,7 @@
 
     function getRegiaoAtiva() {
       const id = document.getElementById("selRegiaoAtiva").value;
-      return regiaoPorId.get(String(id)) || regioes[0] || null;
+      return regioesPermitidas.find(r => String(r.id) === String(id)) || regioesPermitidas[0] || null;
     }
 
     function getAgentesDesignadosRegiao(regiao) {
@@ -548,17 +668,18 @@
     function renderSeletorRegiao() {
       const sel = document.getElementById("selRegiaoAtiva");
       const atual = sel.value;
-      if (!regioes.length) {
-        sel.innerHTML = `<option value="">Nenhuma região cadastrada no Gestor Geral</option>`;
-        document.getElementById("infoGestorRegiao").textContent = "Cadastre uma região no Gestor Geral.";
+
+      if (!regioesPermitidas.length) {
+        sel.innerHTML = `<option value="">Nenhuma região vinculada a este gestor</option>`;
+        document.getElementById("infoResumoRegiao").textContent = "Aguardando destinação de região pelo Gestor Geral.";
         return;
       }
 
-      sel.innerHTML = regioes.map(r =>
+      sel.innerHTML = regioesPermitidas.map(r =>
         `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`
       ).join("");
 
-      if (atual && regioes.some(r => String(r.id) === String(atual))) {
+      if (atual && regioesPermitidas.some(r => String(r.id) === String(atual))) {
         sel.value = atual;
       }
 
@@ -569,8 +690,8 @@
       const reg = getRegiaoAtiva();
       if (!reg) return;
       const gestor = reg.gestorId ? agentePorId.get(String(reg.gestorId)) : null;
-      document.getElementById("infoGestorRegiao").innerHTML =
-        `<strong>${gestor ? nomeAgente(gestor) : "Gestor não definido"}</strong> • ${(reg.operadorIds || []).length} agente(s) designado(s) • ${(reg.viaturaIds || []).length} viatura(s)`;
+      document.getElementById("infoResumoRegiao").innerHTML =
+        `<strong>Gestor:</strong> ${gestor ? nomeAgente(gestor) : "Não definido"} • ${(reg.operadorIds || []).length} agente(s) designado(s) • ${(reg.viaturaIds || []).length} viatura(s)`;
     }
 
     // --- EQUIPES DA REGIÃO (SOMENTE AGENTES DESIGNADOS PELO GESTOR GERAL) ---
@@ -734,7 +855,6 @@
         if (reg) {
           const textoReg = String(reg.nome || "").toLowerCase();
           const camposReg = `${o.regiao || ""} ${o.bairro || ""} ${o.endereco || ""}`.toLowerCase();
-          // Se o órgão tiver região/endereço explícito de outra região conhecida, ignora
           const outraRegiao = regioes.find(r =>
             String(r.id) !== String(reg.id) &&
             r.nome &&
@@ -881,7 +1001,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `relatorio-comando-central.csv`;
+      a.download = "relatorio-comando-central.csv";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -930,7 +1050,6 @@
       mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.`);
     });
 
-    // --- CARREGAMENTO ---
     async function carregarPassagens() {
       const { data } = await db
         .from("passagens_perimetro")
@@ -940,15 +1059,7 @@
       passagens = data || [];
     }
 
-    document.getElementById("selRegiaoAtiva").addEventListener("change", () => {
-      orgaoExpandidoId = null;
-      atualizarCabecalhoRegiao();
-      resetarFormEquipe();
-      renderEquipesDaRegiao();
-      renderTabelaOrgaosVisitados();
-    });
-
-    async function inicializar() {
+    async function carregarDadosBase() {
       equipes = JSON.parse(localStorage.getItem(KEY_EQUIPES) || "[]");
 
       const [{ data: ags }, { data: vtrs }, { data: regsBanco }, { data: orgs }] = await Promise.all([
@@ -976,14 +1087,24 @@
       }
 
       reconstruirIndices();
-      await carregarPassagens();
-      renderSeletorRegiao();
-      renderFormularioEquipe([], "");
-      renderEquipesDaRegiao();
-      renderTabelaOrgaosVisitados();
     }
 
-    inicializar();
+    document.getElementById("selRegiaoAtiva").addEventListener("change", () => {
+      orgaoExpandidoId = null;
+      atualizarCabecalhoRegiao();
+      resetarFormEquipe();
+      renderEquipesDaRegiao();
+      renderTabelaOrgaosVisitados();
+    });
+
+    const sessaoSalva = sessionStorage.getItem(KEY_SESSAO_CC);
+    if (sessaoSalva) {
+      try {
+        abrirPainelCC(JSON.parse(sessaoSalva));
+      } catch {
+        sessionStorage.removeItem(KEY_SESSAO_CC);
+      }
+    }
   </script>
 </body>
 </html>
