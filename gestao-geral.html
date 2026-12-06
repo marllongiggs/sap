@@ -771,6 +771,52 @@
     let canalRealtimePassagens = null;
     let timerAtualizacaoLive = null;
 
+    // --- HELPER RESILIENTE PARA COLUNAS EM FALTA NO SCHEMA CACHE ---
+    function extrairColunaInexistente(error) {
+      const msg = String(error?.message || "");
+      const m1 = msg.match(/Could not find the '([^']+)' column/i);
+      if (m1) return m1[1];
+      const m2 = msg.match(/column "([^"]+)" of relation/i);
+      if (m2) return m2[1];
+      return null;
+    }
+
+    async function insertResiliente(tabela, payload) {
+      let dados = { ...payload };
+      let colunasRemovidas = [];
+
+      for (let tentativa = 0; tentativa < 8; tentativa++) {
+        const { data, error } = await db.from(tabela).insert([dados]).select("*").maybeSingle();
+        if (!error) return { data, error: null, colunasRemovidas };
+        const col = extrairColunaInexistente(error);
+        if (col && Object.prototype.hasOwnProperty.call(dados, col)) {
+          delete dados[col];
+          colunasRemovidas.push(col);
+          continue;
+        }
+        return { data: null, error, colunasRemovidas };
+      }
+      return { data: null, error: { message: "Limite de tentativas excedido" }, colunasRemovidas };
+    }
+
+    async function updateResiliente(tabela, id, payload) {
+      let dados = { ...payload };
+      let colunasRemovidas = [];
+
+      for (let tentativa = 0; tentativa < 8; tentativa++) {
+        const { data, error } = await db.from(tabela).update(dados).eq("id", id).select("*").maybeSingle();
+        if (!error) return { data, error: null, colunasRemovidas };
+        const col = extrairColunaInexistente(error);
+        if (col && Object.prototype.hasOwnProperty.call(dados, col)) {
+          delete dados[col];
+          colunasRemovidas.push(col);
+          continue;
+        }
+        return { data: null, error, colunasRemovidas };
+      }
+      return { data: null, error: { message: "Limite de tentativas excedido" }, colunasRemovidas };
+    }
+
     function mostrarLoginMsg(tipo, msg) {
       const box = document.getElementById("loginStatusBox");
       box.className = `status show ${tipo}`;
@@ -1131,16 +1177,15 @@
       if (gestorId) {
         const agGestor = agentePorId.get(String(gestorId));
         if (agGestor && normalizarCredencial(agGestor.nivel_acesso) === "AGENTE") {
-          await db.from("agentes").update({ nivel_acesso: "GESTOR" }).eq("id", gestorId);
+          await updateResiliente("agentes", gestorId, { nivel_acesso: "GESTOR" });
           agGestor.nivel_acesso = "GESTOR";
         }
       }
 
       if (editId) {
-        const { error } = await db
-          .from("regioes_operacionais")
-          .update({ nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds })
-          .eq("id", editId);
+        const { error } = await updateResiliente("regioes_operacionais", editId, {
+          nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds
+        });
 
         regioes = regioes.map(r =>
           String(r.id) === String(editId)
@@ -1151,11 +1196,9 @@
         mostrarStatus(error ? "err" : "ok", error ? `Erro: ${error.message}` : `<strong>${nome}</strong> atualizada.`);
       } else {
         const novoId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
-        const { data: inserida, error } = await db
-          .from("regioes_operacionais")
-          .insert([{ nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds, ativo: true }])
-          .select("*")
-          .maybeSingle();
+        const { data: inserida, error } = await insertResiliente("regioes_operacionais", {
+          nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds, ativo: true
+        });
 
         regioes.push({
           id: inserida?.id || novoId,
@@ -1177,7 +1220,7 @@
       const r = regiaoPorId.get(String(regiaoId));
       if (!r) return;
       r.viaturaIds = (r.viaturaIds || []).filter(id => String(id) !== String(viaturaId));
-      await db.from("regioes_operacionais").update({ viatura_ids: r.viaturaIds }).eq("id", regiaoId);
+      await updateResiliente("regioes_operacionais", regiaoId, { viatura_ids: r.viaturaIds });
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
       sincronizarTudo();
     };
@@ -1186,13 +1229,13 @@
       const r = regiaoPorId.get(String(regiaoId));
       if (!r) return;
       r.operadorIds = (r.operadorIds || []).filter(id => String(id) !== String(agenteId));
-      await db.from("regioes_operacionais").update({ operador_ids: r.operadorIds }).eq("id", regiaoId);
+      await updateResiliente("regioes_operacionais", regiaoId, { operador_ids: r.operadorIds });
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
       sincronizarTudo();
     };
 
     window.excluirRegiao = async function(regiaoId) {
-      await db.from("regioes_operacionais").update({ ativo: false }).eq("id", regiaoId);
+      await updateResiliente("regioes_operacionais", regiaoId, { ativo: false });
       regioes = regioes.filter(r => String(r.id) !== String(regiaoId));
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
       if (document.getElementById("regiaoEditandoId").value === String(regiaoId)) resetarFormRegiao();
@@ -1325,22 +1368,24 @@
       if (senha) payload.senha = senha;
 
       if (editId) {
-        const { error } = await db.from("agentes").update(payload).eq("id", editId);
+        const { error, colunasRemovidas } = await updateResiliente("agentes", editId, payload);
         if (error) {
           mostrarStatus("err", `Erro ao atualizar agente: ${error.message}`);
           return;
         }
         agentes = agentes.map(a => String(a.id) === String(editId) ? { ...a, ...payload } : a);
-        mostrarStatus("ok", "Agente atualizado.");
+        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+        mostrarStatus("ok", `Agente atualizado.${avisoCol}`);
       } else {
         if (!payload.senha) payload.senha = "123456";
-        const { data: inserido, error } = await db.from("agentes").insert([payload]).select("*").maybeSingle();
+        const { data: inserido, error, colunasRemovidas } = await insertResiliente("agentes", payload);
         if (error) {
           mostrarStatus("err", `Erro ao cadastrar agente: ${error.message}`);
           return;
         }
-        if (inserido) agentes.push(inserido);
-        mostrarStatus("ok", "Agente cadastrado.");
+        agentes.push(inserido || { id: String(Date.now()), ...payload });
+        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+        mostrarStatus("ok", `Agente cadastrado.${avisoCol}`);
       }
 
       resetarFormAgente();
@@ -1349,7 +1394,7 @@
 
     window.excluirAgente = async function(id) {
       const { error } = await db.from("agentes").delete().eq("id", id);
-      if (error) await db.from("agentes").update({ ativo: false }).eq("id", id);
+      if (error) await updateResiliente("agentes", id, { ativo: false });
       agentes = agentes.filter(a => String(a.id) !== String(id));
       for (const r of regioes) {
         r.operadorIds = (r.operadorIds || []).filter(oId => String(oId) !== String(id));
@@ -1368,7 +1413,8 @@
       const filtradas = viaturas.filter(v => {
         if (!termo) return true;
         const reg = regiaoPorViaturaId.get(String(v.id));
-        const alvo = `${v.prefixo || ""} ${v.placa || ""} ${v.modelo || ""} ${v.marca || ""} ${v.status || ""} ${reg?.nome || ""}`.toLowerCase();
+        const sit = v.status || v.situacao || "";
+        const alvo = `${v.prefixo || ""} ${v.placa || ""} ${v.modelo || ""} ${v.marca || ""} ${sit} ${reg?.nome || ""}`.toLowerCase();
         return alvo.includes(termo);
       });
 
@@ -1379,6 +1425,7 @@
 
       box.innerHTML = filtradas.map(v => {
         const reg = regiaoPorViaturaId.get(String(v.id));
+        const sit = v.status || v.situacao || "DISPONIVEL";
         return `
           <div class="item-card item-flex">
             <div>
@@ -1386,7 +1433,7 @@
               <div class="item-sub">${v.marca || "Marca —"} • ${v.modelo || "Modelo —"} • Região: <strong>${reg ? reg.nome : "Sem região"}</strong></div>
             </div>
             <div class="item-acoes">
-              <span class="pill">${v.status || "DISPONIVEL"}</span>
+              <span class="pill">${sit}</span>
               <button type="button" class="btn btn-warn btn-sm" onclick="editarViatura('${v.id}')">Editar</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="excluirViatura('${v.id}')">Excluir</button>
             </div>
@@ -1403,7 +1450,7 @@
       document.getElementById("vtrPlaca").value = v.placa || "";
       document.getElementById("vtrModelo").value = v.modelo || "";
       document.getElementById("vtrMarca").value = v.marca || "";
-      document.getElementById("vtrStatus").value = v.status || "DISPONIVEL";
+      document.getElementById("vtrStatus").value = v.status || v.situacao || "DISPONIVEL";
       document.getElementById("tituloFormViatura").textContent = `Editando Viatura: ${v.prefixo}`;
       document.getElementById("btnSalvarViatura").textContent = "Salvar Alterações";
       document.getElementById("btnCancelarViatura").classList.remove("hidden");
@@ -1437,24 +1484,26 @@
         return;
       }
 
-      const payload = { prefixo, placa, modelo, marca, status };
+      const payload = { prefixo, placa, modelo, marca, status, situacao: status };
 
       if (editId) {
-        const { error } = await db.from("viaturas").update(payload).eq("id", editId);
+        const { error, colunasRemovidas } = await updateResiliente("viaturas", editId, payload);
         if (error) {
           mostrarStatus("err", `Erro ao atualizar viatura: ${error.message}`);
           return;
         }
         viaturas = viaturas.map(v => String(v.id) === String(editId) ? { ...v, ...payload } : v);
-        mostrarStatus("ok", "Viatura atualizada.");
+        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+        mostrarStatus("ok", `Viatura atualizada.${avisoCol}`);
       } else {
-        const { data: inserida, error } = await db.from("viaturas").insert([payload]).select("*").maybeSingle();
+        const { data: inserida, error, colunasRemovidas } = await insertResiliente("viaturas", payload);
         if (error) {
           mostrarStatus("err", `Erro ao cadastrar viatura: ${error.message}`);
           return;
         }
-        if (inserida) viaturas.push(inserida);
-        mostrarStatus("ok", "Viatura cadastrada.");
+        viaturas.push(inserida || { id: String(Date.now()), ...payload });
+        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+        mostrarStatus("ok", `Viatura cadastrada.${avisoCol}`);
       }
 
       resetarFormViatura();
@@ -1659,11 +1708,7 @@
         ativo: true
       };
 
-      const { data: inserido, error } = await db
-        .from("orgaos_publicos")
-        .insert([payload])
-        .select("*")
-        .maybeSingle();
+      const { data: inserido, error, colunasRemovidas } = await insertResiliente("orgaos_publicos", payload);
 
       if (error) {
         mostrarStatus("err", `Erro ao adicionar órgão: ${error.message}`);
@@ -1681,7 +1726,8 @@
 
       limparFormOrgao();
       sincronizarTudo();
-      mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.`);
+      const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+      mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.${avisoCol}`);
     });
 
     async function carregarPassagens() {
@@ -1766,9 +1812,10 @@
           })
           .map(v => {
             const reg = regiaoPorViaturaId.get(String(v.id));
+            const sit = v.status || v.situacao || "DISPONIVEL";
             return {
               titulo: `${v.prefixo}${v.placa ? ` (${v.placa})` : ""}`,
-              detalhe: `Marca: ${v.marca || "—"} | Modelo: ${v.modelo || "—"} | Situação: ${v.status || "DISPONIVEL"} | Região: ${reg ? reg.nome : "Sem região"}`
+              detalhe: `Marca: ${v.marca || "—"} | Modelo: ${v.modelo || "—"} | Situação: ${sit} | Região: ${reg ? reg.nome : "Sem região"}`
             };
           });
       } else if (escopo === "ORGAOS_COMPLETO") {
