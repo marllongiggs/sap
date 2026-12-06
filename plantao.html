@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Plantão — Rondas, Chefe de Equipe e Órgãos Visitados</title>
+  <title>Plantão Operacional — Painel Isolado</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -27,9 +27,22 @@
       color: var(--text);
       padding: 16px;
       line-height: 1.4;
+      min-height: 100vh;
     }
 
     .container { max-width: 1040px; margin: 0 auto; }
+
+    .login-wrap {
+      max-width: 430px;
+      margin: 48px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .login-wrap h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+    .login-wrap p { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
 
     header {
       background: var(--card);
@@ -47,21 +60,14 @@
     header h1 { font-size: 1.25rem; font-weight: 800; }
     header p { color: var(--muted); font-size: 0.85rem; }
 
-    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .nav-link {
-      color: #93c5fd;
-      text-decoration: none;
-      font-size: 0.84rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      padding: 7px 12px;
-      border-radius: 9px;
-      background: #0f172a;
-    }
-    .nav-link:hover { border-color: #60a5fa; color: #fff; }
-    .nav-link.destaque {
+    .sessao-info { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge-sessao {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
       background: rgba(22, 163, 74, 0.16);
-      border-color: rgba(134, 239, 172, 0.45);
+      border: 1px solid rgba(134, 239, 172, 0.45);
       color: #86efac;
     }
 
@@ -114,7 +120,7 @@
     .field { margin-bottom: 12px; }
     label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
 
-    input, select, textarea {
+    input, select {
       width: 100%;
       padding: 10px 11px;
       border-radius: 10px;
@@ -158,7 +164,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      text-decoration: none;
     }
 
     .btn-primary { background: var(--primary); }
@@ -169,6 +174,9 @@
     .btn-danger { background: var(--danger); }
     .btn-ghost { background: #334155; }
     .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-full { width: 100%; }
+
+    .hidden { display: none !important; }
 
     .lista-itens { display: flex; flex-direction: column; gap: 10px; }
 
@@ -233,16 +241,36 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- TELA DE AUTENTICAÇÃO ISOLADA DO PLANTÃO OPERACIONAL -->
+  <div id="telaLoginPlantao" class="login-wrap">
+    <h1>Plantão Operacional</h1>
+    <p>Acesso restrito aos agentes designados para região/especializada. Painel isolado sem acesso a outras telas.</p>
+
+    <div class="status" id="loginStatusBox"></div>
+
+    <div class="field">
+      <label for="loginMatriculaPlantao">Matrícula do Agente</label>
+      <input type="text" id="loginMatriculaPlantao" placeholder="Digite sua matrícula" />
+    </div>
+
+    <div class="field">
+      <label for="loginSenhaPlantao">Senha</label>
+      <input type="password" id="loginSenhaPlantao" placeholder="Digite sua senha" />
+    </div>
+
+    <button type="button" class="btn btn-success btn-full" id="btnEntrarPlantao">Entrar no Plantão</button>
+  </div>
+
+  <!-- PAINEL PRINCIPAL DO PLANTÃO OPERACIONAL -->
+  <div id="painelPlantao" class="container hidden">
     <header>
       <div>
         <h1>Plantão Operacional</h1>
         <p>Rondas, composição de equipe, assunção de viatura, abastecimento, baixa, chefe de equipe e órgãos visitados</p>
       </div>
-      <div class="nav-links">
-        <a class="nav-link destaque" href="./comando-central.html">Comando Central</a>
-        <a class="nav-link" href="./gestao-geral.html">Gestor Geral</a>
-        <a class="nav-link" href="./mapa-rondas.html">Mapa Ao Vivo</a>
+      <div class="sessao-info">
+        <span class="badge-sessao" id="badgeOperadorPlantao">● Agente</span>
+        <button type="button" class="btn btn-danger btn-sm" id="btnSairPlantao">Sair</button>
       </div>
     </header>
 
@@ -317,7 +345,7 @@
       </section>
     </div>
 
-    <!-- ABA 2: ÓRGÃOS VISITADOS (REGISTRO + HISTÓRICO DA RONDA) -->
+    <!-- ABA 2: ÓRGÃOS VISITADOS -->
     <div class="aba-painel" id="aba-visitados">
       <section class="card">
         <h2>Relação de Órgãos Visitados</h2>
@@ -459,10 +487,13 @@
     const KEY_EQUIPES = "ronda_gcm_cc_equipes_v1";
     const KEY_CHEFIA_PREFIX = "ronda_gcm_plantao_chefia_v1_";
     const KEY_INFORMES_PREFIX = "ronda_gcm_plantao_informes_v1_";
+    const KEY_SESSAO_PLANTAO = "ronda_gcm_sessao_plantao_isolada_v1";
 
+    let sessaoAgente = null;
     let agentes = [];
     let viaturas = [];
     let regioes = [];
+    let regioesDisponiveis = [];
     let equipes = [];
     let orgaos = [];
     let passagens = [];
@@ -479,6 +510,99 @@
     let ultimaPosicaoAtual = null;
     let ultimasLinhasRel = [];
 
+    function mostrarLoginMsg(tipo, msg) {
+      const box = document.getElementById("loginStatusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
+    }
+
+    function nomeAgente(a) {
+      if (!a) return "Não definido";
+      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
+      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
+    }
+
+    async function autenticarAgentePlantao() {
+      const matricula = document.getElementById("loginMatriculaPlantao").value.trim();
+      const senha = document.getElementById("loginSenhaPlantao").value;
+
+      if (!matricula || !senha) {
+        mostrarLoginMsg("err", "Informe matrícula e senha.");
+        return;
+      }
+
+      const { data: ag, error } = await db
+        .from("agentes")
+        .select("*")
+        .eq("matricula", matricula)
+        .eq("ativo", true)
+        .maybeSingle();
+
+      if (error || !ag) {
+        mostrarLoginMsg("err", "Matrícula não encontrada ou inativa.");
+        return;
+      }
+
+      const senhaEsperada = ag.senha || "123456";
+      if (senha !== senhaEsperada) {
+        mostrarLoginMsg("err", "Senha incorreta.");
+        return;
+      }
+
+      await carregarDadosBase();
+
+      const nivel = String(ag.nivel_acesso || "").toUpperCase();
+      const eAdminOuGestor = ["GESTOR_GERAL", "ADMIN", "MASTER", "GESTOR"].includes(nivel);
+      const designadas = regioes.filter(r =>
+        (r.operadorIds || []).map(String).includes(String(ag.id)) ||
+        String(r.gestorId) === String(ag.id)
+      );
+
+      if (!designadas.length && !eAdminOuGestor) {
+        mostrarLoginMsg("err", "Acesso negado: você ainda não foi designado para nenhuma região/especializada no Plantão.");
+        return;
+      }
+
+      sessaoAgente = {
+        id: ag.id,
+        nome: nomeAgente(ag),
+        eAdminOuGestor,
+        regioesIds: designadas.map(r => String(r.id))
+      };
+
+      sessionStorage.setItem(KEY_SESSAO_PLANTAO, JSON.stringify(sessaoAgente));
+      abrirPainelPlantao(sessaoAgente);
+    }
+
+    async function abrirPainelPlantao(sessao) {
+      sessaoAgente = sessao;
+      document.getElementById("telaLoginPlantao").classList.add("hidden");
+      document.getElementById("painelPlantao").classList.remove("hidden");
+      document.getElementById("badgeOperadorPlantao").textContent = `● ${sessao.nome}`;
+
+      if (!agentes.length) {
+        await carregarDadosBase();
+      }
+
+      regioesDisponiveis = sessao.eAdminOuGestor
+        ? regioes
+        : regioes.filter(r => (sessao.regioesIds || []).includes(String(r.id)));
+
+      popularControlesRegiao();
+      atualizarBannerRonda();
+    }
+
+    document.getElementById("btnEntrarPlantao").addEventListener("click", autenticarAgentePlantao);
+    document.getElementById("loginSenhaPlantao").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") autenticarAgentePlantao();
+    });
+
+    document.getElementById("btnSairPlantao").addEventListener("click", () => {
+      pararRastreamentoGps();
+      sessionStorage.removeItem(KEY_SESSAO_PLANTAO);
+      location.reload();
+    });
+
     document.querySelectorAll(".aba-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const alvo = btn.dataset.aba;
@@ -492,12 +616,6 @@
       const box = document.getElementById("statusBox");
       box.className = `status show ${tipo}`;
       box.innerHTML = msg;
-    }
-
-    function nomeAgente(a) {
-      if (!a) return "Não definido";
-      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
-      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
     }
 
     function formatarDataHora(iso) {
@@ -554,7 +672,7 @@
 
     function getRegiaoAtiva() {
       const id = document.getElementById("selRegiaoPlantao").value;
-      return regiaoPorId.get(String(id)) || regioes[0] || null;
+      return regioesDisponiveis.find(r => String(r.id) === String(id)) || regioesDisponiveis[0] || null;
     }
 
     function atualizarBannerRonda() {
@@ -575,50 +693,57 @@
     function popularControlesRegiao() {
       const selReg = document.getElementById("selRegiaoPlantao");
       const regAtual = selReg.value;
-      selReg.innerHTML = regioes.map(r =>
+
+      if (!regioesDisponiveis.length) {
+        selReg.innerHTML = `<option value="">Nenhuma região vinculada</option>`;
+        return;
+      }
+
+      selReg.innerHTML = regioesDisponiveis.map(r =>
         `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`
       ).join("");
-      if (regAtual && regioes.some(r => String(r.id) === String(regAtual))) selReg.value = regAtual;
+
+      if (regAtual && regioesDisponiveis.some(r => String(r.id) === String(regAtual))) {
+        selReg.value = regAtual;
+      }
 
       const reg = getRegiaoAtiva();
       if (!reg) return;
 
-      // Equipes da região
       const eqsReg = equipes.filter(e => String(e.regiaoId) === String(reg.id));
       const selEq = document.getElementById("selEquipePlantao");
       selEq.innerHTML =
         `<option value="">Composição manual / avulsa</option>` +
         eqsReg.map(e => `<option value="${e.id}">${e.nome}</option>`).join("");
 
-      // Viaturas destinadas à região pelo Gestor Geral
       const vtrIdsReg = new Set((reg.viaturaIds || []).map(String));
       const vtrsReg = viaturas.filter(v => vtrIdsReg.has(String(v.id)));
       const selVtr = document.getElementById("selViaturaAssumida");
-      const listaVtrsFonte = vtrsReg.length ? vtrsReg : viaturas;
       selVtr.innerHTML =
         `<option value="">Selecione a viatura...</option>` +
-        listaVtrsFonte.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` (${v.placa})` : ""}</option>`).join("");
+        vtrsReg.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` (${v.placa})` : ""}</option>`).join("");
 
-      // Agentes designados para a região pelo Gestor Geral
       const agIdsReg = new Set((reg.operadorIds || []).map(String));
       const agsReg = agentes.filter(a => a.ativo !== false && agIdsReg.has(String(a.id)));
-      const listaAgsFonte = agsReg.length ? agsReg : agentes.filter(a => a.ativo !== false);
 
-      document.getElementById("listaComposicaoEquipe").innerHTML = listaAgsFonte.map(a => `
-        <label class="item-check">
-          <input type="checkbox" class="chk-comp-equipe" value="${a.id}" />
-          <span>${nomeAgente(a)}</span>
-        </label>
-      `).join("");
+      document.getElementById("listaComposicaoEquipe").innerHTML = agsReg.length
+        ? agsReg.map(a => `
+            <label class="item-check">
+              <input type="checkbox" class="chk-comp-equipe" value="${a.id}" ${String(a.id) === String(sessaoAgente?.id) ? "checked" : ""} />
+              <span>${nomeAgente(a)}</span>
+            </label>
+          `).join("")
+        : `<div class="vazio">Nenhum agente designado para esta região.</div>`;
 
-      document.getElementById("listaOperadoresViaturasRegiao").innerHTML = listaAgsFonte.map(a => `
-        <label class="item-check">
-          <input type="checkbox" class="chk-op-vtr-chefe" value="${a.id}" />
-          <span>${nomeAgente(a)}</span>
-        </label>
-      `).join("");
+      document.getElementById("listaOperadoresViaturasRegiao").innerHTML = agsReg.length
+        ? agsReg.map(a => `
+            <label class="item-check">
+              <input type="checkbox" class="chk-op-vtr-chefe" value="${a.id}" />
+              <span>${nomeAgente(a)}</span>
+            </label>
+          `).join("")
+        : `<div class="vazio">Nenhum agente designado para esta região.</div>`;
 
-      // Órgãos públicos
       document.getElementById("selOrgaoVisitado").innerHTML =
         `<option value="">Selecione o órgão...</option>` +
         orgaos.map(o => `<option value="${o.id}">${o.nome} (${o.categoria || "outro"})</option>`).join("");
@@ -637,7 +762,6 @@
       });
     });
 
-    // --- ENVIO DE GPS E DETECÇÃO DE PERÍMETRO ---
     async function enviarPosicaoGps(coords) {
       if (!rondaAtiva || !coords) return;
       ultimaPosicaoAtual = coords;
@@ -653,7 +777,6 @@
 
       await db.from("posicoes_gps").insert([payloadPos]);
 
-      // Verifica passagem pelo perímetro de algum órgão público
       const vtr = viaturaPorId.get(String(rondaAtiva.viaturaId));
       for (const o of orgaos) {
         const oCoords = extrairLatLng(o);
@@ -716,7 +839,6 @@
       }
     }
 
-    // --- INICIAR & ENCERRAR RONDA ---
     document.getElementById("btnIniciarRonda").addEventListener("click", async () => {
       const reg = getRegiaoAtiva();
       const viaturaId = document.getElementById("selViaturaAssumida").value;
@@ -796,7 +918,6 @@
       mostrarStatus("ok", `Ronda da viatura <strong>${prefixo}</strong> encerrada.`);
     });
 
-    // --- ÓRGÃOS VISITADOS ---
     function renderOrgaosVisitadosRonda() {
       const box = document.getElementById("listaOrgaosVisitadosRonda");
       if (!passagens.length) {
@@ -862,7 +983,6 @@
       mostrarStatus("ok", `Visita em <strong>${orgao?.nome || "órgão"}</strong> registrada.`);
     });
 
-    // --- INFORME DE ABASTECIMENTO & INFORME DE BAIXA ---
     function carregarInformesRegiao(regiaoId) {
       informesLocais = JSON.parse(localStorage.getItem(KEY_INFORMES_PREFIX + regiaoId) || "[]");
       renderInformesVtr();
@@ -944,7 +1064,6 @@
       mostrarStatus("ok", "Informe de baixa registrado.");
     });
 
-    // --- SESSÃO CHEFE DE EQUIPE (ESCALA, OPERADORES DAS VIATURAS, PERMANÊNCIAS + CAMPOS DINÂMICOS) ---
     function adicionarLinhaPermanencia(valor = "") {
       const cont = document.getElementById("containerCamposPermanencia");
       const div = document.createElement("div");
@@ -998,7 +1117,6 @@
       );
     });
 
-    // --- RELATÓRIO DE RONDAS DA REGIÃO (ÓRGÃOS VISITADOS) ---
     function gerarRelatorioVisitados() {
       const termo = document.getElementById("filtroRelVisitados").value.trim().toLowerCase();
       const filtrados = passagens.filter(p => {
@@ -1053,7 +1171,7 @@
 
     document.getElementById("selRegiaoPlantao").addEventListener("change", popularControlesRegiao);
 
-    async function inicializar() {
+    async function carregarDadosBase() {
       equipes = JSON.parse(localStorage.getItem(KEY_EQUIPES) || "[]");
 
       const [{ data: ags }, { data: vtrs }, { data: regsBanco }, { data: orgs }, { data: pass }] = await Promise.all([
@@ -1083,11 +1201,16 @@
       }
 
       reconstruirIndices();
-      popularControlesRegiao();
-      atualizarBannerRonda();
     }
 
-    inicializar();
+    const sessaoSalva = sessionStorage.getItem(KEY_SESSAO_PLANTAO);
+    if (sessaoSalva) {
+      try {
+        abrirPainelPlantao(JSON.parse(sessaoSalva));
+      } catch {
+        sessionStorage.removeItem(KEY_SESSAO_PLANTAO);
+      }
+    }
   </script>
 </body>
 </html>
