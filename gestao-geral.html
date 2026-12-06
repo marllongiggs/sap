@@ -258,7 +258,6 @@
       border-radius: 999px;
     }
 
-    /* Grupos de Órgãos Visitados no Dia Vigente */
     .grupo-bloco {
       background: #0f172a;
       border: 1px solid var(--border);
@@ -429,7 +428,7 @@
       </section>
     </div>
 
-    <!-- ABA 2: AGENTES (TODOS OS DADOS CADASTRAIS + GRADUAÇÃO SELECT + CREDENCIAL + SENHA + SITUAÇÃO) -->
+    <!-- ABA 2: AGENTES -->
     <div class="aba-painel" id="aba-agentes">
       <section class="card">
         <h2 id="tituloFormAgente">Cadastrar / Editar Agente</h2>
@@ -542,7 +541,7 @@
       </section>
     </div>
 
-    <!-- ABA 3: VIATURAS (PREFIXO, PLACA, MODELO, MARCA, SITUAÇÃO) -->
+    <!-- ABA 3: VIATURAS -->
     <div class="aba-painel" id="aba-viaturas">
       <section class="card">
         <h2 id="tituloFormViatura">Cadastrar / Editar Viatura</h2>
@@ -594,10 +593,11 @@
       </section>
     </div>
 
-    <!-- ABA 4: ÓRGÃOS PÚBLICOS & PAINEL DE GRUPOS VISITADOS NO DIA VIGENTE (EM TEMPO REAL) -->
+    <!-- ABA 4: ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL) & GRUPOS VISITADOS NO DIA VIGENTE -->
     <div class="aba-painel" id="aba-orgaos">
       <section class="card">
         <h2>Adicionar Órgão Público no Banco de Dados</h2>
+        <p class="item-sub" style="margin-bottom:12px;">Capture a localização pelo GPS atual no local ou informe latitude e longitude manualmente.</p>
 
         <div class="row-3">
           <div class="field">
@@ -623,20 +623,24 @@
 
         <div class="row-3">
           <div class="field">
-            <label for="orgaoLat">Latitude</label>
-            <input type="text" id="orgaoLat" placeholder="-20.4697" />
+            <label for="orgaoLat">Latitude (GPS atual ou manual)</label>
+            <input type="text" id="orgaoLat" placeholder="Ex.: -20.4697" />
           </div>
           <div class="field">
-            <label for="orgaoLng">Longitude</label>
-            <input type="text" id="orgaoLng" placeholder="-54.6201" />
+            <label for="orgaoLng">Longitude (GPS atual ou manual)</label>
+            <input type="text" id="orgaoLng" placeholder="Ex.: -54.6201" />
           </div>
           <div class="field">
-            <label for="orgaoEndereco">Região / Bairro / Endereço</label>
+            <label for="orgaoEndereco">Endereço / Referência (opcional)</label>
             <input type="text" id="orgaoEndereco" placeholder="Ex.: Rua Bahia, 123 - Centro" />
           </div>
         </div>
 
-        <button type="button" class="btn btn-success" id="btnSalvarOrgao">Adicionar Órgão Público</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnCapturarGpsOrgao">Capturar GPS Atual no Local</button>
+          <button type="button" class="btn btn-success" id="btnSalvarOrgao">Adicionar Órgão Público</button>
+          <button type="button" class="btn btn-ghost" id="btnLimparFormOrgao">Limpar Campos</button>
+        </div>
       </section>
 
       <section class="card">
@@ -767,7 +771,6 @@
     let canalRealtimePassagens = null;
     let timerAtualizacaoLive = null;
 
-    // --- AUTENTICAÇÃO ISOLADA ---
     function mostrarLoginMsg(tipo, msg) {
       const box = document.getElementById("loginStatusBox");
       box.className = `status show ${tipo}`;
@@ -856,7 +859,6 @@
       mostrarStatus("ok", "Senha mestra atualizada.");
     });
 
-    // --- NAVEGAÇÃO POR ABAS ---
     document.querySelectorAll(".aba-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const alvo = btn.dataset.aba;
@@ -916,6 +918,30 @@
       );
     }
 
+    function extrairLatLng(reg) {
+      if (!reg) return null;
+      if (reg.latitude != null && reg.longitude != null) {
+        const lat = Number(reg.latitude);
+        const lng = Number(reg.longitude);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+      const loc = reg.localizacao || reg;
+      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
+        const lng = Number(loc.coordinates[0]);
+        const lat = Number(loc.coordinates[1]);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+      if (typeof loc === "string") {
+        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (m) {
+          const lng = Number(m[1]);
+          const lat = Number(m[2]);
+          if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+        }
+      }
+      return null;
+    }
+
     function reconstruirIndices() {
       agentePorId = new Map(agentes.map(a => [String(a.id), a]));
       viaturaPorId = new Map(viaturas.map(v => [String(v.id), v]));
@@ -950,7 +976,7 @@
       atualizarResumoRelatorios();
     }
 
-    // --- REGIÕES / ESPECIALIZADAS + DISTRIBUIÇÃO + GESTOR ---
+    // --- REGIÕES / ESPECIALIZADAS ---
     function obterViaturasDestinadasOutras(excluirRegiaoId = null) {
       const usadas = new Set();
       for (const r of regioes) {
@@ -1334,7 +1360,7 @@
       sincronizarTudo();
     };
 
-    // --- VIATURAS (PREFIXO, PLACA, MODELO, MARCA, SITUAÇÃO) ---
+    // --- VIATURAS ---
     function renderViaturas() {
       const box = document.getElementById("listaViaturasCadastradas");
       const termo = document.getElementById("filtroViaturas").value.trim().toLowerCase();
@@ -1450,7 +1476,38 @@
       sincronizarTudo();
     };
 
-    // --- ÓRGÃOS PÚBLICOS & GRUPOS VISITADOS NO DIA VIGENTE (EM TEMPO REAL) ---
+    // --- ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL) & GRUPOS VISITADOS NO DIA VIGENTE ---
+    document.getElementById("btnCapturarGpsOrgao").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        mostrarStatus("err", "GPS não disponível neste dispositivo/navegador. Preencha latitude e longitude manualmente.");
+        return;
+      }
+
+      mostrarStatus("ok", "Capturando localização GPS atual...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById("orgaoLat").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("orgaoLng").value = pos.coords.longitude.toFixed(6);
+          mostrarStatus("ok", `GPS capturado no local (${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}).`);
+        },
+        () => {
+          mostrarStatus("err", "Não foi possível obter o GPS atual. Verifique a permissão de localização ou digite as coordenadas manualmente.");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    function limparFormOrgao() {
+      document.getElementById("orgaoNome").value = "";
+      document.getElementById("orgaoCategoria").value = "unidades_de_ensino";
+      document.getElementById("orgaoRaio").value = "80";
+      document.getElementById("orgaoLat").value = "";
+      document.getElementById("orgaoLng").value = "";
+      document.getElementById("orgaoEndereco").value = "";
+    }
+
+    document.getElementById("btnLimparFormOrgao").addEventListener("click", limparFormOrgao);
+
     window.alternarDetalheOrgaoHoje = function(orgaoId) {
       orgaoExpandidoHojeId = (String(orgaoExpandidoHojeId) === String(orgaoId)) ? null : String(orgaoId);
       renderGruposVisitadosHoje();
@@ -1548,15 +1605,19 @@
         return;
       }
 
-      box.innerHTML = orgaos.map(o => `
-        <div class="item-card item-flex">
-          <div>
-            <strong>${o.nome}</strong>
-            <div class="item-sub">${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} • Raio: ${o.raio_metros || 80}m${o.endereco ? ` • ${o.endereco}` : ""}</div>
+      box.innerHTML = orgaos.map(o => {
+        const coords = extrairLatLng(o);
+        const coordTexto = coords ? ` • Lat/Lng: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}` : "";
+        return `
+          <div class="item-card item-flex">
+            <div>
+              <strong>${o.nome}</strong>
+              <div class="item-sub">${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} • Raio: ${o.raio_metros || 80}m${coordTexto}${o.endereco ? ` • ${o.endereco}` : ""}</div>
+            </div>
+            <span class="pill">${o.categoria || "outro"}</span>
           </div>
-          <span class="pill">${o.categoria || "outro"}</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     document.getElementById("btnSalvarOrgao").addEventListener("click", async () => {
@@ -1567,21 +1628,40 @@
       const lng = Number(document.getElementById("orgaoLng").value.trim().replace(",", "."));
       const endereco = document.getElementById("orgaoEndereco").value.trim();
 
-      if (!nome || Number.isNaN(lat) || Number.isNaN(lng)) {
-        mostrarStatus("err", "Informe o nome do órgão e latitude/longitude válidas.");
+      if (!nome) {
+        mostrarStatus("err", "Informe o nome do órgão / unidade pública.");
         return;
       }
 
+      if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        mostrarStatus("err", "Coordenadas inválidas. Capture pelo GPS atual ou informe latitude (-90 a 90) e longitude (-180 a 180) válidas.");
+        return;
+      }
+
+      const duplicado = orgaos.find(o => {
+        const mesmoNome = String(o.nome || "").trim().toLowerCase() === nome.toLowerCase();
+        const c = extrairLatLng(o);
+        const mesmaCoord = c && Math.abs(c.lat - lat) < 0.0001 && Math.abs(c.lng - lng) < 0.0001;
+        return mesmoNome || mesmaCoord;
+      });
+
+      if (duplicado) {
+        mostrarStatus("err", `Já existe um órgão cadastrado semelhante: <strong>${duplicado.nome}</strong>.`);
+        return;
+      }
+
+      const payload = {
+        nome,
+        categoria,
+        raio_metros,
+        endereco: endereco || null,
+        localizacao: `SRID=4326;POINT(${lng} ${lat})`,
+        ativo: true
+      };
+
       const { data: inserido, error } = await db
         .from("orgaos_publicos")
-        .insert([{
-          nome,
-          categoria,
-          raio_metros,
-          endereco: endereco || null,
-          localizacao: `SRID=4326;POINT(${lng} ${lat})`,
-          ativo: true
-        }])
+        .insert([payload])
         .select("*")
         .maybeSingle();
 
@@ -1590,9 +1670,16 @@
         return;
       }
 
-      orgaos.push(inserido || { id: String(Date.now()), nome, categoria, raio_metros, endereco });
-      document.getElementById("orgaoNome").value = "";
-      document.getElementById("orgaoEndereco").value = "";
+      orgaos.push(inserido || {
+        id: String(Date.now()),
+        nome,
+        categoria,
+        raio_metros,
+        endereco,
+        localizacao: { type: "Point", coordinates: [lng, lat] }
+      });
+
+      limparFormOrgao();
       sincronizarTudo();
       mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.`);
     });
@@ -1610,9 +1697,7 @@
     document.getElementById("btnAtualizarVisitadosHoje").addEventListener("click", carregarPassagens);
 
     function ativarTempoReal() {
-      if (canalRealtimePassagens) {
-        db.removeChannel(canalRealtimePassagens);
-      }
+      if (canalRealtimePassagens) db.removeChannel(canalRealtimePassagens);
       canalRealtimePassagens = db
         .channel("passagens-hoje-gg")
         .on("postgres_changes", { event: "*", schema: "public", table: "passagens_perimetro" }, () => {
@@ -1687,10 +1772,13 @@
             };
           });
       } else if (escopo === "ORGAOS_COMPLETO") {
-        linhas = orgaos.map(o => ({
-          titulo: o.nome,
-          detalhe: `Grupo: ${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} | Raio: ${o.raio_metros || 80}m${o.endereco ? ` | Endereço: ${o.endereco}` : ""}`
-        }));
+        linhas = orgaos.map(o => {
+          const c = extrairLatLng(o);
+          return {
+            titulo: o.nome,
+            detalhe: `Grupo: ${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} | Raio: ${o.raio_metros || 80}m${c ? ` | Coordenadas: ${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}` : ""}${o.endereco ? ` | Endereço: ${o.endereco}` : ""}`
+          };
+        });
       }
 
       ultimasLinhasRelatorio = linhas;
