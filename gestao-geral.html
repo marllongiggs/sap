@@ -822,6 +822,56 @@
       return { data: null, error: { message: "Limite de tentativas excedido" }, colunasRemovidas };
     }
 
+    async function limparReferenciasEmRegioes({ viaturaId = null, agenteId = null }) {
+      const alteradas = [];
+
+      for (const r of regioes) {
+        let mudou = false;
+        let viaturaIds = Array.isArray(r.viaturaIds) ? [...r.viaturaIds] : [];
+        let operadorIds = Array.isArray(r.operadorIds) ? [...r.operadorIds] : [];
+        let gestorId = r.gestorId || "";
+
+        if (viaturaId !== null) {
+          const antes = viaturaIds.length;
+          viaturaIds = viaturaIds.filter(id => String(id) !== String(viaturaId));
+          if (viaturaIds.length !== antes) mudou = true;
+        }
+
+        if (agenteId !== null) {
+          const antesOp = operadorIds.length;
+          operadorIds = operadorIds.filter(id => String(id) !== String(agenteId));
+          if (operadorIds.length !== antesOp) mudou = true;
+
+          if (String(gestorId) === String(agenteId)) {
+            gestorId = "";
+            mudou = true;
+          }
+        }
+
+        if (mudou) {
+          r.viaturaIds = viaturaIds;
+          r.operadorIds = operadorIds;
+          r.gestorId = gestorId;
+          alteradas.push(r);
+        }
+      }
+
+      if (!alteradas.length) return [];
+
+      const falhas = [];
+      for (const r of alteradas) {
+        const { error } = await updateResiliente("regioes_operacionais", r.id, {
+          viatura_ids: r.viaturaIds,
+          operador_ids: r.operadorIds,
+          gestor_id: r.gestorId || null
+        });
+        if (error) falhas.push(`${r.nome}: ${error.message}`);
+      }
+
+      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+      return falhas;
+    }
+
     function mostrarLoginMsg(tipo, msg) {
       const box = document.getElementById("loginStatusBox");
       box.className = `status show ${tipo}`;
@@ -1182,28 +1232,46 @@
       if (gestorId) {
         const agGestor = agentePorId.get(String(gestorId));
         if (agGestor && normalizarCredencial(agGestor.nivel_acesso) === "AGENTE") {
-          await updateResiliente("agentes", gestorId, { nivel_acesso: "GESTOR" });
-          agGestor.nivel_acesso = "GESTOR";
+          const { error: errNivel } = await updateResiliente("agentes", gestorId, { nivel_acesso: "GESTOR" });
+          if (!errNivel) agGestor.nivel_acesso = "GESTOR";
         }
       }
 
       if (editId) {
-        const { error } = await updateResiliente("regioes_operacionais", editId, {
+        const { data: atualizada, error } = await updateResiliente("regioes_operacionais", editId, {
           nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds
         });
 
+        if (error) {
+          mostrarStatus("err", `Erro ao salvar região no banco: ${error.message}`);
+          return;
+        }
+
         regioes = regioes.map(r =>
           String(r.id) === String(editId)
-            ? { ...r, nome, tipo, gestorId: gestorId || "", viaturaIds, operadorIds }
+            ? {
+                ...r,
+                id: atualizada?.id || r.id,
+                nome,
+                tipo,
+                gestorId: gestorId || "",
+                viaturaIds,
+                operadorIds
+              }
             : r
         );
         localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-        mostrarStatus(error ? "err" : "ok", error ? `Erro: ${error.message}` : `<strong>${nome}</strong> atualizada.`);
+        mostrarStatus("ok", `<strong>${nome}</strong> atualizada.`);
       } else {
         const novoId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
         const { data: inserida, error } = await insertResiliente("regioes_operacionais", {
           nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds, ativo: true
         });
+
+        if (error) {
+          mostrarStatus("err", `Erro ao cadastrar região no banco: ${error.message}`);
+          return;
+        }
 
         regioes.push({
           id: inserida?.id || novoId,
@@ -1214,7 +1282,7 @@
           operadorIds
         });
         localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-        mostrarStatus(error ? "err" : "ok", error ? `Erro: ${error.message}` : `<strong>${nome}</strong> cadastrada.`);
+        mostrarStatus("ok", `<strong>${nome}</strong> cadastrada.`);
       }
 
       resetarFormRegiao();
@@ -1224,27 +1292,45 @@
     window.removerViaturaRegiao = async function(regiaoId, viaturaId) {
       const r = regiaoPorId.get(String(regiaoId));
       if (!r) return;
-      r.viaturaIds = (r.viaturaIds || []).filter(id => String(id) !== String(viaturaId));
-      await updateResiliente("regioes_operacionais", regiaoId, { viatura_ids: r.viaturaIds });
+      const novaLista = (r.viaturaIds || []).filter(id => String(id) !== String(viaturaId));
+      const { error } = await updateResiliente("regioes_operacionais", regiaoId, { viatura_ids: novaLista });
+      if (error) {
+        mostrarStatus("err", `Erro ao remover viatura da região: ${error.message}`);
+        return;
+      }
+      r.viaturaIds = novaLista;
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
       sincronizarTudo();
+      mostrarStatus("ok", "Viatura removida da região.");
     };
 
     window.removerAgenteRegiao = async function(regiaoId, agenteId) {
       const r = regiaoPorId.get(String(regiaoId));
       if (!r) return;
-      r.operadorIds = (r.operadorIds || []).filter(id => String(id) !== String(agenteId));
-      await updateResiliente("regioes_operacionais", regiaoId, { operador_ids: r.operadorIds });
+      const novaLista = (r.operadorIds || []).filter(id => String(id) !== String(agenteId));
+      const { error } = await updateResiliente("regioes_operacionais", regiaoId, { operador_ids: novaLista });
+      if (error) {
+        mostrarStatus("err", `Erro ao remover agente da região: ${error.message}`);
+        return;
+      }
+      r.operadorIds = novaLista;
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
       sincronizarTudo();
+      mostrarStatus("ok", "Agente removido da região.");
     };
 
     window.excluirRegiao = async function(regiaoId) {
-      await updateResiliente("regioes_operacionais", regiaoId, { ativo: false });
-      regioes = regioes.filter(r => String(r.id) !== String(regiaoId));
+      const r = regiaoPorId.get(String(regiaoId));
+      const { error } = await updateResiliente("regioes_operacionais", regiaoId, { ativo: false });
+      if (error) {
+        mostrarStatus("err", `Erro ao excluir região: ${error.message}`);
+        return;
+      }
+      regioes = regioes.filter(item => String(item.id) !== String(regiaoId));
       localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
       if (document.getElementById("regiaoEditandoId").value === String(regiaoId)) resetarFormRegiao();
       sincronizarTudo();
+      mostrarStatus("ok", `Região <strong>${r?.nome || ""}</strong> removida.`);
     };
 
     // --- AGENTES ---
@@ -1347,7 +1433,7 @@
       const whatsapp = document.getElementById("agenteWhatsapp").value.trim() || null;
       const contato_familiar = document.getElementById("agenteContatoFamiliar").value.trim() || null;
       const armamento_autorizado = document.getElementById("agenteArmamento").value.trim() || null;
-      const nivel_acesso = document.getElementById("agenteNivel").value;
+      const nivel_acesso = normalizarCredencial(document.getElementById("agenteNivel").value);
       const senha = document.getElementById("agenteSenha").value.trim();
       const ativo = document.getElementById("agenteAtivo").value === "true";
 
@@ -1373,12 +1459,12 @@
       if (senha) payload.senha = senha;
 
       if (editId) {
-        const { error, colunasRemovidas } = await updateResiliente("agentes", editId, payload);
+        const { data: atualizado, error, colunasRemovidas } = await updateResiliente("agentes", editId, payload);
         if (error) {
           mostrarStatus("err", `Erro ao atualizar agente: ${error.message}`);
           return;
         }
-        agentes = agentes.map(a => String(a.id) === String(editId) ? { ...a, ...payload } : a);
+        agentes = agentes.map(a => String(a.id) === String(editId) ? { ...a, ...payload, ...(atualizado || {}) } : a);
         const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
         mostrarStatus("ok", `Agente atualizado.${avisoCol}`);
       } else {
@@ -1398,16 +1484,24 @@
     });
 
     window.excluirAgente = async function(id) {
+      const ag = agentePorId.get(String(id));
       const { error } = await db.from("agentes").delete().eq("id", id);
-      if (error) await updateResiliente("agentes", id, { ativo: false });
-      agentes = agentes.filter(a => String(a.id) !== String(id));
-      for (const r of regioes) {
-        r.operadorIds = (r.operadorIds || []).filter(oId => String(oId) !== String(id));
-        if (String(r.gestorId) === String(id)) r.gestorId = "";
+      if (error) {
+        const { error: updErr } = await updateResiliente("agentes", id, { ativo: false });
+        if (updErr) {
+          mostrarStatus("err", `Erro ao excluir agente: ${updErr.message}`);
+          return;
+        }
       }
-      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+      agentes = agentes.filter(a => String(a.id) !== String(id));
+      const falhasReg = await limparReferenciasEmRegioes({ agenteId: id });
       if (document.getElementById("agenteEditandoId").value === String(id)) resetarFormAgente();
       sincronizarTudo();
+      if (falhasReg.length) {
+        mostrarStatus("err", `Agente removido, mas houve aviso ao atualizar regiões: ${falhasReg.join("; ")}`);
+      } else {
+        mostrarStatus("ok", `Agente <strong>${ag ? nomeAgente(ag) : ""}</strong> removido e desvinculado das regiões.`);
+      }
     };
 
     // --- VIATURAS ---
@@ -1492,12 +1586,12 @@
       const payload = { prefixo, placa, modelo, marca, status, situacao: status };
 
       if (editId) {
-        const { error, colunasRemovidas } = await updateResiliente("viaturas", editId, payload);
+        const { data: atualizada, error, colunasRemovidas } = await updateResiliente("viaturas", editId, payload);
         if (error) {
           mostrarStatus("err", `Erro ao atualizar viatura: ${error.message}`);
           return;
         }
-        viaturas = viaturas.map(v => String(v.id) === String(editId) ? { ...v, ...payload } : v);
+        viaturas = viaturas.map(v => String(v.id) === String(editId) ? { ...v, ...payload, ...(atualizada || {}) } : v);
         const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
         mostrarStatus("ok", `Viatura atualizada.${avisoCol}`);
       } else {
@@ -1516,18 +1610,21 @@
     });
 
     window.excluirViatura = async function(id) {
+      const vtr = viaturaPorId.get(String(id));
       const { error } = await db.from("viaturas").delete().eq("id", id);
       if (error) {
         mostrarStatus("err", `Erro ao excluir viatura: ${error.message}`);
         return;
       }
       viaturas = viaturas.filter(v => String(v.id) !== String(id));
-      for (const r of regioes) {
-        r.viaturaIds = (r.viaturaIds || []).filter(vId => String(vId) !== String(id));
-      }
-      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+      const falhasReg = await limparReferenciasEmRegioes({ viaturaId: id });
       if (document.getElementById("viaturaEditandoId").value === String(id)) resetarFormViatura();
       sincronizarTudo();
+      if (falhasReg.length) {
+        mostrarStatus("err", `Viatura excluída, mas houve aviso ao atualizar regiões: ${falhasReg.join("; ")}`);
+      } else {
+        mostrarStatus("ok", `Viatura <strong>${vtr?.prefixo || ""}</strong> excluída e removida das regiões.`);
+      }
     };
 
     // --- ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL + EDITAR/REMOVER) & GRUPOS VISITADOS NO DIA VIGENTE ---
@@ -1924,7 +2021,7 @@
       const csv = ["Item,Detalhes"]
         .concat(ultimasLinhasRelatorio.map(l => `"${String(l.titulo).replace(/"/g, '""')}","${String(l.detalhe).replace(/"/g, '""')}"`))
         .join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
