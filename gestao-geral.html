@@ -593,10 +593,11 @@
       </section>
     </div>
 
-    <!-- ABA 4: ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL) & GRUPOS VISITADOS NO DIA VIGENTE -->
+    <!-- ABA 4: ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL + EDITAR/REMOVER) & GRUPOS VISITADOS NO DIA VIGENTE -->
     <div class="aba-painel" id="aba-orgaos">
       <section class="card">
-        <h2>Adicionar Órgão Público no Banco de Dados</h2>
+        <h2 id="tituloFormOrgao">Adicionar / Editar Órgão Público</h2>
+        <input type="hidden" id="orgaoEditandoId" value="" />
         <p class="item-sub" style="margin-bottom:12px;">Capture a localização pelo GPS atual no local ou informe latitude e longitude manualmente.</p>
 
         <div class="row-3">
@@ -639,6 +640,7 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="btnCapturarGpsOrgao">Capturar GPS Atual no Local</button>
           <button type="button" class="btn btn-success" id="btnSalvarOrgao">Adicionar Órgão Público</button>
+          <button type="button" class="btn btn-ghost hidden" id="btnCancelarOrgao">Cancelar Edição</button>
           <button type="button" class="btn btn-ghost" id="btnLimparFormOrgao">Limpar Campos</button>
         </div>
       </section>
@@ -660,6 +662,10 @@
 
       <section class="card">
         <h3>Órgãos Públicos Cadastrados</h3>
+        <div class="field">
+          <label for="filtroOrgaos">Buscar / Filtrar Órgão Público</label>
+          <input type="text" id="filtroOrgaos" placeholder="Nome do órgão, grupo, endereço ou coordenada..." />
+        </div>
         <div class="lista-itens" id="listaOrgaosCadastrados">Carregando órgãos...</div>
       </section>
     </div>
@@ -771,7 +777,6 @@
     let canalRealtimePassagens = null;
     let timerAtualizacaoLive = null;
 
-    // --- HELPER RESILIENTE PARA COLUNAS EM FALTA NO SCHEMA CACHE ---
     function extrairColunaInexistente(error) {
       const msg = String(error?.message || "");
       const m1 = msg.match(/Could not find the '([^']+)' column/i);
@@ -1525,7 +1530,7 @@
       sincronizarTudo();
     };
 
-    // --- ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL) & GRUPOS VISITADOS NO DIA VIGENTE ---
+    // --- ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL + EDITAR/REMOVER) & GRUPOS VISITADOS NO DIA VIGENTE ---
     document.getElementById("btnCapturarGpsOrgao").addEventListener("click", () => {
       if (!navigator.geolocation) {
         mostrarStatus("err", "GPS não disponível neste dispositivo/navegador. Preencha latitude e longitude manualmente.");
@@ -1547,15 +1552,55 @@
     });
 
     function limparFormOrgao() {
+      document.getElementById("orgaoEditandoId").value = "";
       document.getElementById("orgaoNome").value = "";
       document.getElementById("orgaoCategoria").value = "unidades_de_ensino";
       document.getElementById("orgaoRaio").value = "80";
       document.getElementById("orgaoLat").value = "";
       document.getElementById("orgaoLng").value = "";
       document.getElementById("orgaoEndereco").value = "";
+      document.getElementById("tituloFormOrgao").textContent = "Adicionar / Editar Órgão Público";
+      document.getElementById("btnSalvarOrgao").textContent = "Adicionar Órgão Público";
+      document.getElementById("btnCancelarOrgao").classList.add("hidden");
     }
 
     document.getElementById("btnLimparFormOrgao").addEventListener("click", limparFormOrgao);
+    document.getElementById("btnCancelarOrgao").addEventListener("click", limparFormOrgao);
+    document.getElementById("filtroOrgaos").addEventListener("input", renderOrgaos);
+
+    window.editarOrgao = function(id) {
+      const o = orgaoPorId.get(String(id));
+      if (!o) return;
+      const coords = extrairLatLng(o);
+      document.getElementById("orgaoEditandoId").value = o.id;
+      document.getElementById("orgaoNome").value = o.nome || "";
+      document.getElementById("orgaoCategoria").value = o.categoria || "outro";
+      document.getElementById("orgaoRaio").value = o.raio_metros || 80;
+      document.getElementById("orgaoLat").value = coords ? coords.lat.toFixed(6) : "";
+      document.getElementById("orgaoLng").value = coords ? coords.lng.toFixed(6) : "";
+      document.getElementById("orgaoEndereco").value = o.endereco || "";
+      document.getElementById("tituloFormOrgao").textContent = `Editando Órgão Público: ${o.nome}`;
+      document.getElementById("btnSalvarOrgao").textContent = "Salvar Alterações do Órgão";
+      document.getElementById("btnCancelarOrgao").classList.remove("hidden");
+      document.getElementById("tituloFormOrgao").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.removerOrgao = async function(id) {
+      const o = orgaoPorId.get(String(id));
+      if (!o) return;
+      const { error } = await db.from("orgaos_publicos").delete().eq("id", id);
+      if (error) {
+        const { error: updErr } = await updateResiliente("orgaos_publicos", id, { ativo: false });
+        if (updErr) {
+          mostrarStatus("err", `Erro ao remover órgão: ${updErr.message}`);
+          return;
+        }
+      }
+      orgaos = orgaos.filter(item => String(item.id) !== String(id));
+      if (document.getElementById("orgaoEditandoId").value === String(id)) limparFormOrgao();
+      sincronizarTudo();
+      mostrarStatus("ok", `Órgão <strong>${o.nome}</strong> removido.`);
+    };
 
     window.alternarDetalheOrgaoHoje = function(orgaoId) {
       orgaoExpandidoHojeId = (String(orgaoExpandidoHojeId) === String(orgaoId)) ? null : String(orgaoId);
@@ -1649,12 +1694,22 @@
 
     function renderOrgaos() {
       const box = document.getElementById("listaOrgaosCadastrados");
-      if (!orgaos.length) {
-        box.innerHTML = `<div class="vazio">Nenhum órgão público cadastrado.</div>`;
+      const termo = (document.getElementById("filtroOrgaos")?.value || "").trim().toLowerCase();
+
+      const filtrados = orgaos.filter(o => {
+        if (!termo) return true;
+        const coords = extrairLatLng(o);
+        const coordTexto = coords ? `${coords.lat.toFixed(6)} ${coords.lng.toFixed(6)}` : "";
+        const grupoTexto = NOMES_GRUPO[o.categoria] || o.categoria || "";
+        return `${o.nome || ""} ${o.categoria || ""} ${grupoTexto} ${o.endereco || ""} ${coordTexto}`.toLowerCase().includes(termo);
+      });
+
+      if (!filtrados.length) {
+        box.innerHTML = `<div class="vazio">Nenhum órgão público encontrado.</div>`;
         return;
       }
 
-      box.innerHTML = orgaos.map(o => {
+      box.innerHTML = filtrados.map(o => {
         const coords = extrairLatLng(o);
         const coordTexto = coords ? ` • Lat/Lng: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}` : "";
         return `
@@ -1663,13 +1718,18 @@
               <strong>${o.nome}</strong>
               <div class="item-sub">${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} • Raio: ${o.raio_metros || 80}m${coordTexto}${o.endereco ? ` • ${o.endereco}` : ""}</div>
             </div>
-            <span class="pill">${o.categoria || "outro"}</span>
+            <div class="item-acoes">
+              <span class="pill">${o.categoria || "outro"}</span>
+              <button type="button" class="btn btn-warn btn-sm" onclick="editarOrgao('${o.id}')">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removerOrgao('${o.id}')">Remover</button>
+            </div>
           </div>
         `;
       }).join("");
     }
 
     document.getElementById("btnSalvarOrgao").addEventListener("click", async () => {
+      const editId = document.getElementById("orgaoEditandoId").value.trim();
       const nome = document.getElementById("orgaoNome").value.trim();
       const categoria = document.getElementById("orgaoCategoria").value;
       const raio_metros = Number(document.getElementById("orgaoRaio").value) || 80;
@@ -1688,6 +1748,7 @@
       }
 
       const duplicado = orgaos.find(o => {
+        if (editId && String(o.id) === String(editId)) return false;
         const mesmoNome = String(o.nome || "").trim().toLowerCase() === nome.toLowerCase();
         const c = extrairLatLng(o);
         const mesmaCoord = c && Math.abs(c.lat - lat) < 0.0001 && Math.abs(c.lng - lng) < 0.0001;
@@ -1708,26 +1769,41 @@
         ativo: true
       };
 
-      const { data: inserido, error, colunasRemovidas } = await insertResiliente("orgaos_publicos", payload);
-
-      if (error) {
-        mostrarStatus("err", `Erro ao adicionar órgão: ${error.message}`);
-        return;
-      }
-
-      orgaos.push(inserido || {
-        id: String(Date.now()),
+      const itemLocalNormalizado = {
         nome,
         categoria,
         raio_metros,
-        endereco,
+        endereco: endereco || null,
         localizacao: { type: "Point", coordinates: [lng, lat] }
-      });
+      };
 
-      limparFormOrgao();
-      sincronizarTudo();
-      const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-      mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.${avisoCol}`);
+      if (editId) {
+        const { data: atualizado, error, colunasRemovidas } = await updateResiliente("orgaos_publicos", editId, payload);
+        if (error) {
+          mostrarStatus("err", `Erro ao atualizar órgão: ${error.message}`);
+          return;
+        }
+        orgaos = orgaos.map(o =>
+          String(o.id) === String(editId)
+            ? { ...o, ...itemLocalNormalizado, ...(atualizado || {}) }
+            : o
+        );
+        limparFormOrgao();
+        sincronizarTudo();
+        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+        mostrarStatus("ok", `Órgão <strong>${nome}</strong> atualizado.${avisoCol}`);
+      } else {
+        const { data: inserido, error, colunasRemovidas } = await insertResiliente("orgaos_publicos", payload);
+        if (error) {
+          mostrarStatus("err", `Erro ao adicionar órgão: ${error.message}`);
+          return;
+        }
+        orgaos.push(inserido || { id: String(Date.now()), ...itemLocalNormalizado });
+        limparFormOrgao();
+        sincronizarTudo();
+        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
+        mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.${avisoCol}`);
+      }
     });
 
     async function carregarPassagens() {
