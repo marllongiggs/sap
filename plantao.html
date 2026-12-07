@@ -1,194 +1,965 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plantão Operacional — Painel Isolado</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{--bg:#070d19;--card:#162033;--border:#283652;--text:#f8fafc;--muted:#94a3b8;--primary:#2563eb;--success:#16a34a;--warn:#d97706;--danger:#dc2626}
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
-body{background:radial-gradient(circle at top,#101c33 0%,var(--bg) 60%);color:var(--text);padding:16px;line-height:1.4;min-height:100vh}
-.container{max-width:1040px;margin:auto}.hidden{display:none!important}
-.login-wrap,.card,header,.abas-barra{background:var(--card);border:1px solid var(--border);border-radius:16px}
-.login-wrap{max-width:430px;margin:48px auto;padding:24px}.login-wrap h1{font-size:1.3rem;margin-bottom:4px}.login-wrap p,header p{color:var(--muted);font-size:.85rem;margin-bottom:16px}
-header{padding:16px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-header h1{font-size:1.25rem}.sessao-info{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.badge-sessao{font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;background:#16a34a29;border:1px solid #86efac73;color:#86efac}
-.abas-barra{display:flex;gap:6px;flex-wrap:wrap;padding:8px;margin-bottom:14px}
-.aba-btn{border:1px solid transparent;background:transparent;color:var(--muted);padding:8px 13px;border-radius:9px;font-size:.84rem;font-weight:700;cursor:pointer}
-.aba-btn.ativa{background:#2563eb38;border-color:#60a5fa;color:#fff}.aba-painel{display:none}.aba-painel.ativa{display:block}
-.card{padding:18px;margin-bottom:14px}.card h2{font-size:1.08rem;margin-bottom:12px}.card h3{font-size:.96rem;margin:12px 0 8px}
-.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media(max-width:760px){.row-2,.row-3{grid-template-columns:1fr}}
-.field{margin-bottom:12px}label{display:block;font-size:.84rem;font-weight:600;margin-bottom:5px;color:#e2e8f0}
-input,select{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--border);background:#0f172a;color:var(--text);font-size:.9rem}
-.lista-selecao{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:180px;overflow:auto}
-.item-check{display:flex;align-items:center;gap:8px;font-size:.86rem;cursor:pointer}.item-check input{width:auto}
-.btn{padding:10px 14px;border:0;border-radius:10px;font-size:.88rem;font-weight:700;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:disabled{opacity:.55;cursor:not-allowed}.btn-primary{background:var(--primary)}.btn-success{background:var(--success)}.btn-warn{background:var(--warn)}.btn-danger{background:var(--danger)}.btn-ghost{background:#334155}.btn-sm{padding:6px 10px;font-size:.78rem}.btn-full{width:100%}
-.lista-itens{display:flex;flex-direction:column;gap:10px}.item-card{background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
-.item-flex{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.item-sub{font-size:.8rem;color:var(--muted);margin-top:3px}
-.pill{font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#2563eb2e;color:#93c5fd;border:1px solid #93c5fd59}
-.pill-ativa{background:#16a34a38;color:#86efac;border-color:#16a34a}.pill-encerrada{background:#94a3b824;color:#cbd5e1;border-color:#94a3b84d}
-.campo-dinamico{display:flex;gap:8px;align-items:center;margin-bottom:8px}.campo-dinamico input{flex:1}
-.status{padding:11px 14px;border-radius:10px;font-size:.88rem;margin-bottom:14px;display:none}.status.show{display:block}
-.status.ok{background:#16a34a33;border:1px solid var(--success);color:#bbf7d0}.status.err{background:#dc262633;border:1px solid var(--danger);color:#fecaca}
-.vazio{color:var(--muted);font-size:.84rem;font-style:italic}
-@media print{body{background:#fff;color:#111;padding:0}.card,.item-card{background:#fff;color:#111;border:1px solid #bbb}.abas-barra,header,.no-print,#telaLoginPlantao{display:none!important}.aba-painel{display:none!important}#aba-relatorio-rondas{display:block!important}.item-sub{color:#444}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plantão Operacional — GCM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #162033;
+      --card-inner: #0f172a;
+      --border: #283652;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warn: #d97706;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #101c33 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 1080px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 800; }
+    header p { color: var(--muted); font-size: 0.85rem; }
+
+    .topo-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .badge-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(134, 239, 172, 0.45);
+      color: #86efac;
+    }
+
+    .badge-admin {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(217, 119, 6, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    .abas-barra {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin-bottom: 14px;
+    }
+
+    .aba-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .aba-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .aba-btn.ativa {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    .aba-painel { display: none; }
+    .aba-painel.ativa { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 { font-size: 1.06rem; margin-bottom: 10px; }
+    .card h3 { font-size: 0.95rem; margin-bottom: 8px; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 820px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.83rem; font-weight: 600; margin-bottom: 5px; color: #e2e8f0; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    .lista-selecao {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .item-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: #f1f5f9;
+      cursor: pointer;
+    }
+    .item-check input { width: auto; }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-warn { background: var(--warn); }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: #334155; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .hidden { display: none !important; }
+
+    .resumo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 760px) { .resumo-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .resumo-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .resumo-box span { display: block; font-size: 0.76rem; color: var(--muted); }
+    .resumo-box strong { font-size: 1.15rem; color: #93c5fd; }
+
+    .lista-itens { display: flex; flex-direction: column; gap: 10px; }
+
+    .item-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .item-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .item-acoes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .item-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    .pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+    }
+
+    .pill-ok {
+      background: rgba(22, 163, 74, 0.2);
+      color: #86efac;
+      border-color: #16a34a;
+    }
+
+    .pill-perto {
+      background: rgba(217, 119, 6, 0.22);
+      color: #fde68a;
+      border-color: #d97706;
+    }
+
+    .status {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.87rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .status.show { display: block; }
+    .status.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid var(--success); color: #bbf7d0; }
+    .status.err { background: rgba(220, 38, 38, 0.2); border: 1px solid var(--danger); color: #fecaca; }
+
+    .modal-fundo {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .vazio { color: var(--muted); font-size: 0.84rem; font-style: italic; }
+  </style>
 </head>
 <body>
-<div id="telaLoginPlantao" class="login-wrap">
-<h1>Plantão Operacional</h1><p>Acesso restrito aos agentes designados para região/especializada.</p>
-<div class="status" id="loginStatusBox"></div>
-<div class="field"><label for="loginMatriculaPlantao">Matrícula do Agente</label><input id="loginMatriculaPlantao" autocomplete="username" placeholder="Digite sua matrícula"></div>
-<div class="field"><label for="loginSenhaPlantao">Senha</label><input id="loginSenhaPlantao" type="password" autocomplete="current-password" placeholder="Digite sua senha"></div>
-<button class="btn btn-success btn-full" id="btnEntrarPlantao">Entrar no Plantão</button>
-</div>
-<div id="painelPlantao" class="container hidden">
-<header><div><h1>Plantão Operacional</h1><p>Rondas, equipe, viaturas, abastecimento, baixa, chefia e órgãos visitados</p></div>
-<div class="sessao-info"><span class="badge-sessao" id="badgeOperadorPlantao">● Agente</span><button class="btn btn-danger btn-sm" id="btnSairPlantao">Sair</button></div></header>
-<section class="card" style="padding:14px 18px"><div class="row-2">
-<div class="field" style="margin:0"><label for="selRegiaoPlantao">Região / Especializada</label><select id="selRegiaoPlantao"><option value="">Carregando...</option></select></div>
-<div class="field" style="margin:0"><label>Situação da Ronda Atual</label><div class="item-card item-flex"><span id="textoRondaStatus">Nenhuma ronda iniciada</span><span id="badgeRondaStatus" class="pill pill-encerrada">AGUARDANDO</span></div></div>
-</div></section>
-<nav class="abas-barra no-print" aria-label="Abas do Plantão">
-<button class="aba-btn ativa" data-aba="aba-ronda">Ronda, Equipe & Viatura</button><button class="aba-btn" data-aba="aba-visitados">Órgãos Visitados</button><button class="aba-btn" data-aba="aba-ocorrencias-vtr">Abastecimento & Baixa</button><button class="aba-btn" data-aba="aba-chefe-equipe">Sessão Chefe de Equipe</button><button class="aba-btn" data-aba="aba-relatorio-rondas">Relatório Órgãos Visitados</button>
-</nav>
-<div class="status" id="statusBox" role="status"></div>
-<div class="aba-painel ativa" id="aba-ronda"><section class="card">
-<h2>Composição da Equipe & Assunção de Viatura</h2><div class="row-2">
-<div class="field"><label for="selEquipePlantao">Equipe Designada (opcional)</label><select id="selEquipePlantao"><option value="">Composição manual / avulsa</option></select></div>
-<div class="field"><label for="selViaturaAssumida">Assunção de Viatura</label><select id="selViaturaAssumida"><option value="">Selecione a viatura...</option></select></div></div>
-<div class="field"><label>Composição da Equipe</label><div class="lista-selecao" id="listaComposicaoEquipe">Carregando agentes...</div></div>
-<div class="row-2"><div class="field"><label for="hodometroInicial">Hodômetro Inicial (km)</label><input type="number" id="hodometroInicial" min="0" placeholder="Ex.: 45210"></div>
-<div class="field"><label for="observacaoRonda">Observação Inicial da Ronda</label><input id="observacaoRonda" placeholder="Observação da ronda"></div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-success" id="btnIniciarRonda">Iniciar Ronda</button><button class="btn btn-danger" id="btnEncerrarRonda">Encerrar Ronda</button></div>
-</section></div>
-<div class="aba-painel" id="aba-visitados"><section class="card"><h2>Relação de Órgãos Visitados</h2><div class="row-2">
-<div class="field"><label for="selOrgaoVisitado">Órgão / Unidade Pública</label><select id="selOrgaoVisitado"><option value="">Selecione...</option></select></div>
-<div class="field"><label for="obsVisitaOrgao">Observação da Visita</label><input id="obsVisitaOrgao" placeholder="Ex.: Ronda no perímetro, tudo normal"></div></div>
-<button class="btn btn-primary" id="btnRegistrarVisitaOrgao">Registrar Visita / Passagem</button><h3>Órgãos Visitados Registrados</h3><div class="lista-itens" id="listaOrgaosVisitadosRonda"></div></section></div>
-<div class="aba-painel" id="aba-ocorrencias-vtr">
-<section class="card"><h2>Informe de Abastecimento</h2><div class="row-3">
-<div class="field"><label for="abastLitros">Litros Abastecidos</label><input type="number" step=".01" min=".01" id="abastLitros" placeholder="42.5"></div>
-<div class="field"><label for="abastHodometro">Hodômetro Atual (km)</label><input type="number" min="0" id="abastHodometro" placeholder="45390"></div>
-<div class="field"><label for="abastPosto">Posto / Combustível / Obs.</label><input id="abastPosto" placeholder="Posto conveniado - combustível"></div></div><button class="btn btn-success" id="btnSalvarAbastecimento">Registrar Abastecimento</button></section>
-<section class="card"><h2>Informe de Baixa</h2><div class="row-3">
-<div class="field"><label for="baixaMotivo">Motivo da Baixa</label><select id="baixaMotivo"><option>Manutenção Mecânica / Elétrica</option><option>Pneu / Rodagem</option><option>Sinistro / Colisão</option><option>Falta de Condições Operacionais</option><option>Outro</option></select></div>
-<div class="field"><label for="baixaHodometro">Hodômetro na Baixa (km)</label><input type="number" min="0" id="baixaHodometro" placeholder="45410"></div>
-<div class="field"><label for="baixaDetalhes">Detalhes / Observações</label><input id="baixaDetalhes" placeholder="Descreva o ocorrido"></div></div><button class="btn btn-warn" id="btnSalvarBaixa">Registrar Informe de Baixa</button></section>
-<section class="card"><h2>Informes Registrados (neste dispositivo)</h2><div class="lista-itens" id="listaInformesVtr"></div></section>
-</div>
-<div class="aba-painel" id="aba-chefe-equipe"><section class="card"><h2>Sessão Chefe de Equipe</h2><div class="row-2">
-<div class="field"><label for="chefeEscala">Escala da Equipe / Região</label><input id="chefeEscala" placeholder="Ex.: 24/72 — Turno Diurno / Noturno"></div>
-<div class="field"><label for="chefeObservacoesEscala">Observações da Escala</label><input id="chefeObservacoesEscala" placeholder="Coberturas, trocas, orientações"></div></div>
-<div class="field"><label>Operadores das Viaturas da Região</label><div class="lista-selecao" id="listaOperadoresViaturasRegiao"></div></div>
-<div class="field"><div class="item-flex"><label>Permanências</label><button class="btn btn-primary btn-sm" id="btnAdicionarCampoPermanencia">+ Criar Campo</button></div><div id="containerCamposPermanencia"></div></div>
-<button class="btn btn-success" id="btnSalvarSessaoChefe">Salvar Sessão do Chefe</button></section></div>
-<div class="aba-painel" id="aba-relatorio-rondas"><section class="card"><h2>Relatório — Órgãos Visitados</h2>
-<div class="field"><label for="filtroRelVisitados">Filtrar por Órgão ou Viatura</label><input id="filtroRelVisitados" placeholder="Nome do órgão, prefixo ou horário"></div>
-<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn btn-primary" id="btnGerarRelVisitados">Atualizar Relatório</button><button class="btn btn-success" id="btnExportarCsvVisitados">Exportar CSV</button><button class="btn btn-ghost" id="btnImprimirRelVisitados">Imprimir / PDF</button></div>
-<div class="lista-itens" id="saidaRelVisitados"></div></section></div>
-</div>
-<script>
-"use strict";
-const SUPABASE_URL="https://uuhvbyuyckvofxzsliqq.supabase.co";
-const SUPABASE_KEY="sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const KEY_EQUIPES="ronda_gcm_cc_equipes_v1",KEY_CHEFIA_PREFIX="ronda_gcm_plantao_chefia_v1_",KEY_INFORMES_PREFIX="ronda_gcm_plantao_informes_v1_",KEY_SESSAO="ronda_gcm_sessao_plantao_isolada_v1";
-let sessaoAgente=null,agentes=[],viaturas=[],regioes=[],regioesDisponiveis=[],equipes=[],orgaos=[],passagens=[],informesLocais=[];
-let agentePorId=new Map(),viaturaPorId=new Map(),orgaoPorId=new Map();
-let rondaAtiva=null,watchGpsId=null,ultimaGravacaoGps=0,ultimasLinhasRel=[],carregando=false;
-const $=id=>document.getElementById(id);
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function status(box,tipo,msg){$(box).className=`status show ${tipo}`;$(box).textContent=msg}
-function mostrarStatus(tipo,msg){status("statusBox",tipo,msg)}
-function loginMsg(tipo,msg){status("loginStatusBox",tipo,msg)}
-function nomeAgente(a){if(!a)return"Não definido";let n=`${a.graduacao?a.graduacao+" ":""}${a.nome_guerra||a.nome_completo||"Agente"}`;return a.matricula?`${n} (Mat. ${a.matricula})`:n}
-function dataHora(v){if(!v)return"—";let d=new Date(v);return isNaN(d)?String(v):d.toLocaleString("pt-BR")}
-function getRegiaoAtiva(){let id=$("selRegiaoPlantao").value;return regioesDisponiveis.find(r=>String(r.id)===String(id))||null}
-function regiaoDaRonda(){return rondaAtiva?regioes.find(r=>String(r.id)===String(rondaAtiva.regiaoId)):getRegiaoAtiva()}
-function atualizarBannerRonda(){if(rondaAtiva){let v=viaturaPorId.get(String(rondaAtiva.viaturaId));$("textoRondaStatus").textContent=`Em ronda: ${v?.prefixo||rondaAtiva.viaturaPrefixo||"Viatura"} • Início: ${dataHora(rondaAtiva.iniciadoEm)}`;$("badgeRondaStatus").textContent="EM RONDA";$("badgeRondaStatus").className="pill pill-ativa"}else{$("textoRondaStatus").textContent="Nenhuma ronda iniciada";$("badgeRondaStatus").textContent="AGUARDANDO";$("badgeRondaStatus").className="pill pill-encerrada"}$("selRegiaoPlantao").disabled=!!rondaAtiva;$("selViaturaAssumida").disabled=!!rondaAtiva}
-function extrairLatLng(reg){if(!reg)return null;if(reg.latitude!=null&&reg.longitude!=null){let lat=Number(reg.latitude),lng=Number(reg.longitude);if(Number.isFinite(lat)&&Number.isFinite(lng))return{lat,lng}}
-let loc=reg.localizacao??reg;if(typeof loc==="object"&&Array.isArray(loc.coordinates)){let lng=Number(loc.coordinates[0]),lat=Number(loc.coordinates[1]);if(Number.isFinite(lat)&&Number.isFinite(lng))return{lat,lng}}
-if(typeof loc==="string"){let m=loc.match(/(?:SRID\s*=\s*\d+\s*;\s*)?POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/i);if(m){let lng=Number(m[1]),lat=Number(m[2]);if(Number.isFinite(lat)&&Number.isFinite(lng))return{lat,lng}}}return null}
-function distancia(a,b,c,d){const R=6371000,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,z=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.atan2(Math.sqrt(z),Math.sqrt(1-z))}
-function indexar(){agentePorId=new Map(agentes.map(x=>[String(x.id),x]));viaturaPorId=new Map(viaturas.map(x=>[String(x.id),x]));orgaoPorId=new Map(orgaos.map(x=>[String(x.id),x]))}
-async function carregarDadosBase(){
- const consultas=await Promise.all([
- db.from("agentes").select("*").order("nome_guerra",{ascending:true}),
- db.from("viaturas").select("*").order("prefixo",{ascending:true}),
- db.from("regioes_operacionais").select("*").eq("ativo",true).order("nome",{ascending:true}),
- db.from("orgaos_publicos").select("*").eq("ativo",true).order("nome",{ascending:true}),
- db.from("passagens_perimetro").select("*").order("passou_em",{ascending:false}).limit(1000)
- ]);
- const nomes=["agentes","viaturas","regioes_operacionais","orgaos_publicos","passagens_perimetro"];
- const erro=consultas.findIndex(x=>x.error);if(erro>=0)throw new Error(`Falha ao consultar ${nomes[erro]}: ${consultas[erro].error.message}`);
- const [a,v,r,o,p]=consultas;agentes=a.data||[];viaturas=v.data||[];orgaos=o.data||[];passagens=p.data||[];
- regioes=(r.data||[]).map(x=>({id:x.id,nome:x.nome,tipo:x.tipo||"REGIAO",gestorId:x.gestor_id||"",viaturaIds:Array.isArray(x.viatura_ids)?x.viatura_ids:[],operadorIds:Array.isArray(x.operador_ids)?x.operador_ids:[]}));
- equipes=JSON.parse(localStorage.getItem(KEY_EQUIPES)||"[]");indexar()
-}
-function popularControlesRegiao(){
- const sel=$("selRegiaoPlantao"),atual=sel.value;
- sel.innerHTML=regioesDisponiveis.length?regioesDisponiveis.map(r=>`<option value="${esc(r.id)}">${esc(r.nome)} [${esc(r.tipo)}]</option>`).join(""):'<option value="">Nenhuma região vinculada</option>';
- if(atual&&regioesDisponiveis.some(r=>String(r.id)===String(atual)))sel.value=atual;
- if(!sel.value&&regioesDisponiveis.length)sel.value=String(regioesDisponiveis[0].id);
- const reg=getRegiaoAtiva();if(!reg)return;
- const eqs=equipes.filter(e=>String(e.regiaoId)===String(reg.id));
- $("selEquipePlantao").innerHTML='<option value="">Composição manual / avulsa</option>'+eqs.map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join("");
- const idsV=new Set(reg.viaturaIds.map(String)),vs=viaturas.filter(v=>idsV.has(String(v.id)));
- $("selViaturaAssumida").innerHTML='<option value="">Selecione a viatura...</option>'+vs.map(v=>`<option value="${esc(v.id)}">${esc(v.prefixo)}${v.placa?" ("+esc(v.placa)+")":""} — ${esc(v.status||"")}</option>`).join("");
- const idsA=new Set(reg.operadorIds.map(String)),ags=agentes.filter(a=>a.ativo!==false&&idsA.has(String(a.id)));
- $("listaComposicaoEquipe").innerHTML=ags.length?ags.map(a=>`<label class="item-check"><input type="checkbox" class="chk-comp-equipe" value="${esc(a.id)}" ${String(a.id)===String(sessaoAgente.id)?"checked":""}><span>${esc(nomeAgente(a))}</span></label>`).join(""):'<div class="vazio">Nenhum agente designado para esta região.</div>';
- $("listaOperadoresViaturasRegiao").innerHTML=ags.length?ags.map(a=>`<label class="item-check"><input type="checkbox" class="chk-op-vtr-chefe" value="${esc(a.id)}"><span>${esc(nomeAgente(a))}</span></label>`).join(""):'<div class="vazio">Nenhum agente designado para esta região.</div>';
- $("selOrgaoVisitado").innerHTML='<option value="">Selecione o órgão...</option>'+orgaos.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)} (${esc(o.categoria||"outro")})</option>`).join("");
- carregarDadosChefia(reg.id);carregarInformes(reg.id);renderPassagens();gerarRelatorio()
-}
-function renderPassagens(){let box=$("listaOrgaosVisitadosRonda"),regId=rondaAtiva?.regiaoId||getRegiaoAtiva()?.id;let lista=passagens.filter(p=>!regId||String(p.regiao_id)===String(regId));box.innerHTML=lista.length?lista.slice(0,60).map(p=>`<div class="item-card item-flex"><div><strong>${esc(p.orgao_nome||orgaoPorId.get(String(p.orgao_id))?.nome||"Órgão Público")}</strong><div class="item-sub">${p.viatura_prefixo?"VTR: "+esc(p.viatura_prefixo)+" • ":""}${p.origem==="MANUAL"?"Visita registrada":"Passagem pelo perímetro"}${p.observacao?" • "+esc(p.observacao):""}</div></div><span class="pill">${esc(dataHora(p.passou_em||p.created_at))}</span></div>`).join(""):'<div class="vazio">Nenhuma visita ou passagem registrada nesta região.</div>'}
-function gerarRelatorio(){let termo=$("filtroRelVisitados").value.trim().toLowerCase(),regId=rondaAtiva?.regiaoId||getRegiaoAtiva()?.id;let lista=passagens.filter(p=>(!regId||String(p.regiao_id)===String(regId))&&(!termo||`${p.orgao_nome||""} ${p.viatura_prefixo||""} ${dataHora(p.passou_em)} ${p.observacao||""}`.toLowerCase().includes(termo)));ultimasLinhasRel=lista.map(p=>({titulo:p.orgao_nome||orgaoPorId.get(String(p.orgao_id))?.nome||"Órgão Público",detalhe:`Horário: ${dataHora(p.passou_em||p.created_at)}${p.viatura_prefixo?" • Viatura: "+p.viatura_prefixo:""} • Tipo: ${p.origem==="MANUAL"?"Visita":"Perímetro"}${p.observacao?" • "+p.observacao:""}`}));$("saidaRelVisitados").innerHTML=ultimasLinhasRel.length?ultimasLinhasRel.map(x=>`<div class="item-card"><strong>${esc(x.titulo)}</strong><div class="item-sub">${esc(x.detalhe)}</div></div>`).join(""):'<div class="vazio">Nenhum registro encontrado.</div>'}
-function carregarInformes(id){informesLocais=JSON.parse(localStorage.getItem(KEY_INFORMES_PREFIX+id)||"[]");renderInformes()}
-function renderInformes(){$("listaInformesVtr").innerHTML=informesLocais.length?informesLocais.map(x=>`<div class="item-card item-flex"><div><strong>${x.tipo==="ABASTECIMENTO"?"⛽ Informe de Abastecimento":"🛠️ Informe de Baixa"}</strong><div class="item-sub">${esc(x.resumo)}</div></div><span class="pill">${esc(dataHora(x.dataHora))}</span></div>`).join(""):'<div class="vazio">Nenhum informe registrado neste dispositivo.</div>'}
-function carregarDadosChefia(id){let x=JSON.parse(localStorage.getItem(KEY_CHEFIA_PREFIX+id)||"null");$("chefeEscala").value=x?.escala||"";$("chefeObservacoesEscala").value=x?.observacoes||"";let set=new Set((x?.operadoresViaturaIds||[]).map(String));document.querySelectorAll(".chk-op-vtr-chefe").forEach(c=>c.checked=set.has(String(c.value)));$("containerCamposPermanencia").innerHTML="";(x?.permanencias?.length?x.permanencias:[""]).forEach(adicionarPermanencia)}
-function adicionarPermanencia(valor=""){let d=document.createElement("div");d.className="campo-dinamico";let i=document.createElement("input");i.className="inp-permanencia";i.placeholder="Ex.: Permanência Base / Guarda / Posto";i.value=valor;let b=document.createElement("button");b.className="btn btn-danger btn-sm";b.type="button";b.textContent="Remover";b.addEventListener("click",()=>d.remove());d.append(i,b);$("containerCamposPermanencia").append(d)}
-async function autenticar(){let mat=$("loginMatriculaPlantao").value.trim(),senha=$("loginSenhaPlantao").value;if(!mat||!senha){loginMsg("err","Informe matrícula e senha.");return}
-try{let {data:ag,error}=await db.from("agentes").select("*").eq("matricula",mat).eq("ativo",true).maybeSingle();if(error)throw error;if(!ag){loginMsg("err","Matrícula não encontrada ou inativa.");return}if(!ag.senha||senha!==ag.senha){loginMsg("err","Senha incorreta. A senha padrão não é aceita.");return}
-await carregarDadosBase();let nivel=String(ag.nivel_acesso||"").toUpperCase(),admin=["GESTOR_GERAL","ADMIN","MASTER","GESTOR"].includes(nivel),designadas=regioes.filter(r=>r.operadorIds.map(String).includes(String(ag.id))||String(r.gestorId)===String(ag.id));if(!designadas.length&&!admin){loginMsg("err","Acesso negado: agente sem região designada.");return}
-sessaoAgente={id:ag.id,nome:nomeAgente(ag),eAdminOuGestor:admin,regioesIds:designadas.map(r=>String(r.id))};sessionStorage.setItem(KEY_SESSAO,JSON.stringify(sessaoAgente));await abrirPainel(sessaoAgente)
-}catch(e){loginMsg("err","Não foi possível entrar: "+e.message)}}
-async function abrirPainel(sessao){try{await carregarDadosBase();let ag=agentes.find(a=>String(a.id)===String(sessao.id)&&a.ativo!==false);if(!ag)throw new Error("Agente não localizado ou inativo. Faça login novamente.");let nivel=String(ag.nivel_acesso||"").toUpperCase(),admin=["GESTOR_GERAL","ADMIN","MASTER","GESTOR"].includes(nivel);let designadas=regioes.filter(r=>r.operadorIds.map(String).includes(String(ag.id))||String(r.gestorId)===String(ag.id));if(!admin&&!designadas.length)throw new Error("Seu acesso não está mais vinculado a uma região.");sessaoAgente={id:ag.id,nome:nomeAgente(ag),eAdminOuGestor:admin,regioesIds:designadas.map(r=>String(r.id))};sessionStorage.setItem(KEY_SESSAO,JSON.stringify(sessaoAgente));regioesDisponiveis=admin?regioes:designadas;$("telaLoginPlantao").classList.add("hidden");$("painelPlantao").classList.remove("hidden");$("badgeOperadorPlantao").textContent="● "+sessaoAgente.nome;popularControlesRegiao();await recuperarRonda()}catch(e){sessionStorage.removeItem(KEY_SESSAO);$("painelPlantao").classList.add("hidden");$("telaLoginPlantao").classList.remove("hidden");loginMsg("err",e.message)}}
-async function recuperarRonda(){let ids=regioesDisponiveis.map(r=>r.id);if(!ids.length)return;let {data,error}=await db.from("plantoes").select("*").in("regiao_id",ids).in("status",["ATIVO","ABERTO","EM_ANDAMENTO"]).order("iniciado_em",{ascending:false}).limit(10);if(error){mostrarStatus("err","Não foi possível recuperar a ronda ativa: "+error.message);return}if(!data?.length){atualizarBannerRonda();return}if(data.length>1){mostrarStatus("err","Atenção: existem várias rondas marcadas como ativas nesta região. Verifique os registros no banco antes de iniciar outra.");}
-let p=data[0],v=viaturaPorId.get(String(p.viatura_id));if(!v){mostrarStatus("err","A ronda foi encontrada, mas a viatura vinculada não está disponível na tabela de viaturas.");return}
-rondaAtiva={plantaoBancoId:p.id,viaturaId:p.viatura_id,viaturaPrefixo:p.viatura_prefixo,regiaoId:p.regiao_id,equipeId:p.equipe_id,iniciadoEm:p.iniciado_em,ultimaDeteccaoPorOrgao:{}};$("selRegiaoPlantao").value=String(p.regiao_id);popularControlesRegiao();$("selViaturaAssumida").value=String(p.viatura_id);atualizarBannerRonda();iniciarGps()}
-async function gravarPassagemAutomatica(o,vtr){let agora=Date.now(),ultimo=Number(rondaAtiva.ultimaDeteccaoPorOrgao[o.id]||0);if(agora-ultimo<5*60*1000)return;rondaAtiva.ultimaDeteccaoPorOrgao[o.id]=agora;
-let payload={orgao_id:o.id,orgao_nome:o.nome,viatura_id:rondaAtiva.viaturaId,viatura_prefixo:vtr?.prefixo||"",regiao_id:rondaAtiva.regiaoId,origem:"PERIMETRO_GPS",passou_em:new Date().toISOString()};
-let {data,error}=await db.from("passagens_perimetro").insert([payload]).select("*").single();if(error){console.error(error);mostrarStatus("err","GPS detectou órgão próximo, mas não conseguiu salvar a passagem: "+error.message);return}passagens.unshift(data);renderPassagens();gerarRelatorio()}
-async function enviarPosicaoGps(coords){if(!rondaAtiva||!coords)return;let agora=Date.now();if(agora-ultimaGravacaoGps<8000)return;ultimaGravacaoGps=agora;let payload={plantao_id:rondaAtiva.plantaoBancoId,viatura_id:rondaAtiva.viaturaId,latitude:coords.lat,longitude:coords.lng,localizacao:`SRID=4326;POINT(${coords.lng} ${coords.lat})`,registrado_em:new Date().toISOString()};
-let {error}=await db.from("posicoes_gps").insert([payload]);if(error){console.error(error);mostrarStatus("err","Não foi possível salvar a posição GPS: "+error.message);return}
-let v=viaturaPorId.get(String(rondaAtiva.viaturaId));for(let o of orgaos){let c=extrairLatLng(o);if(c&&distancia(coords.lat,coords.lng,c.lat,c.lng)<=(Number(o.raio_metros)||80))await gravarPassagemAutomatica(o,v)}}
-function iniciarGps(){pararGps();ultimaGravacaoGps=0;if(!navigator.geolocation){mostrarStatus("err","Este dispositivo não oferece geolocalização.");return}watchGpsId=navigator.geolocation.watchPosition(pos=>{enviarPosicaoGps({lat:pos.coords.latitude,lng:pos.coords.longitude})},err=>{let m={1:"Permissão de localização negada.",2:"Localização indisponível.",3:"Tempo esgotado ao obter localização."};mostrarStatus("err","GPS: "+(m[err.code]||err.message||"erro desconhecido"))},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}
-function pararGps(){if(watchGpsId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchGpsId);watchGpsId=null}}
-$("btnEntrarPlantao").addEventListener("click",autenticar);$("loginSenhaPlantao").addEventListener("keydown",e=>{if(e.key==="Enter")autenticar()});
-$("btnSairPlantao").addEventListener("click",()=>{if(rondaAtiva){mostrarStatus("err","Encerre a ronda antes de sair para não interromper o monitoramento.");return}pararGps();sessionStorage.removeItem(KEY_SESSAO);location.reload()});
-document.querySelectorAll(".aba-btn").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".aba-btn").forEach(x=>x.classList.toggle("ativa",x===b));document.querySelectorAll(".aba-painel").forEach(x=>x.classList.toggle("ativa",x.id===b.dataset.aba));if(b.dataset.aba==="aba-relatorio-rondas")gerarRelatorio()}));
-$("selRegiaoPlantao").addEventListener("change",()=>{if(rondaAtiva){$("selRegiaoPlantao").value=String(rondaAtiva.regiaoId);return}popularControlesRegiao()});
-$("selEquipePlantao").addEventListener("change",e=>{let eq=equipes.find(x=>String(x.id)===String(e.target.value)),set=new Set((eq?.membroIds||[]).map(String));document.querySelectorAll(".chk-comp-equipe").forEach(c=>c.checked=set.has(String(c.value)))});
-$("btnIniciarRonda").addEventListener("click",async()=>{if(rondaAtiva){mostrarStatus("err","Já existe uma ronda ativa.");return}let reg=getRegiaoAtiva(),id=$("selViaturaAssumida").value,eq=$("selEquipePlantao").value||null;if(!reg){mostrarStatus("err","Selecione uma região válida.");return}if(!id){mostrarStatus("err","Selecione uma viatura.");return}let v=viaturaPorId.get(String(id));if(!v||!reg.viaturaIds.map(String).includes(String(id))){mostrarStatus("err","A viatura não está vinculada à região selecionada.");return}if(["BAIXA","EM_RONDA"].includes(String(v.status||"").toUpperCase())){mostrarStatus("err","Esta viatura está em baixa ou já consta em ronda.");return}
-let membros=Array.from(document.querySelectorAll(".chk-comp-equipe:checked")).map(c=>c.value),nomes=membros.map(x=>nomeAgente(agentePorId.get(String(x)))).join(", "),payload={viatura_id:id,viatura_prefixo:v.prefixo||"",regiao_id:reg.id,equipe_id:eq,guarnicao:nomes||$("observacaoRonda").value.trim()||"Em ronda",status:"ATIVO",iniciado_em:new Date().toISOString()};
-let {data:p,error}=await db.from("plantoes").insert([payload]).select("*").single();if(error){mostrarStatus("err","Erro ao iniciar ronda: "+error.message);return}
-let upd=await db.from("viaturas").update({status:"EM_RONDA"}).eq("id",id);if(upd.error){await db.from("plantoes").update({status:"ENCERRADO",encerrado_em:new Date().toISOString()}).eq("id",p.id);mostrarStatus("err","Não foi possível atualizar o status da viatura. A abertura da ronda foi revertida: "+upd.error.message);return}
-rondaAtiva={plantaoBancoId:p.id,viaturaId:id,viaturaPrefixo:v.prefixo,regiaoId:reg.id,equipeId:eq,composicaoIds:membros,iniciadoEm:p.iniciado_em,ultimaDeteccaoPorOrgao:{}};atualizarBannerRonda();iniciarGps();mostrarStatus("ok",`Ronda iniciada com a viatura ${v.prefixo||""}.`)});
-$("btnEncerrarRonda").addEventListener("click",async()=>{if(!rondaAtiva){mostrarStatus("err","Não há ronda ativa.");return}let p=rondaAtiva,agora=new Date().toISOString();let a=await db.from("plantoes").update({status:"ENCERRADO",encerrado_em:agora}).eq("id",p.plantaoBancoId);if(a.error){mostrarStatus("err","Não foi possível encerrar o plantão no banco: "+a.error.message);return}let b=await db.from("viaturas").update({status:"DISPONIVEL"}).eq("id",p.viaturaId).neq("status","BAIXA");if(b.error){mostrarStatus("err","Plantão encerrado, mas falhou a atualização do status da viatura: "+b.error.message+" Atualize a página e confira a viatura.");pararGps();rondaAtiva=null;atualizarBannerRonda();return}pararGps();let prefixo=viaturaPorId.get(String(p.viaturaId))?.prefixo||"Viatura";rondaAtiva=null;atualizarBannerRonda();mostrarStatus("ok",`Ronda da viatura ${prefixo} encerrada.`)});
-$("btnRegistrarVisitaOrgao").addEventListener("click",async()=>{let oid=$("selOrgaoVisitado").value,obs=$("obsVisitaOrgao").value.trim(),reg=regiaoDaRonda();if(!oid){mostrarStatus("err","Selecione o órgão.");return}if(!reg){mostrarStatus("err","Selecione a região.");return}let o=orgaoPorId.get(String(oid)),v=rondaAtiva?viaturaPorId.get(String(rondaAtiva.viaturaId)):null,payload={orgao_id:oid,orgao_nome:o?.nome||"",viatura_id:rondaAtiva?.viaturaId||null,viatura_prefixo:v?.prefixo||"",regiao_id:reg.id,origem:"MANUAL",observacao:obs||null,passou_em:new Date().toISOString()};let {data,error}=await db.from("passagens_perimetro").insert([payload]).select("*").single();if(error){mostrarStatus("err","Erro ao registrar visita: "+error.message);return}passagens.unshift(data);$("obsVisitaOrgao").value="";renderPassagens();gerarRelatorio();mostrarStatus("ok","Visita registrada com sucesso.")});
-$("btnSalvarAbastecimento").addEventListener("click",()=>{let reg=regiaoDaRonda(),litros=Number($("abastLitros").value),hod=$("abastHodometro").value.trim(),posto=$("abastPosto").value.trim(),v=rondaAtiva?viaturaPorId.get(String(rondaAtiva.viaturaId)):viaturaPorId.get(String($("selViaturaAssumida").value));if(!reg){mostrarStatus("err","Selecione uma região.");return}if(!Number.isFinite(litros)||litros<=0){mostrarStatus("err","Informe uma quantidade válida de litros.");return}informesLocais.unshift({id:crypto.randomUUID?.()||String(Date.now()),tipo:"ABASTECIMENTO",dataHora:new Date().toISOString(),resumo:`${v?.prefixo?"VTR: "+v.prefixo+" • ":""}${litros} L${hod?" • Hodômetro: "+hod+" km":""}${posto?" • "+posto:""}`});localStorage.setItem(KEY_INFORMES_PREFIX+reg.id,JSON.stringify(informesLocais));renderInformes();$("abastLitros").value="";$("abastHodometro").value="";$("abastPosto").value="";mostrarStatus("ok","Informe de abastecimento salvo neste dispositivo.")});
-$("btnSalvarBaixa").addEventListener("click",async()=>{if(rondaAtiva){mostrarStatus("err","Encerre a ronda antes de registrar baixa da viatura.");return}let reg=getRegiaoAtiva(),id=$("selViaturaAssumida").value,motivo=$("baixaMotivo").value,hod=$("baixaHodometro").value.trim(),det=$("baixaDetalhes").value.trim();if(!reg||!id){mostrarStatus("err","Selecione região e viatura.");return}let v=viaturaPorId.get(String(id));if(!v){mostrarStatus("err","Viatura não encontrada.");return}let {error}=await db.from("viaturas").update({status:"BAIXA"}).eq("id",id);if(error){mostrarStatus("err","Não foi possível atualizar a viatura: "+error.message);return}informesLocais.unshift({id:crypto.randomUUID?.()||String(Date.now()),tipo:"BAIXA",dataHora:new Date().toISOString(),resumo:`VTR: ${v.prefixo} • Motivo: ${motivo}${hod?" • Hodômetro: "+hod+" km":""}${det?" • "+det:""}`});localStorage.setItem(KEY_INFORMES_PREFIX+reg.id,JSON.stringify(informesLocais));v.status="BAIXA";renderInformes();mostrarStatus("ok","Baixa registrada e status da viatura atualizado.")});
-$("btnAdicionarCampoPermanencia").addEventListener("click",()=>adicionarPermanencia());
-$("btnSalvarSessaoChefe").addEventListener("click",()=>{let reg=getRegiaoAtiva();if(!reg){mostrarStatus("err","Selecione uma região.");return}let obj={escala:$("chefeEscala").value.trim(),observacoes:$("chefeObservacoesEscala").value.trim(),operadoresViaturaIds:Array.from(document.querySelectorAll(".chk-op-vtr-chefe:checked")).map(c=>c.value),permanencias:Array.from(document.querySelectorAll(".inp-permanencia")).map(i=>i.value.trim()).filter(Boolean)};localStorage.setItem(KEY_CHEFIA_PREFIX+reg.id,JSON.stringify(obj));mostrarStatus("ok",`Sessão salva neste dispositivo para ${reg.nome}.`)});
-$("filtroRelVisitados").addEventListener("input",gerarRelatorio);$("btnGerarRelVisitados").addEventListener("click",gerarRelatorio);
-$("btnExportarCsvVisitados").addEventListener("click",()=>{gerarRelatorio();if(!ultimasLinhasRel.length)return;let csv=["Órgão Visitado,Detalhes"].concat(ultimasLinhasRel.map(x=>`"${x.titulo.replace(/"/g,'""')}","${x.detalhe.replace(/"/g,'""')}"`)).join("\r\n"),blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="relatorio-orgaos-visitados.csv";a.click();URL.revokeObjectURL(url)});
-$("btnImprimirRelVisitados").addEventListener("click",()=>{gerarRelatorio();window.print()});
-(async()=>{let raw=sessionStorage.getItem(KEY_SESSAO);if(raw){try{await abrirPainel(JSON.parse(raw))}catch(e){sessionStorage.removeItem(KEY_SESSAO);loginMsg("err","Sessão inválida. Faça login novamente.")}}})();
-</script>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Plantão Operacional — GCM</h1>
+        <p id="subtituloPlantao">Acesso direto • Controle de viatura, equipe, ronda preventiva e ocorrências</p>
+      </div>
+      <div class="topo-acoes">
+        <span class="badge-status" id="badgeTurnoAtivo">● Plantão Livre</span>
+        <span class="badge-admin hidden" id="badgeModoAdmin">★ Admin Plantão Ativo</span>
+        <button type="button" class="btn btn-warn btn-sm" id="btnAbrirModalAdmin">Admin Plantão</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnVoltarGestor">Gestor Geral</button>
+      </div>
+    </header>
+
+    <div class="status" id="statusBox"></div>
+
+    <div class="resumo-grid">
+      <div class="resumo-box">
+        <span>Região / Especializada</span>
+        <strong id="resRegiaoAtual">—</strong>
+      </div>
+      <div class="resumo-box">
+        <span>Viatura em Serviço</span>
+        <strong id="resViaturaAtual">—</strong>
+      </div>
+      <div class="resumo-box">
+        <span>Equipe Escalada</span>
+        <strong id="resQtdEquipe">0 agente(s)</strong>
+      </div>
+      <div class="resumo-box">
+        <span>Visitas Hoje</span>
+        <strong id="resVisitasHoje">0</strong>
+      </div>
+    </div>
+
+    <nav class="abas-barra" aria-label="Abas do Plantão">
+      <button type="button" class="aba-btn ativa" data-aba="aba-turno">1. Escala & Viatura do Turno</button>
+      <button type="button" class="aba-btn" data-aba="aba-ronda">2. Ronda & Órgãos Públicos</button>
+      <button type="button" class="aba-btn" data-aba="aba-ocorrencias">3. Ocorrências & Relato</button>
+      <button type="button" class="aba-btn" data-aba="aba-historico">4. Histórico do Dia</button>
+    </nav>
+
+    <!-- ABA 1: CONFIGURAÇÃO DO TURNO -->
+    <div class="aba-painel ativa" id="aba-turno">
+      <section class="card">
+        <h2>Configurar Turno / Guarnição</h2>
+        <div class="row-3">
+          <div class="field">
+            <label for="selRegiaoPlantao">Região ou Especializada</label>
+            <select id="selRegiaoPlantao">
+              <option value="">Todas / Sem filtro de região...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="selViaturaPlantao">Viatura do Plantão</label>
+            <select id="selViaturaPlantao">
+              <option value="">Selecione a viatura...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="txtTurnoHorario">Turno / Horário</label>
+            <select id="txtTurnoHorario">
+              <option value="24h (07:00 às 07:00)">24h (07:00 às 07:00)</option>
+              <option value="Diurno (07:00 às 19:00)">Diurno (07:00 às 19:00)</option>
+              <option value="Noturno (19:00 às 07:00)">Noturno (19:00 às 07:00)</option>
+              <option value="Apoio / Extra">Apoio / Extra</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Agentes na Guarnição (marque os integrantes do turno)</label>
+          <div class="lista-selecao" id="listaEquipePlantao">Carregando agentes do banco...</div>
+        </div>
+
+        <div class="field">
+          <label for="obsAberturaTurno">Observações Iniciais / Alterações de Material e Viatura</label>
+          <input type="text" id="obsAberturaTurno" placeholder="Ex.: Viatura abastecida, rádio HT funcional, sem alterações..." />
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" id="btnIniciarTurno">Salvar / Ativar Plantão</button>
+          <button type="button" class="btn btn-primary" id="btnRecarregarBanco">Atualizar Dados do Banco</button>
+          <button type="button" class="btn btn-danger hidden" id="btnEncerrarTurnoAdmin">Encerrar / Limpar Turno (Admin)</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ABA 2: RONDA PREVENTIVA E ÓRGÃOS PÚBLICOS -->
+    <div class="aba-painel" id="aba-ronda">
+      <section class="card">
+        <div class="item-flex" style="margin-bottom:10px;">
+          <div>
+            <h2 style="margin-bottom:2px;">Ronda Preventiva — Órgãos Públicos</h2>
+            <p class="item-sub" id="infoGpsAtual">GPS: aguardando leitura ou use o botão de check-in.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnAtualizarGps">Atualizar GPS</button>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="filtroOrgaosPlantao">Buscar Órgão Público</label>
+            <input type="text" id="filtroOrgaosPlantao" placeholder="Nome da escola, UBS, praça, parque..." />
+          </div>
+          <div class="field">
+            <label for="filtroGrupoPlantao">Filtrar por Grupo</label>
+            <select id="filtroGrupoPlantao">
+              <option value="TODOS">Todos os Grupos</option>
+              <option value="unidades_de_ensino">Unidades de Ensino</option>
+              <option value="unidades_de_saude">Unidades de Saúde</option>
+              <option value="praca">Praça</option>
+              <option value="secretaria">Secretaria</option>
+              <option value="parque">Parque</option>
+              <option value="outro">Outros Órgãos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lista-itens" id="listaOrgaosPlantao">Carregando órgãos públicos...</div>
+      </section>
+    </div>
+
+    <!-- ABA 3: OCORRÊNCIAS E RELATO DO TURNO -->
+    <div class="aba-painel" id="aba-ocorrencias">
+      <section class="card">
+        <h2>Registrar Ocorrência / Atividade no Plantão</h2>
+        <div class="row-3">
+          <div class="field">
+            <label for="ocNatureza">Natureza</label>
+            <select id="ocNatureza">
+              <option value="Ronda Preventiva">Ronda Preventiva</option>
+              <option value="Apoio a Órgão Público">Apoio a Órgão Público</option>
+              <option value="Abordagem / Averiguação">Abordagem / Averiguação</option>
+              <option value="Preservação de Patrimônio">Preservação de Patrimônio</option>
+              <option value="Apoio a Outra Força">Apoio a Outra Força</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ocLocal">Local / Referência</label>
+            <input type="text" id="ocLocal" placeholder="Ex.: EMEI Aero Rancho / Av. Ernesto Geisel" />
+          </div>
+          <div class="field">
+            <label for="ocNumeroBo">Nº Talão / BO / Protocolo (opcional)</label>
+            <input type="text" id="ocNumeroBo" placeholder="Ex.: 2026/00123" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ocDescricao">Relato Sucinto</label>
+          <textarea id="ocDescricao" placeholder="Descreva a ação realizada, providências adotadas e envolvidos..."></textarea>
+        </div>
+
+        <button type="button" class="btn btn-success" id="btnSalvarOcorrencia">Registrar no Histórico do Plantão</button>
+      </section>
+    </div>
+
+    <!-- ABA 4: HISTÓRICO DO DIA -->
+    <div class="aba-painel" id="aba-historico">
+      <section class="card">
+        <div class="item-flex" style="margin-bottom:10px;">
+          <h2>Visitas a Órgãos Públicos no Dia Vigente</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportarCsvPlantao">Exportar CSV do Dia</button>
+            <button type="button" class="btn btn-danger btn-sm hidden" id="btnLimparHistoricoAdmin">Limpar Histórico Local (Admin)</button>
+          </div>
+        </div>
+        <div class="lista-itens" id="listaVisitasDia">Nenhuma visita registrada hoje.</div>
+      </section>
+
+      <section class="card">
+        <h2>Ocorrências e Atividades Registradas Hoje</h2>
+        <div class="lista-itens" id="listaOcorrenciasDia">Nenhuma ocorrência registrada hoje.</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL SENHA ADMIN DO PLANTÃO -->
+  <div id="modalAdminPlantao" class="modal-fundo hidden">
+    <div class="modal-box">
+      <h2 style="margin-bottom:6px;">Admin do Plantão</h2>
+      <p class="item-sub" style="margin-bottom:12px;">
+        Informe a Senha Admin do Plantão configurada no Gestor Geral (padrão: <strong>PLANTAO123</strong>).
+      </p>
+      <div class="field">
+        <label for="inputSenhaAdminPlantao">Senha Admin do Plantão</label>
+        <input type="password" id="inputSenhaAdminPlantao" placeholder="Digite a senha admin" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" id="btnFecharModalAdmin">Cancelar</button>
+        <button type="button" class="btn btn-success" id="btnConfirmarAdminPlantao">Liberar Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const KEY_SENHA_PLANTAO = "ronda_gcm_senha_admin_plantao_v1";
+    const SENHA_PLANTAO_PADRAO = "PLANTAO123";
+    const KEY_TURNO_ATIVO = "ronda_gcm_turno_ativo_v1";
+    const KEY_VISITAS_LOCAL = "ronda_gcm_visitas_dia_v1";
+    const KEY_OCORRENCIAS_LOCAL = "ronda_gcm_ocorrencias_dia_v1";
+
+    const NOMES_GRUPO = {
+      unidades_de_ensino: "Unidades de Ensino",
+      unidades_de_saude: "Unidades de Saúde",
+      praca: "Praça",
+      secretaria: "Secretaria",
+      parque: "Parque",
+      outro: "Outros Órgãos"
+    };
+
+    let agentes = [];
+    let viaturas = [];
+    let regioes = [];
+    let orgaos = [];
+    let gpsAtual = null;
+    let adminPlantaoLiberado = false;
+
+    function obterSenhaAdminPlantao() {
+      return localStorage.getItem(KEY_SENHA_PLANTAO) || SENHA_PLANTAO_PADRAO;
+    }
+
+    function validarSenhaAdminPlantao(senhaDigitada) {
+      return String(senhaDigitada || "") === obterSenhaAdminPlantao();
+    }
+
+    function mostrarStatus(tipo, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = `status show ${tipo}`;
+      box.innerHTML = msg;
+    }
+
+    function nomeAgente(a) {
+      if (!a) return "Agente";
+      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
+      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
+    }
+
+    function extrairLatLng(reg) {
+      if (!reg) return null;
+      if (reg.latitude != null && reg.longitude != null) {
+        const lat = Number(reg.latitude);
+        const lng = Number(reg.longitude);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+      const loc = reg.localizacao || reg;
+      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
+        const lng = Number(loc.coordinates[0]);
+        const lat = Number(loc.coordinates[1]);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      }
+      if (typeof loc === "string") {
+        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (m) {
+          const lng = Number(m[1]);
+          const lat = Number(m[2]);
+          if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+        }
+      }
+      return null;
+    }
+
+    function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (v) => (v * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function eHoje(iso) {
+      if (!iso) return false;
+      const d = new Date(iso);
+      const h = new Date();
+      return d.getFullYear() === h.getFullYear() && d.getMonth() === h.getMonth() && d.getDate() === h.getDate();
+    }
+
+    function formatarHora(iso) {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    // Navegação de abas
+    document.querySelectorAll(".aba-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const alvo = btn.dataset.aba;
+        document.querySelectorAll(".aba-btn").forEach(b => b.classList.toggle("ativa", b === btn));
+        document.querySelectorAll(".aba-painel").forEach(p => p.classList.toggle("ativa", p.id === alvo));
+      });
+    });
+
+    document.getElementById("btnVoltarGestor").addEventListener("click", () => {
+      window.location.href = "gestao-geral.html";
+    });
+
+    // Modal Admin Plantão
+    document.getElementById("btnAbrirModalAdmin").addEventListener("click", () => {
+      document.getElementById("inputSenhaAdminPlantao").value = "";
+      document.getElementById("modalAdminPlantao").classList.remove("hidden");
+      document.getElementById("inputSenhaAdminPlantao").focus();
+    });
+
+    document.getElementById("btnFecharModalAdmin").addEventListener("click", () => {
+      document.getElementById("modalAdminPlantao").classList.add("hidden");
+    });
+
+    document.getElementById("btnConfirmarAdminPlantao").addEventListener("click", () => {
+      const senha = document.getElementById("inputSenhaAdminPlantao").value;
+      if (!validarSenhaAdminPlantao(senha)) {
+        mostrarStatus("err", "Senha Admin do Plantão incorreta.");
+        return;
+      }
+      adminPlantaoLiberado = true;
+      document.getElementById("modalAdminPlantao").classList.add("hidden");
+      document.getElementById("badgeModoAdmin").classList.remove("hidden");
+      document.getElementById("btnEncerrarTurnoAdmin").classList.remove("hidden");
+      document.getElementById("btnLimparHistoricoAdmin").classList.remove("hidden");
+      mostrarStatus("ok", "Modo Admin do Plantão liberado.");
+    });
+
+    // Turno ativo
+    function obterTurnoAtivo() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY_TURNO_ATIVO) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function atualizarResumoTopo() {
+      const turno = obterTurnoAtivo();
+      document.getElementById("resRegiaoAtual").textContent = turno?.regiaoNome || "Todas / Geral";
+      document.getElementById("resViaturaAtual").textContent = turno?.viaturaPrefixo || "Não definida";
+      document.getElementById("resQtdEquipe").textContent = `${(turno?.equipeNomes || []).length} agente(s)`;
+
+      const visitasHoje = JSON.parse(localStorage.getItem(KEY_VISITAS_LOCAL) || "[]").filter(v => eHoje(v.passou_em));
+      document.getElementById("resVisitasHoje").textContent = String(visitasHoje.length);
+
+      if (turno?.viaturaPrefixo) {
+        document.getElementById("badgeTurnoAtivo").textContent = `● Em Serviço: ${turno.viaturaPrefixo}`;
+      } else {
+        document.getElementById("badgeTurnoAtivo").textContent = "● Plantão Livre";
+      }
+    }
+
+    function renderSelectsTurno() {
+      const turno = obterTurnoAtivo();
+      const selReg = document.getElementById("selRegiaoPlantao");
+      selReg.innerHTML = `<option value="">Todas / Sem filtro de região...</option>` +
+        regioes.map(r => `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`).join("");
+      if (turno?.regiaoId) selReg.value = turno.regiaoId;
+
+      filtrarViaturasEEquipePorRegiao();
+    }
+
+    function filtrarViaturasEEquipePorRegiao() {
+      const turno = obterTurnoAtivo();
+      const regId = document.getElementById("selRegiaoPlantao").value;
+      const regObj = regioes.find(r => String(r.id) === String(regId));
+
+      let listaVtrs = viaturas;
+      if (regObj && Array.isArray(regObj.viatura_ids) && regObj.viatura_ids.length) {
+        listaVtrs = viaturas.filter(v => regObj.viatura_ids.map(String).includes(String(v.id)));
+      }
+
+      const selVtr = document.getElementById("selViaturaPlantao");
+      selVtr.innerHTML = `<option value="">Selecione a viatura...</option>` +
+        listaVtrs.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` (${v.placa})` : ""}${v.modelo ? ` • ${v.modelo}` : ""}</option>`).join("");
+      if (turno?.viaturaId && listaVtrs.some(v => String(v.id) === String(turno.viaturaId))) {
+        selVtr.value = turno.viaturaId;
+      }
+
+      let listaAgs = agentes.filter(a => a.ativo !== false);
+      if (regObj && Array.isArray(regObj.operador_ids) && regObj.operador_ids.length) {
+        const filtrados = listaAgs.filter(a => regObj.operador_ids.map(String).includes(String(a.id)));
+        if (filtrados.length) listaAgs = filtrados;
+      }
+
+      const marcados = new Set((turno?.equipeIds || []).map(String));
+      const boxEquipe = document.getElementById("listaEquipePlantao");
+      if (!listaAgs.length) {
+        boxEquipe.innerHTML = `<div class="vazio">Nenhum agente ativo cadastrado no banco.</div>`;
+        return;
+      }
+
+      boxEquipe.innerHTML = listaAgs.map(a => `
+        <label class="item-check">
+          <input type="checkbox" class="chk-equipe" value="${a.id}" ${marcados.has(String(a.id)) ? "checked" : ""} />
+          <span>${nomeAgente(a)}</span>
+        </label>
+      `).join("");
+    }
+
+    document.getElementById("selRegiaoPlantao").addEventListener("change", filtrarViaturasEEquipePorRegiao);
+
+    document.getElementById("btnIniciarTurno").addEventListener("click", async () => {
+      const regiaoId = document.getElementById("selRegiaoPlantao").value || "";
+      const regObj = regioes.find(r => String(r.id) === String(regiaoId));
+      const viaturaId = document.getElementById("selViaturaPlantao").value || "";
+      const vtrObj = viaturas.find(v => String(v.id) === String(viaturaId));
+      const horario = document.getElementById("txtTurnoHorario").value;
+      const obs = document.getElementById("obsAberturaTurno").value.trim();
+
+      const equipeIds = Array.from(document.querySelectorAll(".chk-equipe:checked")).map(c => c.value);
+      const equipeNomes = equipeIds.map(id => {
+        const ag = agentes.find(a => String(a.id) === String(id));
+        return ag ? nomeAgente(ag) : id;
+      });
+
+      const turno = {
+        regiaoId,
+        regiaoNome: regObj ? regObj.nome : "Geral",
+        viaturaId,
+        viaturaPrefixo: vtrObj ? vtrObj.prefixo : "Sem viatura",
+        horario,
+        obs,
+        equipeIds,
+        equipeNomes,
+        iniciadoEm: new Date().toISOString()
+      };
+
+      localStorage.setItem(KEY_TURNO_ATIVO, JSON.stringify(turno));
+
+      if (viaturaId) {
+        await db.from("viaturas").update({ status: "EM_RONDA", situacao: "EM_RONDA" }).eq("id", viaturaId);
+      }
+
+      atualizarResumoTopo();
+      mostrarStatus("ok", `Plantão ativado para <strong>${turno.viaturaPrefixo}</strong> (${turno.regiaoNome}).`);
+    });
+
+    document.getElementById("btnEncerrarTurnoAdmin").addEventListener("click", async () => {
+      if (!adminPlantaoLiberado) return;
+      const turno = obterTurnoAtivo();
+      if (turno?.viaturaId) {
+        await db.from("viaturas").update({ status: "DISPONIVEL", situacao: "DISPONIVEL" }).eq("id", turno.viaturaId);
+      }
+      localStorage.removeItem(KEY_TURNO_ATIVO);
+      atualizarResumoTopo();
+      mostrarStatus("ok", "Turno encerrado pelo Admin do Plantão.");
+    });
+
+    // GPS e Órgãos Públicos
+    function atualizarLeituraGps() {
+      if (!navigator.geolocation) {
+        document.getElementById("infoGpsAtual").textContent = "GPS: não suportado neste navegador (use registro manual).";
+        return;
+      }
+      document.getElementById("infoGpsAtual").textContent = "GPS: obtendo posição atual...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsAtual = { lat: pos.coords.latitude, lng: pos.coords.longitude, precisao: Math.round(pos.coords.accuracy || 0) };
+          document.getElementById("infoGpsAtual").textContent =
+            `GPS ativo: ${gpsAtual.lat.toFixed(6)}, ${gpsAtual.lng.toFixed(6)} (precisão ~${gpsAtual.precisao}m)`;
+          renderOrgaosPlantao();
+        },
+        () => {
+          document.getElementById("infoGpsAtual").textContent = "GPS indisponível ou sem permissão — registro manual habilitado.";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
+    }
+
+    document.getElementById("btnAtualizarGps").addEventListener("click", atualizarLeituraGps);
+    document.getElementById("filtroOrgaosPlantao").addEventListener("input", renderOrgaosPlantao);
+    document.getElementById("filtroGrupoPlantao").addEventListener("change", renderOrgaosPlantao);
+
+    function renderOrgaosPlantao() {
+      const box = document.getElementById("listaOrgaosPlantao");
+      const termo = document.getElementById("filtroOrgaosPlantao").value.trim().toLowerCase();
+      const grupo = document.getElementById("filtroGrupoPlantao").value;
+      const visitasHoje = JSON.parse(localStorage.getItem(KEY_VISITAS_LOCAL) || "[]").filter(v => eHoje(v.passou_em));
+
+      let lista = orgaos.filter(o => {
+        if (grupo !== "TODOS" && (o.categoria || "outro") !== grupo) return false;
+        if (!termo) return true;
+        return `${o.nome || ""} ${o.endereco || ""} ${NOMES_GRUPO[o.categoria] || ""}`.toLowerCase().includes(termo);
+      });
+
+      if (gpsAtual) {
+        lista = lista.map(o => {
+          const c = extrairLatLng(o);
+          const dist = c ? Math.round(calcularDistanciaMetros(gpsAtual.lat, gpsAtual.lng, c.lat, c.lng)) : null;
+          return { ...o, _dist: dist };
+        }).sort((a, b) => (a._dist ?? 9999999) - (b._dist ?? 9999999));
+      }
+
+      if (!lista.length) {
+        box.innerHTML = `<div class="vazio">Nenhum órgão público cadastrado para este filtro.</div>`;
+        return;
+      }
+
+      box.innerHTML = lista.map(o => {
+        const qtdHoje = visitasHoje.filter(v => String(v.orgao_id) === String(o.id)).length;
+        const raio = Number(o.raio_metros) || 80;
+        const dentroRaio = o._dist != null && o._dist <= raio;
+        const distBadge = o._dist != null
+          ? `<span class="pill ${dentroRaio ? "pill-perto" : ""}">${o._dist}m (raio ${raio}m)</span>`
+          : "";
+
+        return `
+          <div class="item-card item-flex">
+            <div>
+              <strong>${o.nome}</strong>
+              <div class="item-sub">${NOMES_GRUPO[o.categoria] || o.categoria || "Outros"}${o.endereco ? ` • ${o.endereco}` : ""}</div>
+            </div>
+            <div class="item-acoes">
+              ${distBadge}
+              ${qtdHoje ? `<span class="pill pill-ok">${qtdHoje}x hoje</span>` : ""}
+              <button type="button" class="btn btn-success btn-sm" onclick="registrarVisitaOrgao('${o.id}')">Registrar Passagem</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.registrarVisitaOrgao = async function(orgaoId) {
+      const orgao = orgaos.find(o => String(o.id) === String(orgaoId));
+      if (!orgao) return;
+
+      const turno = obterTurnoAtivo();
+      const registro = {
+        id: String(Date.now()),
+        orgao_id: orgao.id,
+        orgao_nome: orgao.nome,
+        categoria: orgao.categoria || "outro",
+        viatura_id: turno?.viaturaId || null,
+        viatura_prefixo: turno?.viaturaPrefixo || "Sem VTR",
+        equipe: (turno?.equipeNomes || []).join(", "),
+        passou_em: new Date().toISOString()
+      };
+
+      const atuais = JSON.parse(localStorage.getItem(KEY_VISITAS_LOCAL) || "[]");
+      atuais.unshift(registro);
+      localStorage.setItem(KEY_VISITAS_LOCAL, JSON.stringify(atuais));
+
+      // Tenta sincronizar caso a tabela passagens_perimetro exista; se não existir, segue sem erro
+      try {
+        await db.from("passagens_perimetro").insert([{
+          orgao_id: registro.orgao_id,
+          orgao_nome: registro.orgao_nome,
+          categoria: registro.categoria,
+          viatura_id: registro.viatura_id,
+          viatura_prefixo: registro.viatura_prefixo,
+          passou_em: registro.passou_em
+        }]);
+      } catch {}
+
+      atualizarResumoTopo();
+      renderOrgaosPlantao();
+      renderHistoricoDia();
+      mostrarStatus("ok", `Passagem registrada em <strong>${orgao.nome}</strong> às ${formatarHora(registro.passou_em)}.`);
+    };
+
+    // Ocorrências
+    document.getElementById("btnSalvarOcorrencia").addEventListener("click", () => {
+      const natureza = document.getElementById("ocNatureza").value;
+      const local = document.getElementById("ocLocal").value.trim();
+      const bo = document.getElementById("ocNumeroBo").value.trim();
+      const descricao = document.getElementById("ocDescricao").value.trim();
+
+      if (!local || !descricao) {
+        mostrarStatus("err", "Informe o local e o relato sucinto da ocorrência.");
+        return;
+      }
+
+      const turno = obterTurnoAtivo();
+      const item = {
+        id: String(Date.now()),
+        natureza,
+        local,
+        bo,
+        descricao,
+        viatura: turno?.viaturaPrefixo || "Sem VTR",
+        equipe: (turno?.equipeNomes || []).join(", "),
+        registrado_em: new Date().toISOString()
+      };
+
+      const lista = JSON.parse(localStorage.getItem(KEY_OCORRENCIAS_LOCAL) || "[]");
+      lista.unshift(item);
+      localStorage.setItem(KEY_OCORRENCIAS_LOCAL, JSON.stringify(lista));
+
+      document.getElementById("ocLocal").value = "";
+      document.getElementById("ocNumeroBo").value = "";
+      document.getElementById("ocDescricao").value = "";
+      renderHistoricoDia();
+      mostrarStatus("ok", `Ocorrência <strong>${natureza}</strong> registrada no histórico do dia.`);
+    });
+
+    function renderHistoricoDia() {
+      const visitas = JSON.parse(localStorage.getItem(KEY_VISITAS_LOCAL) || "[]").filter(v => eHoje(v.passou_em));
+      const boxVisitas = document.getElementById("listaVisitasDia");
+      boxVisitas.innerHTML = visitas.length
+        ? visitas.map(v => `
+            <div class="item-card item-flex">
+              <div>
+                <strong>${v.orgao_nome}</strong>
+                <div class="item-sub">${NOMES_GRUPO[v.categoria] || v.categoria} • VTR: ${v.viatura_prefixo}${v.equipe ? ` • Equipe: ${v.equipe}` : ""}</div>
+              </div>
+              <span class="pill pill-ok">${formatarHora(v.passou_em)}</span>
+            </div>
+          `).join("")
+        : `<div class="vazio">Nenhuma visita registrada hoje.</div>`;
+
+      const ocorrencias = JSON.parse(localStorage.getItem(KEY_OCORRENCIAS_LOCAL) || "[]").filter(o => eHoje(o.registrado_em));
+      const boxOc = document.getElementById("listaOcorrenciasDia");
+      boxOc.innerHTML = ocorrencias.length
+        ? ocorrencias.map(o => `
+            <div class="item-card">
+              <div class="item-flex">
+                <strong>${o.natureza} — ${o.local}</strong>
+                <span class="pill">${formatarHora(o.registrado_em)}${o.bo ? ` • Ref. ${o.bo}` : ""}</span>
+              </div>
+              <div class="item-sub">${o.descricao}</div>
+              <div class="item-sub">VTR: ${o.viatura}${o.equipe ? ` • Equipe: ${o.equipe}` : ""}</div>
+            </div>
+          `).join("")
+        : `<div class="vazio">Nenhuma ocorrência registrada hoje.</div>`;
+    }
+
+    document.getElementById("btnLimparHistoricoAdmin").addEventListener("click", () => {
+      if (!adminPlantaoLiberado) return;
+      localStorage.removeItem(KEY_VISITAS_LOCAL);
+      localStorage.removeItem(KEY_OCORRENCIAS_LOCAL);
+      atualizarResumoTopo();
+      renderOrgaosPlantao();
+      renderHistoricoDia();
+      mostrarStatus("ok", "Histórico local do dia limpo pelo Admin do Plantão.");
+    });
+
+    document.getElementById("btnExportarCsvPlantao").addEventListener("click", () => {
+      const visitas = JSON.parse(localStorage.getItem(KEY_VISITAS_LOCAL) || "[]").filter(v => eHoje(v.passou_em));
+      const ocorrencias = JSON.parse(localStorage.getItem(KEY_OCORRENCIAS_LOCAL) || "[]").filter(o => eHoje(o.registrado_em));
+
+      const linhas = ["Tipo,Horario,Titulo,Detalhes,Viatura"];
+      visitas.forEach(v => {
+        linhas.push(`"Visita","${formatarHora(v.passou_em)}","${v.orgao_nome.replace(/"/g, '""')}","${(NOMES_GRUPO[v.categoria] || v.categoria).replace(/"/g, '""')}","${v.viatura_prefixo}"`);
+      });
+      ocorrencias.forEach(o => {
+        linhas.push(`"Ocorrencia","${formatarHora(o.registrado_em)}","${o.natureza} - ${o.local.replace(/"/g, '""')}","${o.descricao.replace(/"/g, '""')}","${o.viatura}"`);
+      });
+
+      const blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `plantao-gcm-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function carregarDadosBanco() {
+      const [{ data: ags }, { data: vtrs }, { data: regs }, { data: orgs }] = await Promise.all([
+        db.from("agentes").select("*").eq("ativo", true).order("nome_guerra", { ascending: true }),
+        db.from("viaturas").select("*").order("prefixo", { ascending: true }),
+        db.from("regioes_operacionais").select("*").eq("ativo", true).order("nome", { ascending: true }),
+        db.from("orgaos_publicos").select("*").eq("ativo", true).order("nome", { ascending: true })
+      ]);
+
+      agentes = ags || [];
+      viaturas = vtrs || [];
+      regioes = regs || [];
+      orgaos = orgs || [];
+
+      renderSelectsTurno();
+      renderOrgaosPlantao();
+      renderHistoricoDia();
+      atualizarResumoTopo();
+    }
+
+    document.getElementById("btnRecarregarBanco").addEventListener("click", async () => {
+      await carregarDadosBanco();
+      mostrarStatus("ok", "Dados sincronizados com o banco.");
+    });
+
+    carregarDadosBanco();
+    atualizarLeituraGps();
+  </script>
 </body>
 </html>
