@@ -214,17 +214,6 @@
       font-size: 0.78rem;
       color: #f8fafc;
     }
-    .chip-x {
-      background: rgba(220, 38, 38, 0.25);
-      color: #fecaca;
-      border: 1px solid rgba(248, 113, 113, 0.45);
-      border-radius: 999px;
-      padding: 0 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .chip-x:hover { background: var(--danger); color: #fff; }
 
     .pill {
       font-size: 0.75rem;
@@ -246,61 +235,6 @@
       background: rgba(148, 163, 184, 0.14);
       color: #cbd5e1;
       border-color: rgba(148, 163, 184, 0.3);
-    }
-
-    .pill-live {
-      background: rgba(22, 163, 74, 0.2);
-      color: #86efac;
-      border: 1px solid #16a34a;
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .grupo-bloco {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-
-    .grupo-topo {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .orgao-dia-linha {
-      background: #121d32;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .orgao-dia-linha:hover { border-color: #60a5fa; }
-
-    .horarios-dia {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .horario-chip {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 0.76rem;
-      color: #e2e8f0;
     }
 
     .resumo-grid {
@@ -587,877 +521,275 @@
         <h2>Viaturas Cadastradas no Sistema</h2>
         <div class="field">
           <label for="filtroViaturas">Buscar Viatura</label>
-          <input type="text" id="filtroViaturas" placeholder="Prefixo, placa, modelo, marca ou região..." />
+          <input type="text" id="filtroViaturas" placeholder="Prefixo, placa, modelo ou marca..." />
         </div>
         <div class="lista-itens" id="listaViaturasCadastradas">Carregando viaturas...</div>
       </section>
     </div>
 
-    <!-- ABA 4: ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL + EDITAR/REMOVER) & GRUPOS VISITADOS NO DIA VIGENTE -->
+    <!-- ABA 4: ÓRGÃOS & VISITADOS HOJE -->
     <div class="aba-painel" id="aba-orgaos">
       <section class="card">
-        <h2 id="tituloFormOrgao">Adicionar / Editar Órgão Público</h2>
-        <input type="hidden" id="orgaoEditandoId" value="" />
-        <p class="item-sub" style="margin-bottom:12px;">Capture a localização pelo GPS atual no local ou informe latitude e longitude manualmente.</p>
-
+        <h2>Cadastrar Órgão Público</h2>
         <div class="row-3">
           <div class="field">
-            <label for="orgaoNome">Nome do Órgão / Unidade Pública</label>
-            <input type="text" id="orgaoNome" placeholder="Ex.: EMEI Aero Rancho ou UPA Leblon" />
+            <label for="orgaoNome">Nome do Órgão</label>
+            <input type="text" id="orgaoNome" placeholder="Ex.: UPA Aero Rancho / Escola Municipal..." />
           </div>
           <div class="field">
-            <label for="orgaoCategoria">Grupo / Categoria</label>
-            <select id="orgaoCategoria">
-              <option value="unidades_de_ensino">Unidades de Ensino</option>
-              <option value="unidades_de_saude">Unidades de Saúde</option>
-              <option value="praca">Praça</option>
-              <option value="secretaria">Secretaria</option>
-              <option value="parque">Parque</option>
-              <option value="outro">Outros Órgãos</option>
-            </select>
+            <label for="orgaoEndereco">Endereço / Referência</label>
+            <input type="text" id="orgaoEndereco" placeholder="Rua, bairro..." />
           </div>
           <div class="field">
-            <label for="orgaoRaio">Raio do Perímetro (metros)</label>
-            <input type="number" id="orgaoRaio" value="80" min="10" max="2000" />
+            <label for="orgaoRegiaoId">Região / Especializada</label>
+            <select id="orgaoRegiaoId"><option value="">Sem região vinculada</option></select>
           </div>
         </div>
-
-        <div class="row-3">
-          <div class="field">
-            <label for="orgaoLat">Latitude (GPS atual ou manual)</label>
-            <input type="text" id="orgaoLat" placeholder="Ex.: -20.4697" />
-          </div>
-          <div class="field">
-            <label for="orgaoLng">Longitude (GPS atual ou manual)</label>
-            <input type="text" id="orgaoLng" placeholder="Ex.: -54.6201" />
-          </div>
-          <div class="field">
-            <label for="orgaoEndereco">Endereço / Referência (opcional)</label>
-            <input type="text" id="orgaoEndereco" placeholder="Ex.: Rua Bahia, 123 - Centro" />
-          </div>
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" id="btnCapturarGpsOrgao">Capturar GPS Atual no Local</button>
-          <button type="button" class="btn btn-success" id="btnSalvarOrgao">Adicionar Órgão Público</button>
-          <button type="button" class="btn btn-ghost hidden" id="btnCancelarOrgao">Cancelar Edição</button>
-          <button type="button" class="btn btn-ghost" id="btnLimparFormOrgao">Limpar Campos</button>
-        </div>
+        <button type="button" class="btn btn-success" id="btnSalvarOrgao">Salvar Órgão</button>
       </section>
 
       <section class="card">
-        <div class="item-flex" style="margin-bottom:10px;">
-          <div>
-            <h2 style="margin-bottom:2px;">Grupos de Órgãos Públicos Visitados no Dia Vigente</h2>
-            <p class="item-sub" id="textoDataVigente">Atualização em tempo real do dia vigente</p>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <span class="pill-live" id="badgeTempoReal">● TEMPO REAL</span>
-            <button type="button" class="btn btn-primary btn-sm" id="btnAtualizarVisitadosHoje">Atualizar Agora</button>
-          </div>
-        </div>
-
-        <div id="painelGruposVisitadosHoje">Carregando grupos visitados no dia vigente...</div>
-      </section>
-
-      <section class="card">
-        <h3>Órgãos Públicos Cadastrados</h3>
-        <div class="field">
-          <label for="filtroOrgaos">Buscar / Filtrar Órgão Público</label>
-          <input type="text" id="filtroOrgaos" placeholder="Nome do órgão, grupo, endereço ou coordenada..." />
-        </div>
-        <div class="lista-itens" id="listaOrgaosCadastrados">Carregando órgãos...</div>
+        <h2>Órgãos Cadastrados e Visitas de Hoje</h2>
+        <div class="lista-itens" id="listaOrgaosHoje">Carregando...</div>
       </section>
     </div>
 
     <!-- ABA 5: RELATÓRIOS DETALHADOS -->
     <div class="aba-painel" id="aba-relatorios">
       <section class="card">
-        <h2>Relatórios Detalhados — Gestão Geral</h2>
-
+        <h2>Resumo Operacional e Relatórios Detalhados</h2>
         <div class="resumo-grid">
-          <div class="resumo-box">
-            <span>Agentes Ativos</span>
-            <strong id="resAgentes">0</strong>
-          </div>
-          <div class="resumo-box">
-            <span>Viaturas Cadastradas</span>
-            <strong id="resViaturas">0</strong>
-          </div>
-          <div class="resumo-box">
-            <span>Regiões / Especializadas</span>
-            <strong id="resRegioes">0</strong>
-          </div>
-          <div class="resumo-box">
-            <span>Órgãos Públicos</span>
-            <strong id="resOrgaos">0</strong>
-          </div>
+          <div class="resumo-box"><span>Total de Agentes</span><strong id="resTotalAgentes">0</strong></div>
+          <div class="resumo-box"><span>Agentes Ativos</span><strong id="resAgentesAtivos">0</strong></div>
+          <div class="resumo-box"><span>Total de Viaturas</span><strong id="resTotalViaturas">0</strong></div>
+          <div class="resumo-box"><span>Regiões / Bases</span><strong id="resTotalRegioes">0</strong></div>
         </div>
 
-        <div class="row-2">
+        <div class="row-3">
           <div class="field">
-            <label for="relEscopo">Escopo do Relatório Detalhado</label>
-            <select id="relEscopo">
-              <option value="REGIOES_LOTACAO">Regiões, Gestores, Viaturas e Agentes Lotados</option>
-              <option value="AGENTES_COMPLETO">Relação Completa de Agentes e Dados Cadastrais</option>
-              <option value="VIATURAS_COMPLETO">Relação Completa de Viaturas e Destinação</option>
-              <option value="ORGAOS_COMPLETO">Relação Completa de Órgãos Públicos</option>
-            </select>
+            <label for="relDataInicio">Data Inicial</label>
+            <input type="date" id="relDataInicio" />
           </div>
           <div class="field">
-            <label for="relFiltroRegiao">Filtrar por Região / Especializada</label>
-            <select id="relFiltroRegiao">
-              <option value="TODAS">Todas as Regiões / Especializadas</option>
-            </select>
+            <label for="relDataFim">Data Final</label>
+            <input type="date" id="relDataFim" />
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-primary btn-full" id="btnAtualizarRelatorio">Atualizar Relatório</button>
           </div>
         </div>
 
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-          <button type="button" class="btn btn-primary" id="btnGerarRelatorioDetalhado">Gerar Relatório Detalhado</button>
-          <button type="button" class="btn btn-success" id="btnExportarCsvDetalhado">Exportar CSV</button>
-          <button type="button" class="btn btn-ghost" id="btnImprimirRelatorioDetalhado">Imprimir / PDF</button>
-        </div>
-
-        <div class="lista-itens" id="saidaRelatorioDetalhado">Selecione o escopo e clique em Gerar Relatório Detalhado.</div>
+        <div class="lista-itens" id="listaRelatorioVisitas">Carregando relatórios...</div>
       </section>
     </div>
 
     <!-- ABA 6: SEGURANÇA -->
     <div class="aba-painel" id="aba-seguranca">
       <section class="card">
-        <h2>Alterar Senha Mestra do Gestor Geral</h2>
+        <h2>Segurança e Credencial Mestre</h2>
+        <p class="item-sub" style="margin-bottom:12px;">
+          Altere a senha do usuário <strong>MASTER</strong> salva localmente no navegador (para produção, recomenda-se autenticação no backend/Supabase).
+        </p>
         <div class="row-2">
           <div class="field">
-            <label for="novaSenhaMaster">Nova Senha Mestra (mínimo 4 caracteres)</label>
-            <input type="password" id="novaSenhaMaster" placeholder="Digite a nova senha mestra" />
+            <label for="novaSenhaMaster">Nova Senha do MASTER</label>
+            <input type="password" id="novaSenhaMaster" placeholder="Digite a nova senha" />
           </div>
           <div class="field">
             <label for="confirmaSenhaMaster">Confirmar Nova Senha</label>
             <input type="password" id="confirmaSenhaMaster" placeholder="Repita a nova senha" />
           </div>
         </div>
-        <button type="button" class="btn btn-primary" id="btnSalvarSenhaMaster">Atualizar Senha Mestra</button>
-      </section>
-
-      <section class="card">
-        <h2>Senha Admin do Plantão</h2>
-        <p class="item-sub" style="margin-bottom:12px;">
-          Senha administrativa específica para operações do Plantão (padrão inicial: <strong>PLANTAO123</strong>).
-        </p>
-        <div class="row-2">
-          <div class="field">
-            <label for="novaSenhaPlantao">Nova Senha Admin do Plantão (mínimo 4 caracteres)</label>
-            <input type="password" id="novaSenhaPlantao" placeholder="Digite a nova senha do plantão" />
-          </div>
-          <div class="field">
-            <label for="confirmaSenhaPlantao">Confirmar Senha do Plantão</label>
-            <input type="password" id="confirmaSenhaPlantao" placeholder="Repita a nova senha do plantão" />
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-success" id="btnSalvarSenhaPlantao">Salvar Senha do Plantão</button>
-          <button type="button" class="btn btn-ghost" id="btnResetSenhaPlantao">Restaurar Padrão (PLANTAO123)</button>
-        </div>
+        <button type="button" class="btn btn-warn" id="btnSalvarSenhaMaster">Atualizar Senha do MASTER</button>
       </section>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = "https://uuhvbyuyckvofxzsliqq.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // =========================================================================
+    // CONFIGURAÇÃO SUPABASE — SUBSTITUA PELAS SUAS CHAVES DO PROJETO
+    // =========================================================================
+    const SUPABASE_URL = "COLE_AQUI_A_SUA_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "COLE_AQUI_A_SUA_SUPABASE_ANON_KEY";
 
-    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
-    const KEY_SESSAO_GG = "ronda_gcm_sessao_gg_isolada_v1";
-    const KEY_SENHA_MASTER = "ronda_gcm_senha_master_gg_v1";
-    const KEY_SENHA_PLANTAO = "ronda_gcm_senha_admin_plantao_v1";
-    const SENHA_PLANTAO_PADRAO = "PLANTAO123";
+    const supabaseClient = (SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
-    const NOMES_GRUPO = {
-      unidades_de_ensino: "Unidades de Ensino",
-      unidades_de_saude: "Unidades de Saúde",
-      praca: "Praça",
-      secretaria: "Secretaria",
-      parque: "Parque",
-      outro: "Outros Órgãos"
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO
+    // =========================================================================
+    const SENHA_MASTER_PADRAO = "123456";
+    const STORAGE_MASTER_KEY = "gg_master_password_v1";
+    const STORAGE_SESSAO_KEY = "gg_sessao_ativa_v1";
+
+    let estado = {
+      agentes: [],
+      viaturas: [],
+      regioes: [],
+      orgaos: [],
+      visitas: []
     };
 
-    let agentes = [];
-    let viaturas = [];
-    let regioes = [];
-    let orgaos = [];
-    let passagens = [];
-
-    let agentePorId = new Map();
-    let viaturaPorId = new Map();
-    let regiaoPorId = new Map();
-    let orgaoPorId = new Map();
-    let regiaoPorViaturaId = new Map();
-    let regioesPorAgenteId = new Map();
-
-    let orgaoExpandidoHojeId = null;
-    let ultimasLinhasRelatorio = [];
-    let canalRealtimePassagens = null;
-    let timerAtualizacaoLive = null;
-
-    function extrairColunaInexistente(error) {
-      const msg = String(error?.message || "");
-      const m1 = msg.match(/Could not find the '([^']+)' column/i);
-      if (m1) return m1[1];
-      const m2 = msg.match(/column "([^"]+)" of relation/i);
-      if (m2) return m2[1];
-      return null;
+    function getSenhaMaster() {
+      return localStorage.getItem(STORAGE_MASTER_KEY) || SENHA_MASTER_PADRAO;
     }
 
-    async function insertResiliente(tabela, payload) {
-      let dados = { ...payload };
-      let colunasRemovidas = [];
-
-      for (let tentativa = 0; tentativa < 8; tentativa++) {
-        const { data, error } = await db.from(tabela).insert([dados]).select("*").maybeSingle();
-        if (!error) return { data, error: null, colunasRemovidas };
-        const col = extrairColunaInexistente(error);
-        if (col && Object.prototype.hasOwnProperty.call(dados, col)) {
-          delete dados[col];
-          colunasRemovidas.push(col);
-          continue;
-        }
-        return { data: null, error, colunasRemovidas };
-      }
-      return { data: null, error: { message: "Limite de tentativas excedido" }, colunasRemovidas };
-    }
-
-    async function updateResiliente(tabela, id, payload) {
-      let dados = { ...payload };
-      let colunasRemovidas = [];
-
-      for (let tentativa = 0; tentativa < 8; tentativa++) {
-        const { data, error } = await db.from(tabela).update(dados).eq("id", id).select("*").maybeSingle();
-        if (!error) return { data, error: null, colunasRemovidas };
-        const col = extrairColunaInexistente(error);
-        if (col && Object.prototype.hasOwnProperty.call(dados, col)) {
-          delete dados[col];
-          colunasRemovidas.push(col);
-          continue;
-        }
-        return { data: null, error, colunasRemovidas };
-      }
-      return { data: null, error: { message: "Limite de tentativas excedido" }, colunasRemovidas };
-    }
-
-    async function limparReferenciasEmRegioes({ viaturaId = null, agenteId = null }) {
-      const alteradas = [];
-
-      for (const r of regioes) {
-        let mudou = false;
-        let viaturaIds = Array.isArray(r.viaturaIds) ? [...r.viaturaIds] : [];
-        let operadorIds = Array.isArray(r.operadorIds) ? [...r.operadorIds] : [];
-        let gestorId = r.gestorId || "";
-
-        if (viaturaId !== null) {
-          const antes = viaturaIds.length;
-          viaturaIds = viaturaIds.filter(id => String(id) !== String(viaturaId));
-          if (viaturaIds.length !== antes) mudou = true;
-        }
-
-        if (agenteId !== null) {
-          const antesOp = operadorIds.length;
-          operadorIds = operadorIds.filter(id => String(id) !== String(agenteId));
-          if (operadorIds.length !== antesOp) mudou = true;
-
-          if (String(gestorId) === String(agenteId)) {
-            gestorId = "";
-            mudou = true;
-          }
-        }
-
-        if (mudou) {
-          r.viaturaIds = viaturaIds;
-          r.operadorIds = operadorIds;
-          r.gestorId = gestorId;
-          alteradas.push(r);
-        }
-      }
-
-      if (!alteradas.length) return [];
-
-      const falhas = [];
-      for (const r of alteradas) {
-        const { error } = await updateResiliente("regioes_operacionais", r.id, {
-          viatura_ids: r.viaturaIds,
-          operador_ids: r.operadorIds,
-          gestor_id: r.gestorId || null
-        });
-        if (error) falhas.push(`${r.nome}: ${error.message}`);
-      }
-
-      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-      return falhas;
-    }
-
-    function mostrarLoginMsg(tipo, msg) {
-      const box = document.getElementById("loginStatusBox");
+    function mostrarStatus(msg, tipo = "ok", boxId = "statusBox") {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.textContent = msg;
       box.className = `status show ${tipo}`;
-      box.innerHTML = msg;
     }
 
-    function obterSenhaMaster() {
-      return localStorage.getItem(KEY_SENHA_MASTER) || "123456";
+    function limparStatus(boxId = "statusBox") {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.textContent = "";
+      box.className = "status";
     }
 
-    function obterSenhaAdminPlantao() {
-      return localStorage.getItem(KEY_SENHA_PLANTAO) || SENHA_PLANTAO_PADRAO;
+    function escaparHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function validarSenhaAdminPlantao(senhaDigitada) {
-      return String(senhaDigitada || "") === obterSenhaAdminPlantao();
+    // =========================================================================
+    // LOGIN & SESSÃO
+    // =========================================================================
+    function verificarSessao() {
+      const sessao = JSON.parse(sessionStorage.getItem(STORAGE_SESSAO_KEY) || "null");
+      if (sessao && sessao.usuario) {
+        document.getElementById("telaLoginGG").classList.add("hidden");
+        document.getElementById("painelGG").classList.remove("hidden");
+        document.getElementById("badgeOperadorGG").textContent = `● ${sessao.usuario}`;
+        carregarTudo();
+      } else {
+        document.getElementById("painelGG").classList.add("hidden");
+        document.getElementById("telaLoginGG").classList.remove("hidden");
+      }
     }
 
-    window.obterSenhaAdminPlantao = obterSenhaAdminPlantao;
-    window.validarSenhaAdminPlantao = validarSenhaAdminPlantao;
+    async function fazerLogin() {
+      limparStatus("loginStatusBox");
+      const loginInput = document.getElementById("loginMatricula").value.trim();
+      const senhaInput = document.getElementById("loginSenha").value;
 
-    async function autenticarGestorGeral() {
-      const usuario = document.getElementById("loginMatricula").value.trim();
-      const senha = document.getElementById("loginSenha").value;
-
-      if (!usuario || !senha) {
-        mostrarLoginMsg("err", "Informe matrícula/usuário e senha.");
+      if (!loginInput || !senhaInput) {
+        mostrarStatus("Informe a matrícula/usuário e a senha.", "err", "loginStatusBox");
         return;
       }
 
-      if (usuario.toUpperCase() === "MASTER" && senha === obterSenhaMaster()) {
-        const sessao = { tipo: "MASTER", nome: "Gestor Geral (Master)" };
-        sessionStorage.setItem(KEY_SESSAO_GG, JSON.stringify(sessao));
-        abrirPainelGG(sessao);
+      if (loginInput.toUpperCase() === "MASTER") {
+        if (senhaInput === getSenhaMaster()) {
+          sessionStorage.setItem(STORAGE_SESSAO_KEY, JSON.stringify({ usuario: "Gestor Geral (MASTER)" }));
+          verificarSessao();
+          return;
+        }
+        mostrarStatus("Senha do usuário MASTER incorreta.", "err", "loginStatusBox");
         return;
       }
 
-      const { data: ag, error } = await db
+      if (!supabaseClient) {
+        mostrarStatus("Configure SUPABASE_URL e SUPABASE_ANON_KEY no código para autenticar agentes.", "err", "loginStatusBox");
+        return;
+      }
+
+      const { data, error } = await supabaseClient
         .from("agentes")
         .select("*")
-        .eq("matricula", usuario)
-        .eq("ativo", true)
+        .eq("matricula", loginInput)
         .maybeSingle();
 
-      if (error || !ag) {
-        mostrarLoginMsg("err", "Matrícula não encontrada ou inativa.");
+      if (error || !data) {
+        mostrarStatus("Agente não encontrado ou erro ao consultar.", "err", "loginStatusBox");
         return;
       }
 
-      const nivel = String(ag.nivel_acesso || "").toUpperCase();
-      if (!["GESTOR_GERAL", "ADMIN", "MASTER"].includes(nivel)) {
-        mostrarLoginMsg("err", "Acesso negado: perfil sem credencial de Gestor Geral.");
+      if (data.ativo === false) {
+        mostrarStatus("Este agente está inativo.", "err", "loginStatusBox");
         return;
       }
 
-      if (senha !== (ag.senha || "123456")) {
-        mostrarLoginMsg("err", "Senha incorreta.");
+      if (data.senha && data.senha !== senhaInput) {
+        mostrarStatus("Senha incorreta.", "err", "loginStatusBox");
         return;
       }
 
-      const sessao = { tipo: "AGENTE", id: ag.id, nome: nomeAgente(ag) };
-      sessionStorage.setItem(KEY_SESSAO_GG, JSON.stringify(sessao));
-      abrirPainelGG(sessao);
+      if (data.nivel_acesso !== "GESTOR_GERAL") {
+        mostrarStatus("Apenas credenciais GESTOR_GERAL podem acessar este painel.", "err", "loginStatusBox");
+        return;
+      }
+
+      const nomeExibicao = data.nome_guerra || data.nome_completo || data.matricula;
+      sessionStorage.setItem(STORAGE_SESSAO_KEY, JSON.stringify({ usuario: `GG: ${nomeExibicao}` }));
+      verificarSessao();
     }
 
-    function abrirPainelGG(sessao) {
-      document.getElementById("telaLoginGG").classList.add("hidden");
-      document.getElementById("painelGG").classList.remove("hidden");
-      document.getElementById("badgeOperadorGG").textContent = `● ${sessao.nome}`;
-      inicializar();
+    function sairSessao() {
+      sessionStorage.removeItem(STORAGE_SESSAO_KEY);
+      verificarSessao();
     }
 
-    document.getElementById("btnEntrarGG").addEventListener("click", autenticarGestorGeral);
-    document.getElementById("loginSenha").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") autenticarGestorGeral();
-    });
-
-    document.getElementById("btnSairGG").addEventListener("click", () => {
-      sessionStorage.removeItem(KEY_SESSAO_GG);
-      location.reload();
-    });
-
-    document.getElementById("btnSalvarSenhaMaster").addEventListener("click", () => {
-      const s1 = document.getElementById("novaSenhaMaster").value;
-      const s2 = document.getElementById("confirmaSenhaMaster").value;
-      if (!s1 || s1.length < 4) {
-        mostrarStatus("err", "A senha mestra deve ter pelo menos 4 caracteres.");
-        return;
-      }
-      if (s1 !== s2) {
-        mostrarStatus("err", "As senhas não conferem.");
-        return;
-      }
-      localStorage.setItem(KEY_SENHA_MASTER, s1);
-      document.getElementById("novaSenhaMaster").value = "";
-      document.getElementById("confirmaSenhaMaster").value = "";
-      mostrarStatus("ok", "Senha mestra atualizada.");
-    });
-
-    document.getElementById("btnSalvarSenhaPlantao").addEventListener("click", () => {
-      const s1 = document.getElementById("novaSenhaPlantao").value;
-      const s2 = document.getElementById("confirmaSenhaPlantao").value;
-      if (!s1 || s1.length < 4) {
-        mostrarStatus("err", "A senha admin do plantão deve ter pelo menos 4 caracteres.");
-        return;
-      }
-      if (s1 !== s2) {
-        mostrarStatus("err", "As senhas do plantão não conferem.");
-        return;
-      }
-      localStorage.setItem(KEY_SENHA_PLANTAO, s1);
-      document.getElementById("novaSenhaPlantao").value = "";
-      document.getElementById("confirmaSenhaPlantao").value = "";
-      mostrarStatus("ok", "Senha admin do plantão atualizada com sucesso.");
-    });
-
-    document.getElementById("btnResetSenhaPlantao").addEventListener("click", () => {
-      localStorage.setItem(KEY_SENHA_PLANTAO, SENHA_PLANTAO_PADRAO);
-      document.getElementById("novaSenhaPlantao").value = "";
-      document.getElementById("confirmaSenhaPlantao").value = "";
-      mostrarStatus("ok", `Senha admin do plantão restaurada para <strong>${SENHA_PLANTAO_PADRAO}</strong>.`);
-    });
-
-    document.querySelectorAll(".aba-btn").forEach(btn => {
+    // =========================================================================
+    // NAVEGAÇÃO POR ABAS
+    // =========================================================================
+    document.querySelectorAll(".aba-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const alvo = btn.dataset.aba;
-        document.querySelectorAll(".aba-btn").forEach(b => b.classList.toggle("ativa", b === btn));
-        document.querySelectorAll(".aba-painel").forEach(p => p.classList.toggle("ativa", p.id === alvo));
-        if (alvo === "aba-orgaos") {
-          renderGruposVisitadosHoje();
-        } else if (alvo === "aba-relatorios") {
-          atualizarResumoRelatorios();
-        }
+        document.querySelectorAll(".aba-btn").forEach((b) => b.classList.remove("ativa"));
+        document.querySelectorAll(".aba-painel").forEach((p) => p.classList.remove("ativa"));
+        btn.classList.add("ativa");
+        const alvo = document.getElementById(btn.dataset.aba);
+        if (alvo) alvo.classList.add("ativa");
       });
     });
 
-    function mostrarStatus(tipo, msg) {
-      const box = document.getElementById("statusBox");
-      box.className = `status show ${tipo}`;
-      box.innerHTML = msg;
-    }
-
-    function nomeAgente(a) {
-      if (!a) return "Não definido";
-      const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
-      return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
-    }
-
-    function normalizarCredencial(val) {
-      const u = String(val || "AGENTE").toUpperCase();
-      if (["GESTOR_GERAL", "ADMIN", "MASTER"].includes(u)) return "GESTOR_GERAL";
-      return u === "GESTOR" ? "GESTOR" : "AGENTE";
-    }
-
-    function formatarDataHora(iso) {
-      if (!iso) return "—";
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime())
-        ? String(iso)
-        : d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    }
-
-    function formatarHora(iso) {
-      if (!iso) return "—";
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime())
-        ? String(iso)
-        : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    }
-
-    function eDiaVigente(iso) {
-      if (!iso) return false;
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return false;
-      const hoje = new Date();
-      return (
-        d.getFullYear() === hoje.getFullYear() &&
-        d.getMonth() === hoje.getMonth() &&
-        d.getDate() === hoje.getDate()
-      );
-    }
-
-    function extrairLatLng(reg) {
-      if (!reg) return null;
-      if (reg.latitude != null && reg.longitude != null) {
-        const lat = Number(reg.latitude);
-        const lng = Number(reg.longitude);
-        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-      }
-      const loc = reg.localizacao || reg;
-      if (typeof loc === "object" && Array.isArray(loc.coordinates)) {
-        const lng = Number(loc.coordinates[0]);
-        const lat = Number(loc.coordinates[1]);
-        if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-      }
-      if (typeof loc === "string") {
-        const m = loc.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
-        if (m) {
-          const lng = Number(m[1]);
-          const lat = Number(m[2]);
-          if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-        }
-      }
-      return null;
-    }
-
-    function reconstruirIndices() {
-      agentePorId = new Map(agentes.map(a => [String(a.id), a]));
-      viaturaPorId = new Map(viaturas.map(v => [String(v.id), v]));
-      regiaoPorId = new Map(regioes.map(r => [String(r.id), r]));
-      orgaoPorId = new Map(orgaos.map(o => [String(o.id), o]));
-      regiaoPorViaturaId = new Map();
-      regioesPorAgenteId = new Map();
-
-      for (const r of regioes) {
-        for (const vId of (r.viaturaIds || [])) {
-          regiaoPorViaturaId.set(String(vId), r);
-        }
-        for (const aId of (r.operadorIds || [])) {
-          const key = String(aId);
-          if (!regioesPorAgenteId.has(key)) regioesPorAgenteId.set(key, []);
-          regioesPorAgenteId.get(key).push(r);
-        }
-      }
-    }
-
-    function sincronizarTudo() {
-      reconstruirIndices();
-      renderSelectGestorRegiao(document.getElementById("selGestorRegiao").value);
-      renderViaturasSelecao(Array.from(document.querySelectorAll(".chk-vtr:checked")).map(c => c.value));
-      renderAgentesSelecao(Array.from(document.querySelectorAll(".chk-ag:checked")).map(c => c.value));
-      renderRegioes();
-      renderAgentes();
-      renderViaturas();
-      renderOrgaos();
-      renderGruposVisitadosHoje();
-      popularFiltroRelatorio();
-      atualizarResumoRelatorios();
-    }
-
-    // --- REGIÕES / ESPECIALIZADAS ---
-    function obterViaturasDestinadasOutras(excluirRegiaoId = null) {
-      const usadas = new Set();
-      for (const r of regioes) {
-        if (excluirRegiaoId && String(r.id) === String(excluirRegiaoId)) continue;
-        for (const vId of (r.viaturaIds || [])) usadas.add(String(vId));
-      }
-      return usadas;
-    }
-
-    function renderSelectGestorRegiao(selecionado = "") {
-      const sel = document.getElementById("selGestorRegiao");
-      const ativos = agentes.filter(a => a.ativo !== false);
-      sel.innerHTML = `<option value="">Selecione o gestor da região...</option>` + ativos.map(a => {
-        const isSel = String(a.id) === String(selecionado) ? "selected" : "";
-        return `<option value="${a.id}" ${isSel}>${nomeAgente(a)}</option>`;
-      }).join("");
-    }
-
-    function renderViaturasSelecao(marcados = []) {
-      const box = document.getElementById("listaViaturasSelecao");
-      const editId = document.getElementById("regiaoEditandoId").value || null;
-      const bloqueadas = obterViaturasDestinadasOutras(editId);
-      const marcadosSet = new Set((marcados || []).map(String));
-
-      const disponiveis = viaturas.filter(v => !bloqueadas.has(String(v.id)));
-      if (!disponiveis.length) {
-        box.innerHTML = `<div class="vazio">Nenhuma viatura disponível para nova destinação.</div>`;
+    // =========================================================================
+    // CARREGAMENTO DE DADOS DO SUPABASE
+    // =========================================================================
+    async function carregarTudo() {
+      if (!supabaseClient) {
+        mostrarStatus("Atenção: SUPABASE_URL / SUPABASE_ANON_KEY não configurados. Preencha no código para salvar no banco.", "err");
+        renderizarAgentes();
+        renderizarViaturas();
+        renderizarRegioes();
+        renderizarOrgaosERelatorios();
         return;
       }
 
-      box.innerHTML = disponiveis.map(v => {
-        const checked = marcadosSet.has(String(v.id)) ? "checked" : "";
-        return `
-          <label class="item-check">
-            <input type="checkbox" class="chk-vtr" value="${v.id}" ${checked} />
-            <span><strong>${v.prefixo}</strong> ${v.placa ? `(${v.placa})` : ""} ${v.modelo ? `• ${v.modelo}` : ""}</span>
-          </label>
-        `;
-      }).join("");
+      try {
+        const [resAgentes, resViaturas, resRegioes, resOrgaos, resVisitas] = await Promise.all([
+          supabaseClient.from("agentes").select("*").order("id", { ascending: false }),
+          supabaseClient.from("viaturas").select("*").order("id", { ascending: false }),
+          supabaseClient.from("regioes").select("*").order("id", { ascending: false }),
+          supabaseClient.from("orgaos").select("*").order("id", { ascending: false }),
+          supabaseClient.from("visitas").select("*").order("id", { ascending: false })
+        ]);
+
+        if (!resAgentes.error) estado.agentes = resAgentes.data || [];
+        if (!resViaturas.error) estado.viaturas = resViaturas.data || [];
+        if (!resRegioes.error) estado.regioes = resRegioes.data || [];
+        if (!resOrgaos.error) estado.orgaos = resOrgaos.data || [];
+        if (!resVisitas.error) estado.visitas = resVisitas.data || [];
+
+        renderizarAgentes();
+        renderizarViaturas();
+        renderizarRegioes();
+        renderizarOrgaosERelatorios();
+      } catch (err) {
+        mostrarStatus("Erro ao carregar dados do Supabase: " + err.message, "err");
+      }
     }
 
-    function renderAgentesSelecao(marcados = []) {
-      const box = document.getElementById("listaAgentesSelecao");
-      const marcadosSet = new Set((marcados || []).map(String));
-      const ativos = agentes.filter(a => a.ativo !== false);
-
-      if (!ativos.length) {
-        box.innerHTML = `<div class="vazio">Nenhum agente ativo disponível.</div>`;
-        return;
-      }
-
-      box.innerHTML = ativos.map(a => {
-        const checked = marcadosSet.has(String(a.id)) ? "checked" : "";
-        return `
-          <label class="item-check">
-            <input type="checkbox" class="chk-ag" value="${a.id}" ${checked} />
-            <span>${nomeAgente(a)}</span>
-          </label>
-        `;
-      }).join("");
-    }
-
-    function renderRegioes() {
-      const box = document.getElementById("listaRegioesCadastradas");
-      if (!regioes.length) {
-        box.innerHTML = `<div class="vazio">Nenhuma região ou especializada cadastrada.</div>`;
-        return;
-      }
-
-      box.innerHTML = regioes.map(r => {
-        const gestor = r.gestorId ? agentePorId.get(String(r.gestorId)) : null;
-        const vtrIds = r.viaturaIds || [];
-        const agIds = r.operadorIds || [];
-
-        const vtrsHtml = vtrIds.length
-          ? `<div class="chips">${vtrIds.map(vId => {
-              const v = viaturaPorId.get(String(vId));
-              return `<span class="chip">${v ? v.prefixo : vId} <button type="button" class="chip-x" onclick="removerViaturaRegiao('${r.id}', '${vId}')">×</button></span>`;
-            }).join("")}</div>`
-          : `<span class="vazio">Nenhuma viatura distribuída</span>`;
-
-        const agsHtml = agIds.length
-          ? `<div class="chips">${agIds.map(aId => {
-              const a = agentePorId.get(String(aId));
-              return `<span class="chip">${a ? nomeAgente(a) : aId} <button type="button" class="chip-x" onclick="removerAgenteRegiao('${r.id}', '${aId}')">×</button></span>`;
-            }).join("")}</div>`
-          : `<span class="vazio">Nenhum agente designado</span>`;
-
-        return `
-          <div class="item-card">
-            <div class="item-flex">
-              <div>
-                <strong>${r.nome}</strong>
-                <span class="pill" style="margin-left:6px;">${r.tipo || "REGIAO"}</span>
-              </div>
-              <div class="item-acoes">
-                <button type="button" class="btn btn-warn btn-sm" onclick="editarRegiao('${r.id}')">Editar</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="excluirRegiao('${r.id}')">Excluir</button>
-              </div>
-            </div>
-            <div class="item-meta">
-              <div><strong>Gestor da Região:</strong> ${gestor ? nomeAgente(gestor) : "Não definido"}</div>
-              <div><strong>Viaturas Destinadas (${vtrIds.length}):</strong> ${vtrsHtml}</div>
-              <div><strong>Agentes Designados (${agIds.length}):</strong> ${agsHtml}</div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    window.editarRegiao = function(id) {
-      const r = regiaoPorId.get(String(id));
-      if (!r) return;
-      document.getElementById("regiaoEditandoId").value = r.id;
-      document.getElementById("nomeRegiao").value = r.nome;
-      document.getElementById("tipoRegiao").value = r.tipo || "REGIAO";
-      document.getElementById("tituloFormRegiao").textContent = `Editando: ${r.nome}`;
-      document.getElementById("btnSalvarRegiao").textContent = "Salvar Alterações";
-      document.getElementById("btnCancelarRegiao").classList.remove("hidden");
-      renderSelectGestorRegiao(r.gestorId || "");
-      renderViaturasSelecao(r.viaturaIds || []);
-      renderAgentesSelecao(r.operadorIds || []);
-    };
-
-    function resetarFormRegiao() {
-      document.getElementById("regiaoEditandoId").value = "";
-      document.getElementById("nomeRegiao").value = "";
-      document.getElementById("tipoRegiao").value = "REGIAO";
-      document.getElementById("tituloFormRegiao").textContent = "Criar / Configurar Região ou Especializada";
-      document.getElementById("btnSalvarRegiao").textContent = "Salvar Região / Especializada";
-      document.getElementById("btnCancelarRegiao").classList.add("hidden");
-      renderSelectGestorRegiao("");
-      renderViaturasSelecao([]);
-      renderAgentesSelecao([]);
-    }
-
-    document.getElementById("btnCancelarRegiao").addEventListener("click", resetarFormRegiao);
-
-    document.getElementById("btnSalvarRegiao").addEventListener("click", async () => {
-      const editId = document.getElementById("regiaoEditandoId").value.trim();
-      const nome = document.getElementById("nomeRegiao").value.trim();
-      const tipo = document.getElementById("tipoRegiao").value;
-      const gestorId = document.getElementById("selGestorRegiao").value || null;
-      const viaturaIds = Array.from(document.querySelectorAll(".chk-vtr:checked")).map(c => c.value);
-      const operadorIds = Array.from(document.querySelectorAll(".chk-ag:checked")).map(c => c.value);
-
-      if (!nome) {
-        mostrarStatus("err", "Informe o nome da Região / Especializada.");
-        return;
-      }
-
-      if (gestorId) {
-        const agGestor = agentePorId.get(String(gestorId));
-        if (agGestor && normalizarCredencial(agGestor.nivel_acesso) === "AGENTE") {
-          const { error: errNivel } = await updateResiliente("agentes", gestorId, { nivel_acesso: "GESTOR" });
-          if (!errNivel) agGestor.nivel_acesso = "GESTOR";
-        }
-      }
-
-      if (editId) {
-        const { data: atualizada, error } = await updateResiliente("regioes_operacionais", editId, {
-          nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds
-        });
-
-        if (error) {
-          mostrarStatus("err", `Erro ao salvar região no banco: ${error.message}`);
-          return;
-        }
-
-        regioes = regioes.map(r =>
-          String(r.id) === String(editId)
-            ? {
-                ...r,
-                id: atualizada?.id || r.id,
-                nome,
-                tipo,
-                gestorId: gestorId || "",
-                viaturaIds,
-                operadorIds
-              }
-            : r
-        );
-        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-        mostrarStatus("ok", `<strong>${nome}</strong> atualizada.`);
-      } else {
-        const novoId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
-        const { data: inserida, error } = await insertResiliente("regioes_operacionais", {
-          nome, tipo, gestor_id: gestorId, viatura_ids: viaturaIds, operador_ids: operadorIds, ativo: true
-        });
-
-        if (error) {
-          mostrarStatus("err", `Erro ao cadastrar região no banco: ${error.message}`);
-          return;
-        }
-
-        regioes.push({
-          id: inserida?.id || novoId,
-          nome,
-          tipo,
-          gestorId: gestorId || "",
-          viaturaIds,
-          operadorIds
-        });
-        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-        mostrarStatus("ok", `<strong>${nome}</strong> cadastrada.`);
-      }
-
-      resetarFormRegiao();
-      sincronizarTudo();
-    });
-
-    window.removerViaturaRegiao = async function(regiaoId, viaturaId) {
-      const r = regiaoPorId.get(String(regiaoId));
-      if (!r) return;
-      const novaLista = (r.viaturaIds || []).filter(id => String(id) !== String(viaturaId));
-      const { error } = await updateResiliente("regioes_operacionais", regiaoId, { viatura_ids: novaLista });
-      if (error) {
-        mostrarStatus("err", `Erro ao remover viatura da região: ${error.message}`);
-        return;
-      }
-      r.viaturaIds = novaLista;
-      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-      sincronizarTudo();
-      mostrarStatus("ok", "Viatura removida da região.");
-    };
-
-    window.removerAgenteRegiao = async function(regiaoId, agenteId) {
-      const r = regiaoPorId.get(String(regiaoId));
-      if (!r) return;
-      const novaLista = (r.operadorIds || []).filter(id => String(id) !== String(agenteId));
-      const { error } = await updateResiliente("regioes_operacionais", regiaoId, { operador_ids: novaLista });
-      if (error) {
-        mostrarStatus("err", `Erro ao remover agente da região: ${error.message}`);
-        return;
-      }
-      r.operadorIds = novaLista;
-      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-      sincronizarTudo();
-      mostrarStatus("ok", "Agente removido da região.");
-    };
-
-    window.excluirRegiao = async function(regiaoId) {
-      const r = regiaoPorId.get(String(regiaoId));
-      const { error } = await updateResiliente("regioes_operacionais", regiaoId, { ativo: false });
-      if (error) {
-        mostrarStatus("err", `Erro ao excluir região: ${error.message}`);
-        return;
-      }
-      regioes = regioes.filter(item => String(item.id) !== String(regiaoId));
-      localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
-      if (document.getElementById("regiaoEditandoId").value === String(regiaoId)) resetarFormRegiao();
-      sincronizarTudo();
-      mostrarStatus("ok", `Região <strong>${r?.nome || ""}</strong> removida.`);
-    };
-
-    // --- AGENTES ---
-    function renderAgentes() {
-      const box = document.getElementById("listaAgentesCadastrados");
-      const termo = document.getElementById("filtroAgentes").value.trim().toLowerCase();
-
-      const filtrados = agentes.filter(a => {
-        if (!termo) return true;
-        const regsAg = (regioesPorAgenteId.get(String(a.id)) || []).map(r => r.nome).join(" ");
-        const alvo = `${a.matricula || ""} ${a.graduacao || ""} ${a.nome_guerra || ""} ${a.nome_completo || ""} ${a.whatsapp || ""} ${a.armamento_autorizado || ""} ${regsAg}`.toLowerCase();
-        return alvo.includes(termo);
-      });
-
-      if (!filtrados.length) {
-        box.innerHTML = `<div class="vazio">Nenhum agente encontrado.</div>`;
-        return;
-      }
-
-      box.innerHTML = filtrados.map(a => {
-        const regsAg = regioesPorAgenteId.get(String(a.id)) || [];
-        const regsTexto = regsAg.length ? regsAg.map(r => r.nome).join(", ") : "Sem região designada";
-        return `
-          <div class="item-card">
-            <div class="item-flex">
-              <div>
-                <strong>${nomeAgente(a)}</strong> — ${a.nome_completo || "Sem nome completo"}
-              </div>
-              <div class="item-acoes">
-                <span class="pill">${normalizarCredencial(a.nivel_acesso)}</span>
-                <span class="pill ${a.ativo !== false ? "pill-ativo" : "pill-inativo"}">${a.ativo !== false ? "Ativo" : "Inativo"}</span>
-                <button type="button" class="btn btn-warn btn-sm" onclick="editarAgente('${a.id}')">Editar</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="excluirAgente('${a.id}')">Excluir</button>
-              </div>
-            </div>
-            <div class="item-meta">
-              <div><strong>Nascimento:</strong> ${a.data_nascimento || "—"} • <strong>Tipo Sanguíneo:</strong> ${a.tipagem_sanguinea || "—"} • <strong>Armamento:</strong> ${a.armamento_autorizado || "—"}</div>
-              <div><strong>Telefone:</strong> ${a.telefone || "—"} • <strong>WhatsApp:</strong> ${a.whatsapp || "—"} • <strong>Contato Familiar:</strong> ${a.contato_familiar || "—"}</div>
-              <div><strong>Regiões:</strong> ${regsTexto}</div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    window.editarAgente = function(id) {
-      const a = agentePorId.get(String(id));
-      if (!a) return;
-      document.getElementById("agenteEditandoId").value = a.id;
-      document.getElementById("agenteMatricula").value = a.matricula || "";
-      document.getElementById("agenteNomeCompleto").value = a.nome_completo || "";
-      document.getElementById("agenteNomeGuerra").value = a.nome_guerra || "";
-      document.getElementById("agenteGraduacao").value = a.graduacao || "";
-      document.getElementById("agenteDataNascimento").value = a.data_nascimento || "";
-      document.getElementById("agenteTipagem").value = a.tipagem_sanguinea || "";
-      document.getElementById("agenteTelefone").value = a.telefone || "";
-      document.getElementById("agenteWhatsapp").value = a.whatsapp || "";
-      document.getElementById("agenteContatoFamiliar").value = a.contato_familiar || "";
-      document.getElementById("agenteArmamento").value = a.armamento_autorizado || "";
-      document.getElementById("agenteNivel").value = normalizarCredencial(a.nivel_acesso);
-      document.getElementById("agenteSenha").value = "";
-      document.getElementById("agenteAtivo").value = String(a.ativo !== false);
-      document.getElementById("tituloFormAgente").textContent = `Editando Agente: ${nomeAgente(a)}`;
-      document.getElementById("btnSalvarAgente").textContent = "Salvar Alterações";
-      document.getElementById("btnCancelarAgente").classList.remove("hidden");
-    };
-
-    function resetarFormAgente() {
+    // =========================================================================
+    // AGENTES (CRUD)
+    // =========================================================================
+    function limparFormAgente() {
       document.getElementById("agenteEditandoId").value = "";
+      document.getElementById("tituloFormAgente").textContent = "Cadastrar / Editar Agente";
       document.getElementById("agenteMatricula").value = "";
       document.getElementById("agenteNomeCompleto").value = "";
       document.getElementById("agenteNomeGuerra").value = "";
@@ -1471,672 +803,548 @@
       document.getElementById("agenteNivel").value = "AGENTE";
       document.getElementById("agenteSenha").value = "";
       document.getElementById("agenteAtivo").value = "true";
-      document.getElementById("tituloFormAgente").textContent = "Cadastrar / Editar Agente";
-      document.getElementById("btnSalvarAgente").textContent = "Salvar Agente";
       document.getElementById("btnCancelarAgente").classList.add("hidden");
     }
 
-    document.getElementById("btnCancelarAgente").addEventListener("click", resetarFormAgente);
-    document.getElementById("filtroAgentes").addEventListener("input", renderAgentes);
+    function editarAgente(id) {
+      const ag = estado.agentes.find((item) => String(item.id) === String(id));
+      if (!ag) return;
 
-    document.getElementById("btnSalvarAgente").addEventListener("click", async () => {
-      const editId = document.getElementById("agenteEditandoId").value.trim();
-      const matricula = document.getElementById("agenteMatricula").value.trim();
-      const nome_completo = document.getElementById("agenteNomeCompleto").value.trim();
-      const nome_guerra = document.getElementById("agenteNomeGuerra").value.trim();
-      const graduacao = document.getElementById("agenteGraduacao").value;
-      const data_nascimento = document.getElementById("agenteDataNascimento").value || null;
-      const tipagem_sanguinea = document.getElementById("agenteTipagem").value || null;
-      const telefone = document.getElementById("agenteTelefone").value.trim() || null;
-      const whatsapp = document.getElementById("agenteWhatsapp").value.trim() || null;
-      const contato_familiar = document.getElementById("agenteContatoFamiliar").value.trim() || null;
-      const armamento_autorizado = document.getElementById("agenteArmamento").value.trim() || null;
-      const nivel_acesso = normalizarCredencial(document.getElementById("agenteNivel").value);
-      const senha = document.getElementById("agenteSenha").value.trim();
-      const ativo = document.getElementById("agenteAtivo").value === "true";
+      document.getElementById("agenteEditandoId").value = ag.id;
+      document.getElementById("tituloFormAgente").textContent = `Editando Agente #${ag.id}`;
+      document.getElementById("agenteMatricula").value = ag.matricula || "";
+      document.getElementById("agenteNomeCompleto").value = ag.nome_completo || "";
+      document.getElementById("agenteNomeGuerra").value = ag.nome_guerra || "";
+      document.getElementById("agenteGraduacao").value = ag.graduacao || "";
+      document.getElementById("agenteDataNascimento").value = ag.data_nascimento || "";
+      document.getElementById("agenteTipagem").value = ag.tipagem_sanguinea || "";
+      document.getElementById("agenteTelefone").value = ag.telefone || "";
+      document.getElementById("agenteWhatsapp").value = ag.whatsapp || "";
+      document.getElementById("agenteContatoFamiliar").value = ag.contato_familiar || "";
+      document.getElementById("agenteArmamento").value = ag.armamento_autorizado || "";
+      document.getElementById("agenteNivel").value = ag.nivel_acesso || "AGENTE";
+      document.getElementById("agenteSenha").value = ag.senha || "";
+      document.getElementById("agenteAtivo").value = String(ag.ativo !== false);
+      document.getElementById("btnCancelarAgente").classList.remove("hidden");
 
-      if (!matricula || (!nome_guerra && !nome_completo)) {
-        mostrarStatus("err", "Informe matrícula e nome de guerra ou nome completo.");
-        return;
-      }
-
-      const payload = {
-        matricula,
-        nome_completo,
-        nome_guerra,
-        graduacao,
-        data_nascimento,
-        tipagem_sanguinea,
-        telefone,
-        whatsapp,
-        contato_familiar,
-        armamento_autorizado,
-        nivel_acesso,
-        ativo
-      };
-      if (senha) payload.senha = senha;
-
-      if (editId) {
-        const { data: atualizado, error, colunasRemovidas } = await updateResiliente("agentes", editId, payload);
-        if (error) {
-          mostrarStatus("err", `Erro ao atualizar agente: ${error.message}`);
-          return;
-        }
-        agentes = agentes.map(a => String(a.id) === String(editId) ? { ...a, ...payload, ...(atualizado || {}) } : a);
-        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-        mostrarStatus("ok", `Agente atualizado.${avisoCol}`);
-      } else {
-        if (!payload.senha) payload.senha = "123456";
-        const { data: inserido, error, colunasRemovidas } = await insertResiliente("agentes", payload);
-        if (error) {
-          mostrarStatus("err", `Erro ao cadastrar agente: ${error.message}`);
-          return;
-        }
-        agentes.push(inserido || { id: String(Date.now()), ...payload });
-        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-        mostrarStatus("ok", `Agente cadastrado.${avisoCol}`);
-      }
-
-      resetarFormAgente();
-      sincronizarTudo();
-    });
-
-    window.excluirAgente = async function(id) {
-      const ag = agentePorId.get(String(id));
-      const { error } = await db.from("agentes").delete().eq("id", id);
-      if (error) {
-        const { error: updErr } = await updateResiliente("agentes", id, { ativo: false });
-        if (updErr) {
-          mostrarStatus("err", `Erro ao excluir agente: ${updErr.message}`);
-          return;
-        }
-      }
-      agentes = agentes.filter(a => String(a.id) !== String(id));
-      const falhasReg = await limparReferenciasEmRegioes({ agenteId: id });
-      if (document.getElementById("agenteEditandoId").value === String(id)) resetarFormAgente();
-      sincronizarTudo();
-      if (falhasReg.length) {
-        mostrarStatus("err", `Agente removido, mas houve aviso ao atualizar regiões: ${falhasReg.join("; ")}`);
-      } else {
-        mostrarStatus("ok", `Agente <strong>${ag ? nomeAgente(ag) : ""}</strong> removido e desvinculado das regiões.`);
-      }
-    };
-
-    // --- VIATURAS ---
-    function renderViaturas() {
-      const box = document.getElementById("listaViaturasCadastradas");
-      const termo = document.getElementById("filtroViaturas").value.trim().toLowerCase();
-
-      const filtradas = viaturas.filter(v => {
-        if (!termo) return true;
-        const reg = regiaoPorViaturaId.get(String(v.id));
-        const sit = v.status || v.situacao || "";
-        const alvo = `${v.prefixo || ""} ${v.placa || ""} ${v.modelo || ""} ${v.marca || ""} ${sit} ${reg?.nome || ""}`.toLowerCase();
-        return alvo.includes(termo);
-      });
-
-      if (!filtradas.length) {
-        box.innerHTML = `<div class="vazio">Nenhuma viatura encontrada.</div>`;
-        return;
-      }
-
-      box.innerHTML = filtradas.map(v => {
-        const reg = regiaoPorViaturaId.get(String(v.id));
-        const sit = v.status || v.situacao || "DISPONIVEL";
-        return `
-          <div class="item-card item-flex">
-            <div>
-              <strong>${v.prefixo}</strong> ${v.placa ? `• Placa ${v.placa}` : ""}
-              <div class="item-sub">${v.marca || "Marca —"} • ${v.modelo || "Modelo —"} • Região: <strong>${reg ? reg.nome : "Sem região"}</strong></div>
-            </div>
-            <div class="item-acoes">
-              <span class="pill">${sit}</span>
-              <button type="button" class="btn btn-warn btn-sm" onclick="editarViatura('${v.id}')">Editar</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="excluirViatura('${v.id}')">Excluir</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+      document.querySelector('[data-aba="aba-agentes"]').click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    window.editarViatura = function(id) {
-      const v = viaturaPorId.get(String(id));
-      if (!v) return;
-      document.getElementById("viaturaEditandoId").value = v.id;
-      document.getElementById("vtrPrefixo").value = v.prefixo || "";
-      document.getElementById("vtrPlaca").value = v.placa || "";
-      document.getElementById("vtrModelo").value = v.modelo || "";
-      document.getElementById("vtrMarca").value = v.marca || "";
-      document.getElementById("vtrStatus").value = v.status || v.situacao || "DISPONIVEL";
-      document.getElementById("tituloFormViatura").textContent = `Editando Viatura: ${v.prefixo}`;
-      document.getElementById("btnSalvarViatura").textContent = "Salvar Alterações";
-      document.getElementById("btnCancelarViatura").classList.remove("hidden");
-    };
+    async function salvarAgente() {
+      limparStatus();
+      if (!supabaseClient) {
+        mostrarStatus("Supabase não configurado.", "err");
+        return;
+      }
 
-    function resetarFormViatura() {
+      const idEditando = document.getElementById("agenteEditandoId").value;
+      const nivelSelect = document.getElementById("agenteNivel").value;
+
+      const payload = {
+        matricula: document.getElementById("agenteMatricula").value.trim(),
+        nome_completo: document.getElementById("agenteNomeCompleto").value.trim(),
+        nome_guerra: document.getElementById("agenteNomeGuerra").value.trim(),
+        graduacao: document.getElementById("agenteGraduacao").value,
+        data_nascimento: document.getElementById("agenteDataNascimento").value || null,
+        tipagem_sanguinea: document.getElementById("agenteTipagem").value || null,
+        telefone: document.getElementById("agenteTelefone").value.trim() || null,
+        whatsapp: document.getElementById("agenteWhatsapp").value.trim() || null,
+        contato_familiar: document.getElementById("agenteContatoFamiliar").value.trim() || null,
+        armamento_autorizado: document.getElementById("agenteArmamento").value.trim() || null,
+        nivel_acesso: nivelSelect,
+        ativo: document.getElementById("agenteAtivo").value === "true"
+      };
+
+      const senhaVal = document.getElementById("agenteSenha").value;
+      if (senhaVal) {
+        payload.senha = senhaVal;
+      } else if (!idEditando) {
+        payload.senha = SENHA_MASTER_PADRAO;
+      }
+
+      if (!payload.matricula || !payload.nome_completo) {
+        mostrarStatus("Preencha pelo menos Matrícula e Nome Completo.", "err");
+        return;
+      }
+
+      let resp;
+      if (idEditando) {
+        resp = await supabaseClient.from("agentes").update(payload).eq("id", idEditando).select();
+      } else {
+        resp = await supabaseClient.from("agentes").insert([payload]).select();
+      }
+
+      if (resp.error) {
+        mostrarStatus(`Erro ao salvar agente: ${resp.error.message}`, "err");
+        return;
+      }
+
+      mostrarStatus(idEditando ? "Agente atualizado com sucesso!" : "Agente cadastrado com sucesso!", "ok");
+      limparFormAgente();
+      await carregarTudo();
+    }
+
+    async function excluirAgente(id) {
+      if (!supabaseClient) return;
+      if (!confirm("Deseja realmente excluir este agente?")) return;
+      const { error } = await supabaseClient.from("agentes").delete().eq("id", id);
+      if (error) {
+        mostrarStatus(`Erro ao excluir agente: ${error.message}`, "err");
+        return;
+      }
+      mostrarStatus("Agente removido.", "ok");
+      await carregarTudo();
+    }
+
+    function renderizarAgentes() {
+      const container = document.getElementById("listaAgentesCadastrados");
+      const termo = (document.getElementById("filtroAgentes")?.value || "").toLowerCase().trim();
+
+      const filtrados = estado.agentes.filter((ag) => {
+        if (!termo) return true;
+        return [ag.matricula, ag.nome_completo, ag.nome_guerra, ag.graduacao, ag.nivel_acesso]
+          .some((v) => String(v || "").toLowerCase().includes(termo));
+      });
+
+      if (!filtrados.length) {
+        container.innerHTML = `<p class="vazio">Nenhum agente encontrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtrados.map((ag) => `
+        <div class="item-card">
+          <div class="item-flex">
+            <div>
+              <strong>${escaparHtml(ag.nome_guerra || ag.nome_completo)}</strong>
+              <span class="pill">${escaparHtml(ag.nivel_acesso || "AGENTE")}</span>
+              <span class="pill ${ag.ativo === false ? "pill-inativo" : "pill-ativo"}">${ag.ativo === false ? "Inativo" : "Ativo"}</span>
+              <div class="item-sub">Matrícula: <strong>${escaparHtml(ag.matricula)}</strong> • ${escaparHtml(ag.nome_completo)} • ${escaparHtml(ag.graduacao || "Sem graduação")}</div>
+            </div>
+            <div class="item-acoes">
+              <button type="button" class="btn btn-primary btn-sm" onclick="editarAgente('${ag.id}')">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="excluirAgente('${ag.id}')">Excluir</button>
+            </div>
+          </div>
+          <div class="item-meta">
+            <div><strong>Tipo sanguíneo:</strong> ${escaparHtml(ag.tipagem_sanguinea || "-")} • <strong>Telefone:</strong> ${escaparHtml(ag.telefone || "-")} • <strong>WhatsApp:</strong> ${escaparHtml(ag.whatsapp || "-")}</div>
+            <div><strong>Armamento:</strong> ${escaparHtml(ag.armamento_autorizado || "-")} • <strong>Contato familiar:</strong> ${escaparHtml(ag.contato_familiar || "-")}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // VIATURAS (CRUD)
+    // =========================================================================
+    function limparFormViatura() {
       document.getElementById("viaturaEditandoId").value = "";
+      document.getElementById("tituloFormViatura").textContent = "Cadastrar / Editar Viatura";
       document.getElementById("vtrPrefixo").value = "";
       document.getElementById("vtrPlaca").value = "";
       document.getElementById("vtrModelo").value = "";
       document.getElementById("vtrMarca").value = "";
       document.getElementById("vtrStatus").value = "DISPONIVEL";
-      document.getElementById("tituloFormViatura").textContent = "Cadastrar / Editar Viatura";
-      document.getElementById("btnSalvarViatura").textContent = "Salvar Viatura";
       document.getElementById("btnCancelarViatura").classList.add("hidden");
     }
 
-    document.getElementById("btnCancelarViatura").addEventListener("click", resetarFormViatura);
-    document.getElementById("filtroViaturas").addEventListener("input", renderViaturas);
+    function editarViatura(id) {
+      const vtr = estado.viaturas.find((item) => String(item.id) === String(id));
+      if (!vtr) return;
 
-    document.getElementById("btnSalvarViatura").addEventListener("click", async () => {
-      const editId = document.getElementById("viaturaEditandoId").value.trim();
-      const prefixo = document.getElementById("vtrPrefixo").value.trim();
-      const placa = document.getElementById("vtrPlaca").value.trim();
-      const modelo = document.getElementById("vtrModelo").value.trim();
-      const marca = document.getElementById("vtrMarca").value.trim();
-      const status = document.getElementById("vtrStatus").value;
-
-      if (!prefixo) {
-        mostrarStatus("err", "Informe o prefixo da viatura.");
-        return;
-      }
-
-      const payload = { prefixo, placa, modelo, marca, status, situacao: status };
-
-      if (editId) {
-        const { data: atualizada, error, colunasRemovidas } = await updateResiliente("viaturas", editId, payload);
-        if (error) {
-          mostrarStatus("err", `Erro ao atualizar viatura: ${error.message}`);
-          return;
-        }
-        viaturas = viaturas.map(v => String(v.id) === String(editId) ? { ...v, ...payload, ...(atualizada || {}) } : v);
-        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-        mostrarStatus("ok", `Viatura atualizada.${avisoCol}`);
-      } else {
-        const { data: inserida, error, colunasRemovidas } = await insertResiliente("viaturas", payload);
-        if (error) {
-          mostrarStatus("err", `Erro ao cadastrar viatura: ${error.message}`);
-          return;
-        }
-        viaturas.push(inserida || { id: String(Date.now()), ...payload });
-        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-        mostrarStatus("ok", `Viatura cadastrada.${avisoCol}`);
-      }
-
-      resetarFormViatura();
-      sincronizarTudo();
-    });
-
-    window.excluirViatura = async function(id) {
-      const vtr = viaturaPorId.get(String(id));
-      const { error } = await db.from("viaturas").delete().eq("id", id);
-      if (error) {
-        mostrarStatus("err", `Erro ao excluir viatura: ${error.message}`);
-        return;
-      }
-      viaturas = viaturas.filter(v => String(v.id) !== String(id));
-      const falhasReg = await limparReferenciasEmRegioes({ viaturaId: id });
-      if (document.getElementById("viaturaEditandoId").value === String(id)) resetarFormViatura();
-      sincronizarTudo();
-      if (falhasReg.length) {
-        mostrarStatus("err", `Viatura excluída, mas houve aviso ao atualizar regiões: ${falhasReg.join("; ")}`);
-      } else {
-        mostrarStatus("ok", `Viatura <strong>${vtr?.prefixo || ""}</strong> excluída e removida das regiões.`);
-      }
-    };
-
-    // --- ÓRGÃOS PÚBLICOS (GPS ATUAL OU MANUAL + EDITAR/REMOVER) & GRUPOS VISITADOS NO DIA VIGENTE ---
-    document.getElementById("btnCapturarGpsOrgao").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        mostrarStatus("err", "GPS não disponível neste dispositivo/navegador. Preencha latitude e longitude manualmente.");
-        return;
-      }
-
-      mostrarStatus("ok", "Capturando localização GPS atual...");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          document.getElementById("orgaoLat").value = pos.coords.latitude.toFixed(6);
-          document.getElementById("orgaoLng").value = pos.coords.longitude.toFixed(6);
-          mostrarStatus("ok", `GPS capturado no local (${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}).`);
-        },
-        () => {
-          mostrarStatus("err", "Não foi possível obter o GPS atual. Verifique a permissão de localização ou digite as coordenadas manualmente.");
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    });
-
-    function limparFormOrgao() {
-      document.getElementById("orgaoEditandoId").value = "";
-      document.getElementById("orgaoNome").value = "";
-      document.getElementById("orgaoCategoria").value = "unidades_de_ensino";
-      document.getElementById("orgaoRaio").value = "80";
-      document.getElementById("orgaoLat").value = "";
-      document.getElementById("orgaoLng").value = "";
-      document.getElementById("orgaoEndereco").value = "";
-      document.getElementById("tituloFormOrgao").textContent = "Adicionar / Editar Órgão Público";
-      document.getElementById("btnSalvarOrgao").textContent = "Adicionar Órgão Público";
-      document.getElementById("btnCancelarOrgao").classList.add("hidden");
+      document.getElementById("viaturaEditandoId").value = vtr.id;
+      document.getElementById("tituloFormViatura").textContent = `Editando Viatura #${vtr.id}`;
+      document.getElementById("vtrPrefixo").value = vtr.prefixo || "";
+      document.getElementById("vtrPlaca").value = vtr.placa || "";
+      document.getElementById("vtrModelo").value = vtr.modelo || "";
+      document.getElementById("vtrMarca").value = vtr.marca || "";
+      document.getElementById("vtrStatus").value = vtr.status || "DISPONIVEL";
+      document.getElementById("btnCancelarViatura").classList.remove("hidden");
     }
 
-    document.getElementById("btnLimparFormOrgao").addEventListener("click", limparFormOrgao);
-    document.getElementById("btnCancelarOrgao").addEventListener("click", limparFormOrgao);
-    document.getElementById("filtroOrgaos").addEventListener("input", renderOrgaos);
-
-    window.editarOrgao = function(id) {
-      const o = orgaoPorId.get(String(id));
-      if (!o) return;
-      const coords = extrairLatLng(o);
-      document.getElementById("orgaoEditandoId").value = o.id;
-      document.getElementById("orgaoNome").value = o.nome || "";
-      document.getElementById("orgaoCategoria").value = o.categoria || "outro";
-      document.getElementById("orgaoRaio").value = o.raio_metros || 80;
-      document.getElementById("orgaoLat").value = coords ? coords.lat.toFixed(6) : "";
-      document.getElementById("orgaoLng").value = coords ? coords.lng.toFixed(6) : "";
-      document.getElementById("orgaoEndereco").value = o.endereco || "";
-      document.getElementById("tituloFormOrgao").textContent = `Editando Órgão Público: ${o.nome}`;
-      document.getElementById("btnSalvarOrgao").textContent = "Salvar Alterações do Órgão";
-      document.getElementById("btnCancelarOrgao").classList.remove("hidden");
-      document.getElementById("tituloFormOrgao").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    window.removerOrgao = async function(id) {
-      const o = orgaoPorId.get(String(id));
-      if (!o) return;
-      const { error } = await db.from("orgaos_publicos").delete().eq("id", id);
-      if (error) {
-        const { error: updErr } = await updateResiliente("orgaos_publicos", id, { ativo: false });
-        if (updErr) {
-          mostrarStatus("err", `Erro ao remover órgão: ${updErr.message}`);
-          return;
-        }
-      }
-      orgaos = orgaos.filter(item => String(item.id) !== String(id));
-      if (document.getElementById("orgaoEditandoId").value === String(id)) limparFormOrgao();
-      sincronizarTudo();
-      mostrarStatus("ok", `Órgão <strong>${o.nome}</strong> removido.`);
-    };
-
-    window.alternarDetalheOrgaoHoje = function(orgaoId) {
-      orgaoExpandidoHojeId = (String(orgaoExpandidoHojeId) === String(orgaoId)) ? null : String(orgaoId);
-      renderGruposVisitadosHoje();
-    };
-
-    function renderGruposVisitadosHoje() {
-      const hojeStr = new Date().toLocaleDateString("pt-BR");
-      document.getElementById("textoDataVigente").textContent =
-        `Dia vigente: ${hojeStr} • Lista em tempo real dos grupos de órgãos cadastrados visitados hoje`;
-
-      const box = document.getElementById("painelGruposVisitadosHoje");
-      const grupos = new Map();
-
-      for (const p of passagens) {
-        const ts = p.passou_em || p.registrado_em || p.created_at;
-        if (!eDiaVigente(ts)) continue;
-
-        const orgao = orgaoPorId.get(String(p.orgao_id));
-        const grupoKey = orgao?.categoria || p.categoria || "outro";
-        const orgaoId = orgao?.id || p.orgao_id || p.orgao_nome || "orgao";
-        const orgaoNome = orgao?.nome || p.orgao_nome || "Órgão Público";
-
-        if (!grupos.has(grupoKey)) {
-          grupos.set(grupoKey, {
-            chave: grupoKey,
-            titulo: NOMES_GRUPO[grupoKey] || grupoKey,
-            totalVisitas: 0,
-            orgaos: new Map()
-          });
-        }
-
-        const g = grupos.get(grupoKey);
-        g.totalVisitas += 1;
-
-        if (!g.orgaos.has(String(orgaoId))) {
-          g.orgaos.set(String(orgaoId), { id: String(orgaoId), nome: orgaoNome, registros: [] });
-        }
-        g.orgaos.get(String(orgaoId)).registros.push({
-          ts,
-          viatura: p.viatura_prefixo || (p.viatura_id ? viaturaPorId.get(String(p.viatura_id))?.prefixo : "") || ""
-        });
-      }
-
-      if (!grupos.size) {
-        box.innerHTML = `<div class="vazio">Nenhum órgão público cadastrado foi visitado no dia vigente (${hojeStr}) até o momento.</div>`;
+    async function salvarViatura() {
+      limparStatus();
+      if (!supabaseClient) {
+        mostrarStatus("Supabase não configurado.", "err");
         return;
       }
 
-      const listaGrupos = Array.from(grupos.values()).sort((a, b) => b.totalVisitas - a.totalVisitas);
+      const idEditando = document.getElementById("viaturaEditandoId").value;
+      const payload = {
+        prefixo: document.getElementById("vtrPrefixo").value.trim(),
+        placa: document.getElementById("vtrPlaca").value.trim().toUpperCase(),
+        modelo: document.getElementById("vtrModelo").value.trim(),
+        marca: document.getElementById("vtrMarca").value.trim(),
+        status: document.getElementById("vtrStatus").value
+      };
 
-      box.innerHTML = listaGrupos.map(g => {
-        const listaOrgaos = Array.from(g.orgaos.values()).sort((a, b) => b.registros.length - a.registros.length);
+      if (!payload.prefixo) {
+        mostrarStatus("Informe o prefixo da viatura.", "err");
+        return;
+      }
 
-        const orgaosHtml = listaOrgaos.map(o => {
-          const expandido = String(orgaoExpandidoHojeId) === String(o.id);
-          const horariosHtml = expandido
-            ? `<div class="horarios-dia">${o.registros.map(r => `
-                <span class="horario-chip">🕒 <strong>${formatarHora(r.ts)}</strong> (${formatarDataHora(r.ts)})${r.viatura ? ` • VTR: ${r.viatura}` : ""}</span>
-              `).join("")}</div>`
-            : "";
+      const resp = idEditando
+        ? await supabaseClient.from("viaturas").update(payload).eq("id", idEditando).select()
+        : await supabaseClient.from("viaturas").insert([payload]).select();
 
-          return `
-            <div class="orgao-dia-linha" onclick="alternarDetalheOrgaoHoje('${o.id}')">
-              <div class="item-flex">
-                <div>
-                  <strong>${o.nome}</strong>
-                  <span class="item-sub" style="margin-left:6px;">${expandido ? "▲ ocultar horários" : "▼ ver horários"}</span>
-                </div>
-                <span class="pill-live">${o.registros.length}x hoje</span>
-              </div>
-              ${horariosHtml}
-            </div>
-          `;
-        }).join("");
+      if (resp.error) {
+        mostrarStatus(`Erro ao salvar viatura: ${resp.error.message}`, "err");
+        return;
+      }
 
-        return `
-          <div class="grupo-bloco">
-            <div class="grupo-topo">
-              <div>
-                <strong>${g.titulo}</strong>
-                <span class="item-sub" style="margin-left:6px;">${listaOrgaos.length} órgão(s) visitado(s) hoje</span>
-              </div>
-              <span class="pill">${g.totalVisitas} visita(s) no grupo</span>
-            </div>
-            ${orgaosHtml}
-          </div>
-        `;
-      }).join("");
+      mostrarStatus(idEditando ? "Viatura atualizada!" : "Viatura cadastrada!", "ok");
+      limparFormViatura();
+      await carregarTudo();
     }
 
-    function renderOrgaos() {
-      const box = document.getElementById("listaOrgaosCadastrados");
-      const termo = (document.getElementById("filtroOrgaos")?.value || "").trim().toLowerCase();
+    async function excluirViatura(id) {
+      if (!supabaseClient) return;
+      if (!confirm("Deseja excluir esta viatura?")) return;
+      const { error } = await supabaseClient.from("viaturas").delete().eq("id", id);
+      if (error) {
+        mostrarStatus(`Erro ao excluir viatura: ${error.message}`, "err");
+        return;
+      }
+      mostrarStatus("Viatura removida.", "ok");
+      await carregarTudo();
+    }
 
-      const filtrados = orgaos.filter(o => {
+    function renderizarViaturas() {
+      const container = document.getElementById("listaViaturasCadastradas");
+      const termo = (document.getElementById("filtroViaturas")?.value || "").toLowerCase().trim();
+
+      const filtradas = estado.viaturas.filter((v) => {
         if (!termo) return true;
-        const coords = extrairLatLng(o);
-        const coordTexto = coords ? `${coords.lat.toFixed(6)} ${coords.lng.toFixed(6)}` : "";
-        const grupoTexto = NOMES_GRUPO[o.categoria] || o.categoria || "";
-        return `${o.nome || ""} ${o.categoria || ""} ${grupoTexto} ${o.endereco || ""} ${coordTexto}`.toLowerCase().includes(termo);
+        return [v.prefixo, v.placa, v.modelo, v.marca, v.status]
+          .some((val) => String(val || "").toLowerCase().includes(termo));
       });
 
-      if (!filtrados.length) {
-        box.innerHTML = `<div class="vazio">Nenhum órgão público encontrado.</div>`;
+      if (!filtradas.length) {
+        container.innerHTML = `<p class="vazio">Nenhuma viatura cadastrada.</p>`;
         return;
       }
 
-      box.innerHTML = filtrados.map(o => {
-        const coords = extrairLatLng(o);
-        const coordTexto = coords ? ` • Lat/Lng: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}` : "";
-        return `
-          <div class="item-card item-flex">
+      container.innerHTML = filtradas.map((v) => `
+        <div class="item-card">
+          <div class="item-flex">
             <div>
-              <strong>${o.nome}</strong>
-              <div class="item-sub">${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} • Raio: ${o.raio_metros || 80}m${coordTexto}${o.endereco ? ` • ${o.endereco}` : ""}</div>
+              <strong>${escaparHtml(v.prefixo)}</strong>
+              <span class="pill">${escaparHtml(v.status || "DISPONIVEL")}</span>
+              <div class="item-sub">Placa: <strong>${escaparHtml(v.placa || "-")}</strong> • ${escaparHtml(v.marca || "")} ${escaparHtml(v.modelo || "")}</div>
             </div>
             <div class="item-acoes">
-              <span class="pill">${o.categoria || "outro"}</span>
-              <button type="button" class="btn btn-warn btn-sm" onclick="editarOrgao('${o.id}')">Editar</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="removerOrgao('${o.id}')">Remover</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="editarViatura('${v.id}')">Editar</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="excluirViatura('${v.id}')">Excluir</button>
             </div>
           </div>
-        `;
-      }).join("");
+        </div>
+      `).join("");
     }
 
-    document.getElementById("btnSalvarOrgao").addEventListener("click", async () => {
-      const editId = document.getElementById("orgaoEditandoId").value.trim();
-      const nome = document.getElementById("orgaoNome").value.trim();
-      const categoria = document.getElementById("orgaoCategoria").value;
-      const raio_metros = Number(document.getElementById("orgaoRaio").value) || 80;
-      const lat = Number(document.getElementById("orgaoLat").value.trim().replace(",", "."));
-      const lng = Number(document.getElementById("orgaoLng").value.trim().replace(",", "."));
-      const endereco = document.getElementById("orgaoEndereco").value.trim();
+    // =========================================================================
+    // REGIÕES & DISTRIBUIÇÃO (CRUD)
+    // =========================================================================
+    function limparFormRegiao() {
+      document.getElementById("regiaoEditandoId").value = "";
+      document.getElementById("tituloFormRegiao").textContent = "Criar / Configurar Região ou Especializada";
+      document.getElementById("nomeRegiao").value = "";
+      document.getElementById("tipoRegiao").value = "REGIAO";
+      document.getElementById("selGestorRegiao").value = "";
+      document.getElementById("btnCancelarRegiao").classList.add("hidden");
+      popularSelecoesRegiao(null);
+    }
 
-      if (!nome) {
-        mostrarStatus("err", "Informe o nome do órgão / unidade pública.");
-        return;
-      }
+    function popularSelecoesRegiao(regiaoAtual) {
+      const selGestor = document.getElementById("selGestorRegiao");
+      const gestorAtualId = regiaoAtual?.gestor_id ? String(regiaoAtual.gestor_id) : "";
 
-      if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-        mostrarStatus("err", "Coordenadas inválidas. Capture pelo GPS atual ou informe latitude (-90 a 90) e longitude (-180 a 180) válidas.");
-        return;
-      }
+      selGestor.innerHTML = `<option value="">Selecione o gestor da região...</option>` +
+        estado.agentes
+          .filter((a) => a.ativo !== false)
+          .map((a) => {
+            const label = `${a.nome_guerra || a.nome_completo} (${a.matricula})`;
+            const sel = String(a.id) === gestorAtualId ? "selected" : "";
+            return `<option value="${a.id}" ${sel}>${escaparHtml(label)}</option>`;
+          }).join("");
 
-      const duplicado = orgaos.find(o => {
-        if (editId && String(o.id) === String(editId)) return false;
-        const mesmoNome = String(o.nome || "").trim().toLowerCase() === nome.toLowerCase();
-        const c = extrairLatLng(o);
-        const mesmaCoord = c && Math.abs(c.lat - lat) < 0.0001 && Math.abs(c.lng - lng) < 0.0001;
-        return mesmoNome || mesmaCoord;
+      const viaturasJaDestinadas = new Set();
+      estado.regioes.forEach((r) => {
+        if (regiaoAtual && String(r.id) === String(regiaoAtual.id)) return;
+        (r.viaturas_ids || []).forEach((vid) => viaturasJaDestinadas.add(String(vid)));
       });
 
-      if (duplicado) {
-        mostrarStatus("err", `Já existe um órgão cadastrado semelhante: <strong>${duplicado.nome}</strong>.`);
+      const vtrsSelecionadas = new Set((regiaoAtual?.viaturas_ids || []).map(String));
+      const boxVtrs = document.getElementById("listaViaturasSelecao");
+      const vtrsDisponiveis = estado.viaturas.filter((v) => !viaturasJaDestinadas.has(String(v.id)) || vtrsSelecionadas.has(String(v.id)));
+
+      boxVtrs.innerHTML = vtrsDisponiveis.length
+        ? vtrsDisponiveis.map((v) => `
+            <label class="item-check">
+              <input type="checkbox" name="vtrRegiao" value="${v.id}" ${vtrsSelecionadas.has(String(v.id)) ? "checked" : ""} />
+              <span>${escaparHtml(v.prefixo)} — ${escaparHtml(v.modelo || v.placa || "")}</span>
+            </label>
+          `).join("")
+        : `<span class="vazio">Nenhuma viatura disponível para destinação.</span>`;
+
+      const agsSelecionados = new Set((regiaoAtual?.agentes_ids || []).map(String));
+      const boxAgs = document.getElementById("listaAgentesSelecao");
+
+      boxAgs.innerHTML = estado.agentes.length
+        ? estado.agentes.map((a) => `
+            <label class="item-check">
+              <input type="checkbox" name="agRegiao" value="${a.id}" ${agsSelecionados.has(String(a.id)) ? "checked" : ""} />
+              <span>${escaparHtml(a.nome_guerra || a.nome_completo)} (${escaparHtml(a.matricula)})</span>
+            </label>
+          `).join("")
+        : `<span class="vazio">Nenhum agente cadastrado.</span>`;
+    }
+
+    function editarRegiao(id) {
+      const reg = estado.regioes.find((r) => String(r.id) === String(id));
+      if (!reg) return;
+
+      document.getElementById("regiaoEditandoId").value = reg.id;
+      document.getElementById("tituloFormRegiao").textContent = `Editando: ${reg.nome}`;
+      document.getElementById("nomeRegiao").value = reg.nome || "";
+      document.getElementById("tipoRegiao").value = reg.tipo || "REGIAO";
+      document.getElementById("btnCancelarRegiao").classList.remove("hidden");
+      popularSelecoesRegiao(reg);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function salvarRegiao() {
+      limparStatus();
+      if (!supabaseClient) {
+        mostrarStatus("Supabase não configurado.", "err");
+        return;
+      }
+
+      const idEditando = document.getElementById("regiaoEditandoId").value;
+      const nome = document.getElementById("nomeRegiao").value.trim();
+      const tipo = document.getElementById("tipoRegiao").value;
+      const gestorId = document.getElementById("selGestorRegiao").value || null;
+      const viaturasIds = Array.from(document.querySelectorAll('input[name="vtrRegiao"]:checked')).map((el) => el.value);
+      const agentesIds = Array.from(document.querySelectorAll('input[name="agRegiao"]:checked')).map((el) => el.value);
+
+      if (!nome) {
+        mostrarStatus("Informe o nome da Região / Especializada.", "err");
         return;
       }
 
       const payload = {
         nome,
-        categoria,
-        raio_metros,
-        endereco: endereco || null,
-        localizacao: `SRID=4326;POINT(${lng} ${lat})`,
-        ativo: true
+        tipo,
+        gestor_id: gestorId,
+        viaturas_ids: viaturasIds,
+        agentes_ids: agentesIds
       };
 
-      const itemLocalNormalizado = {
-        nome,
-        categoria,
-        raio_metros,
-        endereco: endereco || null,
-        localizacao: { type: "Point", coordinates: [lng, lat] }
-      };
+      const resp = idEditando
+        ? await supabaseClient.from("regioes").update(payload).eq("id", idEditando).select()
+        : await supabaseClient.from("regioes").insert([payload]).select();
 
-      if (editId) {
-        const { data: atualizado, error, colunasRemovidas } = await updateResiliente("orgaos_publicos", editId, payload);
-        if (error) {
-          mostrarStatus("err", `Erro ao atualizar órgão: ${error.message}`);
-          return;
-        }
-        orgaos = orgaos.map(o =>
-          String(o.id) === String(editId)
-            ? { ...o, ...itemLocalNormalizado, ...(atualizado || {}) }
-            : o
-        );
-        limparFormOrgao();
-        sincronizarTudo();
-        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-        mostrarStatus("ok", `Órgão <strong>${nome}</strong> atualizado.${avisoCol}`);
-      } else {
-        const { data: inserido, error, colunasRemovidas } = await insertResiliente("orgaos_publicos", payload);
-        if (error) {
-          mostrarStatus("err", `Erro ao adicionar órgão: ${error.message}`);
-          return;
-        }
-        orgaos.push(inserido || { id: String(Date.now()), ...itemLocalNormalizado });
-        limparFormOrgao();
-        sincronizarTudo();
-        const avisoCol = colunasRemovidas.length ? ` (colunas ausentes no banco ignoradas: ${colunasRemovidas.join(", ")})` : "";
-        mostrarStatus("ok", `Órgão <strong>${nome}</strong> adicionado ao banco de dados.${avisoCol}`);
+      if (resp.error) {
+        mostrarStatus(`Erro ao salvar região: ${resp.error.message}`, "err");
+        return;
       }
-    });
 
-    async function carregarPassagens() {
-      const { data, error } = await db
-        .from("passagens_perimetro")
-        .select("*")
-        .order("id", { ascending: false })
-        .limit(1000);
+      mostrarStatus(idEditando ? "Região atualizada!" : "Região cadastrada!", "ok");
+      limparFormRegiao();
+      await carregarTudo();
+    }
+
+    async function excluirRegiao(id) {
+      if (!supabaseClient) return;
+      if (!confirm("Deseja excluir esta região/especializada?")) return;
+      const { error } = await supabaseClient.from("regioes").delete().eq("id", id);
       if (error) {
-        passagens = [];
-      } else {
-        passagens = data || [];
+        mostrarStatus(`Erro ao excluir região: ${error.message}`, "err");
+        return;
       }
-      renderGruposVisitadosHoje();
+      mostrarStatus("Região excluída.", "ok");
+      await carregarTudo();
     }
 
-    document.getElementById("btnAtualizarVisitadosHoje").addEventListener("click", carregarPassagens);
+    function renderizarRegioes() {
+      popularSelecoesRegiao(null);
 
-    function ativarTempoReal() {
-      if (canalRealtimePassagens) db.removeChannel(canalRealtimePassagens);
-      canalRealtimePassagens = db
-        .channel("passagens-hoje-gg")
-        .on("postgres_changes", { event: "*", schema: "public", table: "passagens_perimetro" }, () => {
-          carregarPassagens();
-        })
-        .subscribe();
-
-      if (timerAtualizacaoLive) clearInterval(timerAtualizacaoLive);
-      timerAtualizacaoLive = setInterval(carregarPassagens, 15000);
-    }
-
-    // --- RELATÓRIOS DETALHADOS ---
-    function atualizarResumoRelatorios() {
-      document.getElementById("resAgentes").textContent = agentes.filter(a => a.ativo !== false).length;
-      document.getElementById("resViaturas").textContent = viaturas.length;
-      document.getElementById("resRegioes").textContent = regioes.length;
-      document.getElementById("resOrgaos").textContent = orgaos.length;
-    }
-
-    function popularFiltroRelatorio() {
-      const sel = document.getElementById("relFiltroRegiao");
-      const atual = sel.value;
-      sel.innerHTML =
-        `<option value="TODAS">Todas as Regiões / Especializadas</option>` +
-        regioes.map(r => `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`).join("");
-      if (atual && Array.from(sel.options).some(o => o.value === atual)) sel.value = atual;
-    }
-
-    function gerarRelatorioDetalhado() {
-      const escopo = document.getElementById("relEscopo").value;
-      const regId = document.getElementById("relFiltroRegiao").value;
-      const regSel = regId !== "TODAS" ? regiaoPorId.get(String(regId)) : null;
-
-      let linhas = [];
-
-      if (escopo === "REGIOES_LOTACAO") {
-        linhas = regioes
-          .filter(r => !regSel || String(r.id) === String(regSel.id))
-          .map(r => {
-            const gestor = r.gestorId ? agentePorId.get(String(r.gestorId)) : null;
-            const nomesVtrs = (r.viaturaIds || []).map(id => viaturaPorId.get(String(id))?.prefixo || id).join(", ") || "Nenhuma";
-            const nomesAgs = (r.operadorIds || []).map(id => nomeAgente(agentePorId.get(String(id)))).join(", ") || "Nenhum";
-            return {
-              titulo: `${r.nome} [${r.tipo || "REGIAO"}]`,
-              detalhe: `Gestor: ${gestor ? nomeAgente(gestor) : "Não definido"} | Viaturas (${(r.viaturaIds || []).length}): ${nomesVtrs} | Agentes (${(r.operadorIds || []).length}): ${nomesAgs}`
-            };
-          });
-      } else if (escopo === "AGENTES_COMPLETO") {
-        linhas = agentes
-          .filter(a => {
-            if (!regSel) return true;
-            return (regSel.operadorIds || []).map(String).includes(String(a.id)) || String(regSel.gestorId) === String(a.id);
-          })
-          .map(a => {
-            const regs = (regioesPorAgenteId.get(String(a.id)) || []).map(r => r.nome).join(", ") || "Sem região";
-            return {
-              titulo: `${nomeAgente(a)} — ${a.nome_completo || ""}`,
-              detalhe: `Nasc.: ${a.data_nascimento || "—"} | Tipo: ${a.tipagem_sanguinea || "—"} | Tel: ${a.telefone || "—"} | WhatsApp: ${a.whatsapp || "—"} | Familiar: ${a.contato_familiar || "—"} | Armamento: ${a.armamento_autorizado || "—"} | Credencial: ${normalizarCredencial(a.nivel_acesso)} | Regiões: ${regs}`
-            };
-          });
-      } else if (escopo === "VIATURAS_COMPLETO") {
-        linhas = viaturas
-          .filter(v => {
-            if (!regSel) return true;
-            return (regSel.viaturaIds || []).map(String).includes(String(v.id));
-          })
-          .map(v => {
-            const reg = regiaoPorViaturaId.get(String(v.id));
-            const sit = v.status || v.situacao || "DISPONIVEL";
-            return {
-              titulo: `${v.prefixo}${v.placa ? ` (${v.placa})` : ""}`,
-              detalhe: `Marca: ${v.marca || "—"} | Modelo: ${v.modelo || "—"} | Situação: ${sit} | Região: ${reg ? reg.nome : "Sem região"}`
-            };
-          });
-      } else if (escopo === "ORGAOS_COMPLETO") {
-        linhas = orgaos.map(o => {
-          const c = extrairLatLng(o);
-          return {
-            titulo: o.nome,
-            detalhe: `Grupo: ${NOMES_GRUPO[o.categoria] || o.categoria || "outro"} | Raio: ${o.raio_metros || 80}m${c ? ` | Coordenadas: ${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}` : ""}${o.endereco ? ` | Endereço: ${o.endereco}` : ""}`
-          };
-        });
+      const selOrgaoRegiao = document.getElementById("orgaoRegiaoId");
+      if (selOrgaoRegiao) {
+        selOrgaoRegiao.innerHTML = `<option value="">Sem região vinculada</option>` +
+          estado.regioes.map((r) => `<option value="${r.id}">${escaparHtml(r.nome)}</option>`).join("");
       }
 
-      ultimasLinhasRelatorio = linhas;
-      const box = document.getElementById("saidaRelatorioDetalhado");
-      box.innerHTML = linhas.length
-        ? linhas.map(l => `
-            <div class="item-card">
-              <strong>${l.titulo}</strong>
-              <div class="item-sub">${l.detalhe}</div>
+      const container = document.getElementById("listaRegioesCadastradas");
+      if (!estado.regioes.length) {
+        container.innerHTML = `<p class="vazio">Nenhuma região ou especializada cadastrada.</p>`;
+        return;
+      }
+
+      container.innerHTML = estado.regioes.map((r) => {
+        const gestor = estado.agentes.find((a) => String(a.id) === String(r.gestor_id));
+        const vtrs = (r.viaturas_ids || [])
+          .map((vid) => estado.viaturas.find((v) => String(v.id) === String(vid))?.prefixo)
+          .filter(Boolean);
+        const ags = (r.agentes_ids || [])
+          .map((aid) => {
+            const ag = estado.agentes.find((a) => String(a.id) === String(aid));
+            return ag ? (ag.nome_guerra || ag.nome_completo) : null;
+          })
+          .filter(Boolean);
+
+        return `
+          <div class="item-card">
+            <div class="item-flex">
+              <div>
+                <strong>${escaparHtml(r.nome)}</strong>
+                <span class="pill">${escaparHtml(r.tipo || "REGIAO")}</span>
+                <div class="item-sub">Gestor: <strong>${escaparHtml(gestor ? (gestor.nome_guerra || gestor.nome_completo) : "Não definido")}</strong></div>
+              </div>
+              <div class="item-acoes">
+                <button type="button" class="btn btn-primary btn-sm" onclick="editarRegiao('${r.id}')">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="excluirRegiao('${r.id}')">Excluir</button>
+              </div>
             </div>
-          `).join("")
-        : `<div class="vazio">Nenhum dado encontrado para este relatório.</div>`;
+            <div class="item-meta">
+              <div><strong>Viaturas (${vtrs.length}):</strong></div>
+              <div class="chips">${vtrs.length ? vtrs.map((p) => `<span class="chip">${escaparHtml(p)}</span>`).join("") : `<span class="vazio">Nenhuma</span>`}</div>
+              <div style="margin-top:6px;"><strong>Agentes (${ags.length}):</strong></div>
+              <div class="chips">${ags.length ? ags.map((n) => `<span class="chip">${escaparHtml(n)}</span>`).join("") : `<span class="vazio">Nenhum</span>`}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
-    document.getElementById("btnGerarRelatorioDetalhado").addEventListener("click", gerarRelatorioDetalhado);
+    // =========================================================================
+    // ÓRGÃOS & RELATÓRIOS
+    // =========================================================================
+    async function salvarOrgao() {
+      limparStatus();
+      if (!supabaseClient) {
+        mostrarStatus("Supabase não configurado.", "err");
+        return;
+      }
 
-    document.getElementById("btnExportarCsvDetalhado").addEventListener("click", () => {
-      if (!ultimasLinhasRelatorio.length) gerarRelatorioDetalhado();
-      if (!ultimasLinhasRelatorio.length) return;
-      const csv = ["Item,Detalhes"]
-        .concat(ultimasLinhasRelatorio.map(l => `"${String(l.titulo).replace(/"/g, '""')}","${String(l.detalhe).replace(/"/g, '""')}"`))
-        .join("\n");
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `relatorio-gestor-geral-${document.getElementById("relEscopo").value.toLowerCase()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+      const nome = document.getElementById("orgaoNome").value.trim();
+      const endereco = document.getElementById("orgaoEndereco").value.trim();
+      const regiaoId = document.getElementById("orgaoRegiaoId").value || null;
 
-    document.getElementById("btnImprimirRelatorioDetalhado").addEventListener("click", () => {
-      if (!ultimasLinhasRelatorio.length) gerarRelatorioDetalhado();
-      window.print();
-    });
+      if (!nome) {
+        mostrarStatus("Informe o nome do órgão.", "err");
+        return;
+      }
 
-    async function inicializar() {
-      const [{ data: ags }, { data: vtrs }, { data: regsBanco }, { data: orgs }, { data: pass }] = await Promise.all([
-        db.from("agentes").select("*").order("nome_guerra", { ascending: true }),
-        db.from("viaturas").select("*").order("prefixo", { ascending: true }),
-        db.from("regioes_operacionais").select("*").eq("ativo", true).order("nome", { ascending: true }),
-        db.from("orgaos_publicos").select("*").eq("ativo", true).order("nome", { ascending: true }),
-        db.from("passagens_perimetro").select("*").order("id", { ascending: false }).limit(1000)
-      ]);
+      const { error } = await supabaseClient.from("orgaos").insert([{ nome, endereco, regiao_id: regiaoId }]);
+      if (error) {
+        mostrarStatus(`Erro ao salvar órgão: ${error.message}`, "err");
+        return;
+      }
 
-      agentes = ags || [];
-      viaturas = vtrs || [];
-      orgaos = orgs || [];
-      passagens = pass || [];
+      document.getElementById("orgaoNome").value = "";
+      document.getElementById("orgaoEndereco").value = "";
+      mostrarStatus("Órgão cadastrado com sucesso!", "ok");
+      await carregarTudo();
+    }
 
-      if (regsBanco && regsBanco.length) {
-        regioes = regsBanco.map(r => ({
-          id: r.id,
-          nome: r.nome,
-          tipo: r.tipo || "REGIAO",
-          gestorId: r.gestor_id || "",
-          viaturaIds: Array.isArray(r.viatura_ids) ? r.viatura_ids : [],
-          operadorIds: Array.isArray(r.operador_ids) ? r.operador_ids : []
-        }));
-        localStorage.setItem(KEY_REGIOES, JSON.stringify(regioes));
+    function renderizarOrgaosERelatorios() {
+      document.getElementById("resTotalAgentes").textContent = estado.agentes.length;
+      document.getElementById("resAgentesAtivos").textContent = estado.agentes.filter((a) => a.ativo !== false).length;
+      document.getElementById("resTotalViaturas").textContent = estado.viaturas.length;
+      document.getElementById("resTotalRegioes").textContent = estado.regioes.length;
+
+      const hojeIso = new Date().toISOString().slice(0, 10);
+      const visitasHoje = estado.visitas.filter((v) => String(v.criado_em || v.data || "").startsWith(hojeIso));
+
+      const boxOrgaos = document.getElementById("listaOrgaosHoje");
+      if (!estado.orgaos.length) {
+        boxOrgaos.innerHTML = `<p class="vazio">Nenhum órgão cadastrado.</p>`;
       } else {
-        regioes = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+        boxOrgaos.innerHTML = estado.orgaos.map((o) => {
+          const visitasDoOrgao = visitasHoje.filter((v) => String(v.orgao_id) === String(o.id));
+          const reg = estado.regioes.find((r) => String(r.id) === String(o.regiao_id));
+          return `
+            <div class="item-card">
+              <div class="item-flex">
+                <div>
+                  <strong>${escaparHtml(o.nome)}</strong>
+                  <span class="pill ${visitasDoOrgao.length ? "pill-ativo" : "pill-inativo"}">${visitasDoOrgao.length} visita(s) hoje</span>
+                  <div class="item-sub">${escaparHtml(o.endereco || "Endereço não informado")} • Região: <strong>${escaparHtml(reg?.nome || "-")}</strong></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
       }
 
-      sincronizarTudo();
-      ativarTempoReal();
-    }
+      const dataIni = document.getElementById("relDataInicio").value;
+      const dataFim = document.getElementById("relDataFim").value;
+      const visitasFiltradas = estado.visitas.filter((v) => {
+        const dt = String(v.criado_em || v.data || "").slice(0, 10);
+        if (!dt) return true;
+        if (dataIni && dt < dataIni) return false;
+        if (dataFim && dt > dataFim) return false;
+        return true;
+      });
 
-    const sessaoSalva = sessionStorage.getItem(KEY_SESSAO_GG);
-    if (sessaoSalva) {
-      try {
-        abrirPainelGG(JSON.parse(sessaoSalva));
-      } catch {
-        sessionStorage.removeItem(KEY_SESSAO_GG);
+      const boxRel = document.getElementById("listaRelatorioVisitas");
+      if (!visitasFiltradas.length) {
+        boxRel.innerHTML = `<p class="vazio">Nenhuma visita encontrada para o filtro selecionado.</p>`;
+      } else {
+        boxRel.innerHTML = visitasFiltradas.map((v) => {
+          const orgao = estado.orgaos.find((o) => String(o.id) === String(v.orgao_id));
+          const ag = estado.agentes.find((a) => String(a.id) === String(v.agente_id));
+          return `
+            <div class="item-card">
+              <strong>${escaparHtml(orgao?.nome || v.orgao_nome || "Órgão")}</strong>
+              <div class="item-sub">Agente: ${escaparHtml(ag?.nome_guerra || ag?.nome_completo || v.agente_nome || "-")} • Data: ${escaparHtml(String(v.criado_em || v.data || "-"))}</div>
+            </div>
+          `;
+        }).join("");
       }
     }
+
+    // =========================================================================
+    // SEGURANÇA (SENHA MASTER)
+    // =========================================================================
+    function salvarSenhaMaster() {
+      limparStatus();
+      const s1 = document.getElementById("novaSenhaMaster").value;
+      const s2 = document.getElementById("confirmaSenhaMaster").value;
+
+      if (!s1 || s1.length < 4) {
+        mostrarStatus("A nova senha deve ter pelo menos 4 caracteres.", "err");
+        return;
+      }
+      if (s1 !== s2) {
+        mostrarStatus("As senhas não conferem.", "err");
+        return;
+      }
+
+      localStorage.setItem(STORAGE_MASTER_KEY, s1);
+      document.getElementById("novaSenhaMaster").value = "";
+      document.getElementById("confirmaSenhaMaster").value = "";
+      mostrarStatus("Senha do usuário MASTER atualizada!", "ok");
+    }
+
+    // =========================================================================
+    // EVENTOS INICIAIS
+    // =========================================================================
+    document.getElementById("btnEntrarGG").addEventListener("click", fazerLogin);
+    document.getElementById("btnSairGG").addEventListener("click", sairSessao);
+    document.getElementById("btnSalvarAgente").addEventListener("click", salvarAgente);
+    document.getElementById("btnCancelarAgente").addEventListener("click", limparFormAgente);
+    document.getElementById("filtroAgentes").addEventListener("input", renderizarAgentes);
+    document.getElementById("btnSalvarViatura").addEventListener("click", salvarViatura);
+    document.getElementById("btnCancelarViatura").addEventListener("click", limparFormViatura);
+    document.getElementById("filtroViaturas").addEventListener("input", renderizarViaturas);
+    document.getElementById("btnSalvarRegiao").addEventListener("click", salvarRegiao);
+    document.getElementById("btnCancelarRegiao").addEventListener("click", limparFormRegiao);
+    document.getElementById("btnSalvarOrgao").addEventListener("click", salvarOrgao);
+    document.getElementById("btnAtualizarRelatorio").addEventListener("click", renderizarOrgaosERelatorios);
+    document.getElementById("btnSalvarSenhaMaster").addEventListener("click", salvarSenhaMaster);
+
+    verificarSessao();
   </script>
 </body>
 </html>
