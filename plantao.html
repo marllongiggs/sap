@@ -140,7 +140,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 180px;
+      max-height: 190px;
       overflow-y: auto;
     }
 
@@ -277,13 +277,13 @@
     <header>
       <div>
         <h1>Plantão Operacional — GCM</h1>
-        <p id="subtituloPlantao">Acesso direto • Controle de viatura, equipe, ronda preventiva e ocorrências</p>
+        <p id="subtituloPlantao">Acesso vinculado à Base / Região / Especializada definida no Gestão Geral</p>
       </div>
       <div class="topo-acoes">
         <span class="badge-status" id="badgeTurnoAtivo">● Plantão Livre</span>
         <span class="badge-admin hidden" id="badgeModoAdmin">★ Admin Plantão Ativo</span>
         <button type="button" class="btn btn-warn btn-sm" id="btnAbrirModalAdmin">Admin Plantão</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnVoltarGestor">Gestor Geral</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnVoltarGestor">Gestão Geral</button>
       </div>
     </header>
 
@@ -291,7 +291,7 @@
 
     <div class="resumo-grid">
       <div class="resumo-box">
-        <span>Região / Especializada</span>
+        <span>Base / Região / Especializada</span>
         <strong id="resRegiaoAtual">—</strong>
       </div>
       <div class="resumo-box">
@@ -318,18 +318,18 @@
     <!-- ABA 1: CONFIGURAÇÃO DO TURNO -->
     <div class="aba-painel ativa" id="aba-turno">
       <section class="card">
-        <h2>Configurar Turno / Guarnição</h2>
+        <h2>Configurar Turno / Guarnição da Base</h2>
         <div class="row-3">
           <div class="field">
-            <label for="selRegiaoPlantao">Região ou Especializada</label>
+            <label for="selRegiaoPlantao">Base / Região / Especializada (Obrigatório)</label>
             <select id="selRegiaoPlantao">
-              <option value="">Todas / Sem filtro de região...</option>
+              <option value="">Selecione a Base / Região / Especializada...</option>
             </select>
           </div>
           <div class="field">
-            <label for="selViaturaPlantao">Viatura do Plantão</label>
-            <select id="selViaturaPlantao">
-              <option value="">Selecione a viatura...</option>
+            <label for="selViaturaPlantao">Viatura Destinada à Base</label>
+            <select id="selViaturaPlantao" disabled>
+              <option value="">Selecione primeiro a Base / Região...</option>
             </select>
           </div>
           <div class="field">
@@ -344,8 +344,10 @@
         </div>
 
         <div class="field">
-          <label>Agentes na Guarnição (marque os integrantes do turno)</label>
-          <div class="lista-selecao" id="listaEquipePlantao">Carregando agentes do banco...</div>
+          <label id="lblEquipePlantao">Agentes Designados para esta Base / Especializada</label>
+          <div class="lista-selecao" id="listaEquipePlantao">
+            <div class="vazio">Selecione a Base / Região / Especializada acima para listar apenas os agentes autorizados.</div>
+          </div>
         </div>
 
         <div class="field">
@@ -457,7 +459,7 @@
     <div class="modal-box">
       <h2 style="margin-bottom:6px;">Admin do Plantão</h2>
       <p class="item-sub" style="margin-bottom:12px;">
-        Informe a Senha Admin do Plantão configurada no Gestor Geral (padrão: <strong>PLANTAO123</strong>).
+        Informe a Senha Admin do Plantão configurada no Gestão Geral (padrão: <strong>PLANTAO123</strong>).
       </p>
       <div class="field">
         <label for="inputSenhaAdminPlantao">Senha Admin do Plantão</label>
@@ -475,6 +477,7 @@
     const SUPABASE_KEY = "sb_publishable_fGDUahX6hNoxz-jc2_m62g_2hnL3jgB";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
     const KEY_SENHA_PLANTAO = "ronda_gcm_senha_admin_plantao_v1";
     const SENHA_PLANTAO_PADRAO = "PLANTAO123";
     const KEY_TURNO_ATIVO = "ronda_gcm_turno_ativo_v1";
@@ -515,6 +518,25 @@
       if (!a) return "Agente";
       const base = `${a.graduacao ? a.graduacao + " " : ""}${a.nome_guerra || a.nome_completo || "Agente"}`;
       return a.matricula ? `${base} (Mat. ${a.matricula})` : base;
+    }
+
+    function extrairIdsViaturaRegiao(regObj) {
+      if (!regObj) return new Set();
+      const lista = Array.isArray(regObj.viatura_ids)
+        ? regObj.viatura_ids
+        : (Array.isArray(regObj.viaturaIds) ? regObj.viaturaIds : []);
+      return new Set(lista.map(String));
+    }
+
+    function extrairIdsAgentesRegiao(regObj) {
+      if (!regObj) return new Set();
+      const lista = Array.isArray(regObj.operador_ids)
+        ? regObj.operador_ids
+        : (Array.isArray(regObj.operadorIds) ? regObj.operadorIds : []);
+      const ids = new Set(lista.map(String));
+      const gestorId = regObj.gestor_id || regObj.gestorId;
+      if (gestorId) ids.add(String(gestorId));
+      return ids;
     }
 
     function extrairLatLng(reg) {
@@ -614,7 +636,7 @@
 
     function atualizarResumoTopo() {
       const turno = obterTurnoAtivo();
-      document.getElementById("resRegiaoAtual").textContent = turno?.regiaoNome || "Todas / Geral";
+      document.getElementById("resRegiaoAtual").textContent = turno?.regiaoNome || "Não selecionada";
       document.getElementById("resViaturaAtual").textContent = turno?.viaturaPrefixo || "Não definida";
       document.getElementById("resQtdEquipe").textContent = `${(turno?.equipeNomes || []).length} agente(s)`;
 
@@ -631,9 +653,22 @@
     function renderSelectsTurno() {
       const turno = obterTurnoAtivo();
       const selReg = document.getElementById("selRegiaoPlantao");
-      selReg.innerHTML = `<option value="">Todas / Sem filtro de região...</option>` +
+
+      if (!regioes.length) {
+        selReg.innerHTML = `<option value="">Nenhuma Base / Região / Especializada cadastrada no Gestão Geral</option>`;
+        filtrarViaturasEEquipePorRegiao();
+        return;
+      }
+
+      selReg.innerHTML =
+        `<option value="">Selecione a Base / Região / Especializada...</option>` +
         regioes.map(r => `<option value="${r.id}">${r.nome} [${r.tipo || "REGIAO"}]</option>`).join("");
-      if (turno?.regiaoId) selReg.value = turno.regiaoId;
+
+      if (turno?.regiaoId && regioes.some(r => String(r.id) === String(turno.regiaoId))) {
+        selReg.value = turno.regiaoId;
+      } else if (regioes.length === 1) {
+        selReg.value = String(regioes[0].id);
+      }
 
       filtrarViaturasEEquipePorRegiao();
     }
@@ -641,32 +676,53 @@
     function filtrarViaturasEEquipePorRegiao() {
       const turno = obterTurnoAtivo();
       const regId = document.getElementById("selRegiaoPlantao").value;
-      const regObj = regioes.find(r => String(r.id) === String(regId));
-
-      let listaVtrs = viaturas;
-      if (regObj && Array.isArray(regObj.viatura_ids) && regObj.viatura_ids.length) {
-        listaVtrs = viaturas.filter(v => regObj.viatura_ids.map(String).includes(String(v.id)));
-      }
+      const regObj = regioes.find(r => String(r.id) === String(regId)) || null;
 
       const selVtr = document.getElementById("selViaturaPlantao");
-      selVtr.innerHTML = `<option value="">Selecione a viatura...</option>` +
-        listaVtrs.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` (${v.placa})` : ""}${v.modelo ? ` • ${v.modelo}` : ""}</option>`).join("");
-      if (turno?.viaturaId && listaVtrs.some(v => String(v.id) === String(turno.viaturaId))) {
-        selVtr.value = turno.viaturaId;
-      }
-
-      let listaAgs = agentes.filter(a => a.ativo !== false);
-      if (regObj && Array.isArray(regObj.operador_ids) && regObj.operador_ids.length) {
-        const filtrados = listaAgs.filter(a => regObj.operador_ids.map(String).includes(String(a.id)));
-        if (filtrados.length) listaAgs = filtrados;
-      }
-
-      const marcados = new Set((turno?.equipeIds || []).map(String));
       const boxEquipe = document.getElementById("listaEquipePlantao");
-      if (!listaAgs.length) {
-        boxEquipe.innerHTML = `<div class="vazio">Nenhum agente ativo cadastrado no banco.</div>`;
+      const lblEquipe = document.getElementById("lblEquipePlantao");
+
+      // Sem base/região/especializada selecionada: bloqueia seleção até escolher
+      if (!regObj) {
+        selVtr.disabled = true;
+        selVtr.innerHTML = `<option value="">Selecione primeiro a Base / Região / Especializada...</option>`;
+        lblEquipe.textContent = "Agentes Designados para esta Base / Especializada";
+        boxEquipe.innerHTML = `<div class="vazio">Selecione uma Base / Região / Especializada acima para carregar apenas os agentes designados no Gestão Geral.</div>`;
         return;
       }
+
+      // FILTRO ESTRITO DE VIATURAS DA BASE / ESPECIALIZADA
+      const idsVtrsPermitidas = extrairIdsViaturaRegiao(regObj);
+      const listaVtrs = viaturas.filter(v => idsVtrsPermitidas.has(String(v.id)));
+
+      if (!listaVtrs.length) {
+        selVtr.disabled = true;
+        selVtr.innerHTML = `<option value="">Nenhuma viatura destinada a ${regObj.nome} no Gestão Geral</option>`;
+      } else {
+        selVtr.disabled = false;
+        selVtr.innerHTML =
+          `<option value="">Selecione a viatura de ${regObj.nome}...</option>` +
+          listaVtrs.map(v => `<option value="${v.id}">${v.prefixo}${v.placa ? ` (${v.placa})` : ""}${v.modelo ? ` • ${v.modelo}` : ""}</option>`).join("");
+
+        if (turno?.viaturaId && listaVtrs.some(v => String(v.id) === String(turno.viaturaId))) {
+          selVtr.value = turno.viaturaId;
+        }
+      }
+
+      // FILTRO ESTRITO DE AGENTES DESIGNADOS PARA A BASE / ESPECIALIZADA
+      const idsAgentesPermitidos = extrairIdsAgentesRegiao(regObj);
+      const listaAgs = agentes.filter(a => a.ativo !== false && idsAgentesPermitidos.has(String(a.id)));
+
+      lblEquipe.textContent = `Agentes Designados para ${regObj.nome} (${listaAgs.length})`;
+
+      if (!listaAgs.length) {
+        boxEquipe.innerHTML = `<div class="vazio">Nenhum agente designado para <strong>${regObj.nome}</strong> no Gestão Geral. Vincule os agentes na aba "Regiões & Distribuição".</div>`;
+        return;
+      }
+
+      const marcados = new Set(
+        (String(turno?.regiaoId) === String(regObj.id) ? (turno?.equipeIds || []) : []).map(String)
+      );
 
       boxEquipe.innerHTML = listaAgs.map(a => `
         <label class="item-check">
@@ -681,20 +737,42 @@
     document.getElementById("btnIniciarTurno").addEventListener("click", async () => {
       const regiaoId = document.getElementById("selRegiaoPlantao").value || "";
       const regObj = regioes.find(r => String(r.id) === String(regiaoId));
+
+      if (!regObj) {
+        mostrarStatus("err", "Selecione a Base / Região / Especializada antes de ativar o plantão.");
+        return;
+      }
+
+      const idsVtrsPermitidas = extrairIdsViaturaRegiao(regObj);
+      const idsAgentesPermitidos = extrairIdsAgentesRegiao(regObj);
+
       const viaturaId = document.getElementById("selViaturaPlantao").value || "";
+      if (viaturaId && !idsVtrsPermitidas.has(String(viaturaId))) {
+        mostrarStatus("err", `A viatura selecionada não está destinada a <strong>${regObj.nome}</strong>.`);
+        return;
+      }
+
       const vtrObj = viaturas.find(v => String(v.id) === String(viaturaId));
       const horario = document.getElementById("txtTurnoHorario").value;
       const obs = document.getElementById("obsAberturaTurno").value.trim();
 
-      const equipeIds = Array.from(document.querySelectorAll(".chk-equipe:checked")).map(c => c.value);
+      const equipeIds = Array.from(document.querySelectorAll(".chk-equipe:checked"))
+        .map(c => c.value)
+        .filter(id => idsAgentesPermitidos.has(String(id)));
+
+      if (!equipeIds.length) {
+        mostrarStatus("err", `Marque pelo menos um agente designado para <strong>${regObj.nome}</strong>.`);
+        return;
+      }
+
       const equipeNomes = equipeIds.map(id => {
         const ag = agentes.find(a => String(a.id) === String(id));
         return ag ? nomeAgente(ag) : id;
       });
 
       const turno = {
-        regiaoId,
-        regiaoNome: regObj ? regObj.nome : "Geral",
+        regiaoId: String(regObj.id),
+        regiaoNome: regObj.nome,
         viaturaId,
         viaturaPrefixo: vtrObj ? vtrObj.prefixo : "Sem viatura",
         horario,
@@ -711,7 +789,7 @@
       }
 
       atualizarResumoTopo();
-      mostrarStatus("ok", `Plantão ativado para <strong>${turno.viaturaPrefixo}</strong> (${turno.regiaoNome}).`);
+      mostrarStatus("ok", `Plantão ativado para <strong>${turno.regiaoNome}</strong> • Viatura: <strong>${turno.viaturaPrefixo}</strong> • ${equipeIds.length} agente(s).`);
     });
 
     document.getElementById("btnEncerrarTurnoAdmin").addEventListener("click", async () => {
@@ -722,6 +800,7 @@
       }
       localStorage.removeItem(KEY_TURNO_ATIVO);
       atualizarResumoTopo();
+      filtrarViaturasEEquipePorRegiao();
       mostrarStatus("ok", "Turno encerrado pelo Admin do Plantão.");
     });
 
@@ -809,6 +888,7 @@
         orgao_id: orgao.id,
         orgao_nome: orgao.nome,
         categoria: orgao.categoria || "outro",
+        regiao_nome: turno?.regiaoNome || "",
         viatura_id: turno?.viaturaId || null,
         viatura_prefixo: turno?.viaturaPrefixo || "Sem VTR",
         equipe: (turno?.equipeNomes || []).join(", "),
@@ -819,7 +899,6 @@
       atuais.unshift(registro);
       localStorage.setItem(KEY_VISITAS_LOCAL, JSON.stringify(atuais));
 
-      // Tenta sincronizar caso a tabela passagens_perimetro exista; se não existir, segue sem erro
       try {
         await db.from("passagens_perimetro").insert([{
           orgao_id: registro.orgao_id,
@@ -856,6 +935,7 @@
         local,
         bo,
         descricao,
+        regiao: turno?.regiaoNome || "Não definida",
         viatura: turno?.viaturaPrefixo || "Sem VTR",
         equipe: (turno?.equipeNomes || []).join(", "),
         registrado_em: new Date().toISOString()
@@ -880,7 +960,7 @@
             <div class="item-card item-flex">
               <div>
                 <strong>${v.orgao_nome}</strong>
-                <div class="item-sub">${NOMES_GRUPO[v.categoria] || v.categoria} • VTR: ${v.viatura_prefixo}${v.equipe ? ` • Equipe: ${v.equipe}` : ""}</div>
+                <div class="item-sub">${NOMES_GRUPO[v.categoria] || v.categoria}${v.regiao_nome ? ` • ${v.regiao_nome}` : ""} • VTR: ${v.viatura_prefixo}${v.equipe ? ` • Equipe: ${v.equipe}` : ""}</div>
               </div>
               <span class="pill pill-ok">${formatarHora(v.passou_em)}</span>
             </div>
@@ -897,7 +977,7 @@
                 <span class="pill">${formatarHora(o.registrado_em)}${o.bo ? ` • Ref. ${o.bo}` : ""}</span>
               </div>
               <div class="item-sub">${o.descricao}</div>
-              <div class="item-sub">VTR: ${o.viatura}${o.equipe ? ` • Equipe: ${o.equipe}` : ""}</div>
+              <div class="item-sub">${o.regiao ? `${o.regiao} • ` : ""}VTR: ${o.viatura}${o.equipe ? ` • Equipe: ${o.equipe}` : ""}</div>
             </div>
           `).join("")
         : `<div class="vazio">Nenhuma ocorrência registrada hoje.</div>`;
@@ -944,8 +1024,35 @@
 
       agentes = ags || [];
       viaturas = vtrs || [];
-      regioes = regs || [];
       orgaos = orgs || [];
+
+      if (regs && regs.length) {
+        regioes = regs;
+      } else {
+        regioes = JSON.parse(localStorage.getItem(KEY_REGIOES) || "[]");
+      }
+
+      // Se havia turno salvo em outra base/região cujos vínculos foram revogados no Gestão Geral, limpa automaticamente
+      const turnoAtual = obterTurnoAtivo();
+      if (turnoAtual?.regiaoId) {
+        const regSalva = regioes.find(r => String(r.id) === String(turnoAtual.regiaoId));
+        if (!regSalva) {
+          localStorage.removeItem(KEY_TURNO_ATIVO);
+        } else {
+          const vtrsOk = extrairIdsViaturaRegiao(regSalva);
+          const agsOk = extrairIdsAgentesRegiao(regSalva);
+          if (turnoAtual.viaturaId && !vtrsOk.has(String(turnoAtual.viaturaId))) {
+            turnoAtual.viaturaId = "";
+            turnoAtual.viaturaPrefixo = "Não definida";
+          }
+          turnoAtual.equipeIds = (turnoAtual.equipeIds || []).filter(id => agsOk.has(String(id)));
+          turnoAtual.equipeNomes = turnoAtual.equipeIds.map(id => {
+            const ag = agentes.find(a => String(a.id) === String(id));
+            return ag ? nomeAgente(ag) : id;
+          });
+          localStorage.setItem(KEY_TURNO_ATIVO, JSON.stringify(turnoAtual));
+        }
+      }
 
       renderSelectsTurno();
       renderOrgaosPlantao();
@@ -955,7 +1062,7 @@
 
     document.getElementById("btnRecarregarBanco").addEventListener("click", async () => {
       await carregarDadosBanco();
-      mostrarStatus("ok", "Dados sincronizados com o banco.");
+      mostrarStatus("ok", "Dados sincronizados com o banco e vínculos do Gestão Geral.");
     });
 
     carregarDadosBanco();
