@@ -607,14 +607,12 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO SUPABASE — SUBSTITUA PELAS SUAS CHAVES DO PROJETO
+    // CONFIGURAÇÃO SUPABASE
     // =========================================================================
-    const SUPABASE_URL = "COLE_AQUI_A_SUA_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "COLE_AQUI_A_SUA_SUPABASE_ANON_KEY";
+    const SUPABASE_URL = "https://wxqcxwsbshechneuhvkr.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_VTvvgBBN3-D2FRrtrGsaJw_q9QMrLGn";
 
-    const supabaseClient = (SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20)
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // =========================================================================
     // ESTADO DA APLICAÇÃO
@@ -693,11 +691,6 @@
         return;
       }
 
-      if (!supabaseClient) {
-        mostrarStatus("Configure SUPABASE_URL e SUPABASE_ANON_KEY no código para autenticar agentes.", "err", "loginStatusBox");
-        return;
-      }
-
       const { data, error } = await supabaseClient
         .from("agentes")
         .select("*")
@@ -751,15 +744,6 @@
     // CARREGAMENTO DE DADOS DO SUPABASE
     // =========================================================================
     async function carregarTudo() {
-      if (!supabaseClient) {
-        mostrarStatus("Atenção: SUPABASE_URL / SUPABASE_ANON_KEY não configurados. Preencha no código para salvar no banco.", "err");
-        renderizarAgentes();
-        renderizarViaturas();
-        renderizarRegioes();
-        renderizarOrgaosERelatorios();
-        return;
-      }
-
       try {
         const [resAgentes, resViaturas, resRegioes, resOrgaos, resVisitas] = await Promise.all([
           supabaseClient.from("agentes").select("*").order("id", { ascending: false }),
@@ -833,10 +817,6 @@
 
     async function salvarAgente() {
       limparStatus();
-      if (!supabaseClient) {
-        mostrarStatus("Supabase não configurado.", "err");
-        return;
-      }
 
       const idEditando = document.getElementById("agenteEditandoId").value;
       const nivelSelect = document.getElementById("agenteNivel").value;
@@ -886,7 +866,6 @@
     }
 
     async function excluirAgente(id) {
-      if (!supabaseClient) return;
       if (!confirm("Deseja realmente excluir este agente?")) return;
       const { error } = await supabaseClient.from("agentes").delete().eq("id", id);
       if (error) {
@@ -964,10 +943,6 @@
 
     async function salvarViatura() {
       limparStatus();
-      if (!supabaseClient) {
-        mostrarStatus("Supabase não configurado.", "err");
-        return;
-      }
 
       const idEditando = document.getElementById("viaturaEditandoId").value;
       const payload = {
@@ -998,7 +973,6 @@
     }
 
     async function excluirViatura(id) {
-      if (!supabaseClient) return;
       if (!confirm("Deseja excluir esta viatura?")) return;
       const { error } = await supabaseClient.from("viaturas").delete().eq("id", id);
       if (error) {
@@ -1114,10 +1088,6 @@
 
     async function salvarRegiao() {
       limparStatus();
-      if (!supabaseClient) {
-        mostrarStatus("Supabase não configurado.", "err");
-        return;
-      }
 
       const idEditando = document.getElementById("regiaoEditandoId").value;
       const nome = document.getElementById("nomeRegiao").value.trim();
@@ -1154,7 +1124,6 @@
     }
 
     async function excluirRegiao(id) {
-      if (!supabaseClient) return;
       if (!confirm("Deseja excluir esta região/especializada?")) return;
       const { error } = await supabaseClient.from("regioes").delete().eq("id", id);
       if (error) {
@@ -1221,10 +1190,6 @@
     // =========================================================================
     async function salvarOrgao() {
       limparStatus();
-      if (!supabaseClient) {
-        mostrarStatus("Supabase não configurado.", "err");
-        return;
-      }
 
       const nome = document.getElementById("orgaoNome").value.trim();
       const endereco = document.getElementById("orgaoEndereco").value.trim();
