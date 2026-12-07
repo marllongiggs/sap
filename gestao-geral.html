@@ -738,6 +738,27 @@
         </div>
         <button type="button" class="btn btn-primary" id="btnSalvarSenhaMaster">Atualizar Senha Mestra</button>
       </section>
+
+      <section class="card">
+        <h2>Senha Admin do Plantão</h2>
+        <p class="item-sub" style="margin-bottom:12px;">
+          Senha administrativa específica para operações do Plantão (padrão inicial: <strong>PLANTAO123</strong>).
+        </p>
+        <div class="row-2">
+          <div class="field">
+            <label for="novaSenhaPlantao">Nova Senha Admin do Plantão (mínimo 4 caracteres)</label>
+            <input type="password" id="novaSenhaPlantao" placeholder="Digite a nova senha do plantão" />
+          </div>
+          <div class="field">
+            <label for="confirmaSenhaPlantao">Confirmar Senha do Plantão</label>
+            <input type="password" id="confirmaSenhaPlantao" placeholder="Repita a nova senha do plantão" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" id="btnSalvarSenhaPlantao">Salvar Senha do Plantão</button>
+          <button type="button" class="btn btn-ghost" id="btnResetSenhaPlantao">Restaurar Padrão (PLANTAO123)</button>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -749,6 +770,8 @@
     const KEY_REGIOES = "ronda_gcm_gg_regioes_v1";
     const KEY_SESSAO_GG = "ronda_gcm_sessao_gg_isolada_v1";
     const KEY_SENHA_MASTER = "ronda_gcm_senha_master_gg_v1";
+    const KEY_SENHA_PLANTAO = "ronda_gcm_senha_admin_plantao_v1";
+    const SENHA_PLANTAO_PADRAO = "PLANTAO123";
 
     const NOMES_GRUPO = {
       unidades_de_ensino: "Unidades de Ensino",
@@ -882,6 +905,17 @@
       return localStorage.getItem(KEY_SENHA_MASTER) || "123456";
     }
 
+    function obterSenhaAdminPlantao() {
+      return localStorage.getItem(KEY_SENHA_PLANTAO) || SENHA_PLANTAO_PADRAO;
+    }
+
+    function validarSenhaAdminPlantao(senhaDigitada) {
+      return String(senhaDigitada || "") === obterSenhaAdminPlantao();
+    }
+
+    window.obterSenhaAdminPlantao = obterSenhaAdminPlantao;
+    window.validarSenhaAdminPlantao = validarSenhaAdminPlantao;
+
     async function autenticarGestorGeral() {
       const usuario = document.getElementById("loginMatricula").value.trim();
       const senha = document.getElementById("loginSenha").value;
@@ -958,6 +992,30 @@
       document.getElementById("novaSenhaMaster").value = "";
       document.getElementById("confirmaSenhaMaster").value = "";
       mostrarStatus("ok", "Senha mestra atualizada.");
+    });
+
+    document.getElementById("btnSalvarSenhaPlantao").addEventListener("click", () => {
+      const s1 = document.getElementById("novaSenhaPlantao").value;
+      const s2 = document.getElementById("confirmaSenhaPlantao").value;
+      if (!s1 || s1.length < 4) {
+        mostrarStatus("err", "A senha admin do plantão deve ter pelo menos 4 caracteres.");
+        return;
+      }
+      if (s1 !== s2) {
+        mostrarStatus("err", "As senhas do plantão não conferem.");
+        return;
+      }
+      localStorage.setItem(KEY_SENHA_PLANTAO, s1);
+      document.getElementById("novaSenhaPlantao").value = "";
+      document.getElementById("confirmaSenhaPlantao").value = "";
+      mostrarStatus("ok", "Senha admin do plantão atualizada com sucesso.");
+    });
+
+    document.getElementById("btnResetSenhaPlantao").addEventListener("click", () => {
+      localStorage.setItem(KEY_SENHA_PLANTAO, SENHA_PLANTAO_PADRAO);
+      document.getElementById("novaSenhaPlantao").value = "";
+      document.getElementById("confirmaSenhaPlantao").value = "";
+      mostrarStatus("ok", `Senha admin do plantão restaurada para <strong>${SENHA_PLANTAO_PADRAO}</strong>.`);
     });
 
     document.querySelectorAll(".aba-btn").forEach(btn => {
@@ -1904,12 +1962,16 @@
     });
 
     async function carregarPassagens() {
-      const { data } = await db
+      const { data, error } = await db
         .from("passagens_perimetro")
         .select("*")
         .order("id", { ascending: false })
         .limit(1000);
-      passagens = data || [];
+      if (error) {
+        passagens = [];
+      } else {
+        passagens = data || [];
+      }
       renderGruposVisitadosHoje();
     }
 
